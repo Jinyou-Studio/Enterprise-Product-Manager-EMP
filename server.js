@@ -211,6 +211,95 @@ function normalizeCompany(raw) {
   };
 }
 
+const DEFAULT_PO_COLUMNS = [
+  { key: "index", label: "序号", visible: true, width: 4.4 },
+  { key: "code", label: "产品货号", visible: true, width: 8.2 },
+  { key: "name", label: "产品名称", visible: true, width: 10.0 },
+  { key: "image", label: "图片", visible: true, width: 15.4 },
+  { key: "sku", label: "SKU号", visible: true, width: 6.6 },
+  { key: "spec", label: "产品规格\n颜色", visible: true, width: 12.8 },
+  { key: "pack", label: "包装", visible: true, width: 7.0 },
+  { key: "qty", label: "数量", visible: true, width: 7.2 },
+  { key: "unit", label: "单位", visible: true, width: 3.9 },
+  { key: "unitPrice", label: "单价", visible: true, width: 7.7 },
+  { key: "subtotal", label: "总价", visible: true, width: 9.4 },
+  { key: "note", label: "备注", visible: true, width: 7.4 }
+];
+const DEFAULT_PO_TEMPLATE = {
+  docTitle: "订　货　单",
+  accentColor: "#BB3303",
+  tableHeaderBg: "#ED7018",
+  tableHeaderText: "#FFFFFF",
+  showLogo: true,
+  showCompanyInfo: true,
+  showUpperTotal: true,
+  rowHeight: 112,
+  fontFamily: "classic",
+  notesTitle: "备注说明：",
+  showPayTerms: true,
+  showInvoiceTerms: true,
+  showDeliveryTerms: true,
+  defaultPackReq: "默认包装，指定包装查看列表备注！",
+  defaultQualReq: "仔细检查是否有瑕疵品，数量核对准确！",
+  defaultShipDate: "越快越好！",
+  extraNotes: "",
+  signatures: ["制单人", "审核人", "发货人", "收货人"],
+  columns: DEFAULT_PO_COLUMNS
+};
+function safeHexColor(val, fallback) {
+  const s = String(val || "").trim();
+  return /^#[0-9A-Fa-f]{6}$/.test(s) ? s.toUpperCase() : fallback;
+}
+function normalizePoTemplate(raw) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const byKey = new Map(DEFAULT_PO_COLUMNS.map(c => [c.key, c]));
+  const rawCols = Array.isArray(src.columns) ? src.columns : [];
+  const seen = new Set();
+  const cols = [];
+  rawCols.forEach(c => {
+    if (!c || typeof c !== "object") return;
+    const def = byKey.get(String(c.key || ""));
+    if (!def || seen.has(def.key)) return;
+    seen.add(def.key);
+    const w = Number(c.width);
+    cols.push({
+      key: def.key,
+      label: String(c.label != null ? c.label : def.label).trim().slice(0, 40) || def.label,
+      visible: c.visible !== false,
+      width: Number.isFinite(w) ? Math.min(50, Math.max(2, Math.round(w * 10) / 10)) : def.width
+    });
+  });
+  DEFAULT_PO_COLUMNS.forEach(def => {
+    if (!seen.has(def.key)) cols.push(Object.assign({}, def));
+  });
+  if (!cols.some(c => c.visible)) cols[0].visible = true;
+  const sigs = Array.isArray(src.signatures)
+    ? src.signatures.map(s => String(s || "").trim().slice(0, 30)).filter(Boolean).slice(0, 6)
+    : DEFAULT_PO_TEMPLATE.signatures.slice();
+  const rh = Number(src.rowHeight);
+  return {
+    docTitle: String(src.docTitle != null ? src.docTitle : DEFAULT_PO_TEMPLATE.docTitle).trim().slice(0, 60) || DEFAULT_PO_TEMPLATE.docTitle,
+    accentColor: safeHexColor(src.accentColor, DEFAULT_PO_TEMPLATE.accentColor),
+    tableHeaderBg: safeHexColor(src.tableHeaderBg, DEFAULT_PO_TEMPLATE.tableHeaderBg),
+    tableHeaderText: safeHexColor(src.tableHeaderText, DEFAULT_PO_TEMPLATE.tableHeaderText),
+    showLogo: src.showLogo !== false,
+    showCompanyInfo: src.showCompanyInfo !== false,
+    showUpperTotal: src.showUpperTotal !== false,
+    rowHeight: Number.isFinite(rh) ? Math.min(180, Math.max(56, Math.round(rh))) : DEFAULT_PO_TEMPLATE.rowHeight,
+    fontFamily: src.fontFamily === "sans" ? "sans" : "classic",
+    notesTitle: String(src.notesTitle != null ? src.notesTitle : DEFAULT_PO_TEMPLATE.notesTitle).trim().slice(0, 40) || DEFAULT_PO_TEMPLATE.notesTitle,
+    showPayTerms: src.showPayTerms !== false,
+    showInvoiceTerms: src.showInvoiceTerms !== false,
+    showDeliveryTerms: src.showDeliveryTerms !== false,
+    defaultPackReq: String(src.defaultPackReq != null ? src.defaultPackReq : DEFAULT_PO_TEMPLATE.defaultPackReq).trim().slice(0, 200),
+    defaultQualReq: String(src.defaultQualReq != null ? src.defaultQualReq : DEFAULT_PO_TEMPLATE.defaultQualReq).trim().slice(0, 200),
+    defaultShipDate: String(src.defaultShipDate != null ? src.defaultShipDate : DEFAULT_PO_TEMPLATE.defaultShipDate).trim().slice(0, 120),
+    extraNotes: String(src.extraNotes || "").replace(/\r\n/g, "\n").slice(0, 2000),
+    signatures: sigs,
+    columns: cols
+  };
+}
+
 const DEFAULT_META = {
   categories: [],
   tags: [],
@@ -219,6 +308,7 @@ const DEFAULT_META = {
   savedViews: [],
   monthlyBills: {},
   company: Object.assign({}, DEFAULT_COMPANY),
+  poTemplate: normalizePoTemplate(null),
   roles: JSON.parse(JSON.stringify(DEFAULT_ROLES))
 };
 
@@ -263,6 +353,7 @@ function loadMeta() {
       savedViews: Array.isArray(m.savedViews) ? m.savedViews : [],
       monthlyBills: m.monthlyBills && typeof m.monthlyBills === "object" ? m.monthlyBills : {},
       company: normalizeCompany(m.company),
+      poTemplate: normalizePoTemplate(m.poTemplate),
       roles: mergeRoles(m.roles)
     };
   }
@@ -2362,7 +2453,7 @@ const server = http.createServer(async (req, res) => {
     if (pathname === "/api/meta") {
       if (method === "GET") return send(res, 200, { meta: loadMeta() });
       if (method === "PUT") {
-        if (!hasPerm(user, "tax:manage") && !hasPerm(user, "bill:manage") && !hasPerm(user, "prod:create") && !hasPerm(user, "role:manage")) {
+        if (!hasPerm(user, "tax:manage") && !hasPerm(user, "bill:manage") && !hasPerm(user, "prod:create") && !hasPerm(user, "po:manage") && !hasPerm(user, "role:manage")) {
           return send(res, 403, { error: "当前岗位无权修改配置" });
         }
         const body = await readBody(req);
@@ -2374,6 +2465,7 @@ const server = http.createServer(async (req, res) => {
         if (Array.isArray(body.savedViews)) cur.savedViews = body.savedViews;
         if (body.monthlyBills && typeof body.monthlyBills === "object" && hasPerm(user, "bill:manage")) cur.monthlyBills = body.monthlyBills;
         if (body.company && typeof body.company === "object" && (hasPerm(user, "role:manage") || hasPerm(user, "tax:manage"))) cur.company = normalizeCompany(body.company);
+        if (body.poTemplate && typeof body.poTemplate === "object" && (hasPerm(user, "po:manage") || hasPerm(user, "role:manage") || hasPerm(user, "tax:manage"))) cur.poTemplate = normalizePoTemplate(body.poTemplate);
         if (Array.isArray(body.roles) && hasPerm(user, "role:manage")) cur.roles = mergeRoles(body.roles);
         saveMeta(cur);
         return send(res, 200, { meta: cur });
