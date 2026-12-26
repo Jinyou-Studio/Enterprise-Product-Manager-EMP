@@ -227,8 +227,8 @@ const DEFAULT_PO_COLUMNS = [
 ];
 const DEFAULT_PO_TEMPLATE = {
   docTitle: "订　货　单",
-  accentColor: "#BB3303",
-  tableHeaderBg: "#ED7018",
+  accentColor: "#1D4ED8",
+  tableHeaderBg: "#0071E3",
   tableHeaderText: "#FFFFFF",
   showLogo: true,
   showCompanyInfo: true,

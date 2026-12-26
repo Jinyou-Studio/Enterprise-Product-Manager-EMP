@@ -1142,7 +1142,7 @@ tr.sku-sub-row:hover td{background:rgba(0,113,227,.035)!important}
 }
 .po-hdr{
   display:flex;align-items:flex-end;justify-content:space-between;gap:14px;
-  padding:4px 4px 6px;border-bottom:3.5px solid #BB3303;
+  padding:4px 4px 6px;border-bottom:3.5px solid #1D4ED8;
 }
 .po-hdr-logo{flex:1;display:flex;justify-content:center;align-items:center;padding:0 12px}
 .po-hdr-logo img{display:block;height:98px;width:auto;max-width:100%;object-fit:contain}
@@ -1153,7 +1153,7 @@ tr.sku-sub-row:hover td{background:rgba(0,113,227,.035)!important}
 .po-hdr-info .po-email{color:#800080;text-decoration:underline}
 .po-doc-title{
   text-align:center;font-size:28px;font-weight:700;letter-spacing:.45em;
-  color:#BB3303;padding:8px 0 4px;margin:0;
+  color:#1D4ED8;padding:8px 0 4px;margin:0;
 }
 .po-meta-grid{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:0 4px 6px;font-size:12px}
 .po-meta-grid table{border-collapse:collapse}
@@ -1162,7 +1162,7 @@ tr.sku-sub-row:hover td{background:rgba(0,113,227,.035)!important}
 .po-meta-grid td.mk-r{font-weight:700;white-space:nowrap;color:#111;text-align:right;width:74px}
 .po-meta-grid td.mv{min-width:180px;color:#111;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
 .po-meta-grid td.mv-orderno{
-  min-width:190px;color:#BB3303;font-size:15.5px;font-weight:700;
+  min-width:190px;color:#1D4ED8;font-size:15.5px;font-weight:700;
   font-family:"Songti SC","SimSun","PingFang SC",serif;font-variant-numeric:tabular-nums;
 }
 .po-meta-grid td.mv-date{min-width:190px;color:#111;font-weight:700;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
@@ -1172,7 +1172,7 @@ tr.sku-sub-row:hover td{background:rgba(0,113,227,.035)!important}
 }
 .po-tbl th,.po-tbl td{border:1px solid #A6A6A6;padding:6px 4px;text-align:center;vertical-align:middle;word-break:break-word}
 .po-tbl thead th{
-  background:#ED7018!important;color:#FFFFFF!important;font-weight:700;font-size:12px;
+  background:#0071E3!important;color:#FFFFFF!important;font-weight:700;font-size:12px;
   padding:8px 3px;border-left:1px solid #FFFFFF;border-right:1px solid #FFFFFF;
   border-top:2px solid #9A9A9A;border-bottom:1px solid #A6A6A6;
   -webkit-print-color-adjust:exact;print-color-adjust:exact;
@@ -1188,7 +1188,7 @@ tr.sku-sub-row:hover td{background:rgba(0,113,227,.035)!important}
 .po-tbl tr.po-total-row td{
   height:44px;font-weight:700;background:#FFFFFF!important;color:#111;
   border:0!important;border-top:1px solid #A6A6A6!important;
-  border-bottom:2.5px solid #E13F3C!important;padding:6px 4px;
+  border-bottom:2.5px solid #1D4ED8!important;padding:6px 4px;
   -webkit-print-color-adjust:exact;print-color-adjust:exact;
 }
 .po-tbl tr.po-total-row td.tot-label{text-align:right;font-size:15.5px;padding-right:4px}
@@ -4382,10 +4382,10 @@ body.app-mobile .mobile-tabbar{
             <div class="f-item">
               <label>配色方案快捷预设</label>
               <div class="po-tpl-swatches" id="ptColorPresets">
-                <button class="po-tpl-preset" type="button" data-pt-accent="#BB3303" data-pt-thbg="#ED7018" data-pt-thtxt="#FFFFFF"><i style="background:#ED7018"></i>经典橙红</button>
                 <button class="po-tpl-preset" type="button" data-pt-accent="#1D4ED8" data-pt-thbg="#0071E3" data-pt-thtxt="#FFFFFF"><i style="background:#0071E3"></i>商务科技蓝</button>
                 <button class="po-tpl-preset" type="button" data-pt-accent="#1D1D1F" data-pt-thbg="#2C2C2E" data-pt-thtxt="#FFFFFF"><i style="background:#2C2C2E"></i>极简深空黑</button>
                 <button class="po-tpl-preset" type="button" data-pt-accent="#15803D" data-pt-thbg="#16A34A" data-pt-thtxt="#FFFFFF"><i style="background:#16A34A"></i>沉稳翡翠绿</button>
+                <button class="po-tpl-preset" type="button" data-pt-accent="#334155" data-pt-thbg="#475569" data-pt-thtxt="#FFFFFF"><i style="background:#475569"></i>经典石板灰</button>
               </div>
             </div>
             <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
@@ -4955,8 +4955,8 @@ body.app-mobile .mobile-tabbar{
   ];
   var DEFAULT_PO_TEMPLATE = {
     docTitle: "订　货　单",
-    accentColor: "#BB3303",
-    tableHeaderBg: "#ED7018",
+    accentColor: "#1D4ED8",
+    tableHeaderBg: "#0071E3",
     tableHeaderText: "#FFFFFF",
     showLogo: true,
     showCompanyInfo: true,
@@ -8220,12 +8220,13 @@ body.app-mobile .mobile-tabbar{
     var upperPlain = toChineseRmb(g.total).replace(/^人民币/, "");
     var upperHtml = '<div class="po-upper-dist">' + Array.from(upperPlain).map(function(ch){ return '<span>'+esc(ch)+'</span>'; }).join("") + '</div>';
     var co = getCompanyProfile();
+    var bTpl = getPoTemplate();
     var html = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>'+esc(docTitle)+'</title><style>' +
       '@page{size:A4 portrait;margin:0}*,*::before,*::after{box-sizing:border-box}' +
       'html,body{margin:0!important;padding:0!important;background:#FFFFFF!important;color:#111111;width:100%;height:auto!important;min-height:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       'body{padding:10mm 8mm!important}body>*:not(.po-sheet){display:none!important;visibility:hidden!important}' +
       '.po-sheet{width:100%!important;margin:0!important;padding:0!important;background:#FFFFFF!important;color:#111111;font-family:"Songti SC","SimSun","STSong","PingFang SC","Microsoft YaHei",serif;font-size:11px;line-height:1.45}' +
-      '.po-hdr{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 2px 6px;border-bottom:3px solid #BB3303}' +
+      '.po-hdr{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 2px 6px;border-bottom:3px solid '+bTpl.accentColor+'}' +
       '.po-hdr-logo{flex:1;display:flex;justify-content:center;align-items:center;padding:0 8px}' +
       '.po-hdr-logo img{display:block;height:82px;width:auto;max-width:100%;object-fit:contain}' +
       '.po-hdr-info{font-size:11px;line-height:1.68;color:#111;width:230px;flex:none}' +
@@ -8233,25 +8234,25 @@ body.app-mobile .mobile-tabbar{
       '.po-hdr-info td{padding:1px 2px;vertical-align:top;border:0}' +
       '.po-hdr-info td:first-child{white-space:nowrap;text-align:right;width:54px;padding-right:4px}' +
       '.po-hdr-info .po-email{color:#800080;text-decoration:underline}' +
-      '.po-doc-title{text-align:center;font-size:24px;font-weight:700;letter-spacing:.35em;color:#BB3303;padding:7px 0 4px;margin:0}' +
+      '.po-doc-title{text-align:center;font-size:24px;font-weight:700;letter-spacing:.35em;color:'+bTpl.accentColor+';padding:7px 0 4px;margin:0}' +
       '.po-meta-grid{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:0 2px 6px;font-size:11px}' +
       '.po-meta-grid table{border-collapse:collapse}' +
       '.po-meta-grid td{padding:2px 3px;border:0;vertical-align:middle}' +
       '.po-meta-grid td.mk{font-weight:700;white-space:nowrap;color:#111;text-align:center;width:74px}' +
       '.po-meta-grid td.mk-r{font-weight:700;white-space:nowrap;color:#111;text-align:right;width:68px}' +
       '.po-meta-grid td.mv{min-width:165px;color:#111;font-family:"PingFang SC","Microsoft YaHei",sans-serif}' +
-      '.po-meta-grid td.mv-orderno{min-width:165px;color:#BB3303;font-size:13.5px;font-weight:700;font-family:"Songti SC","SimSun","PingFang SC",serif;font-variant-numeric:tabular-nums}' +
+      '.po-meta-grid td.mv-orderno{min-width:165px;color:'+bTpl.accentColor+';font-size:13.5px;font-weight:700;font-family:"Songti SC","SimSun","PingFang SC",serif;font-variant-numeric:tabular-nums}' +
       '.po-meta-grid td.mv-date{min-width:165px;color:#111;font-weight:700;font-family:"PingFang SC","Microsoft YaHei",sans-serif}' +
       '.tabular{font-variant-numeric:tabular-nums}' +
       'table.bt{width:100%;border-collapse:collapse;font-family:"PingFang SC","Microsoft YaHei","Source Han Sans SC",sans-serif;font-size:11px;table-layout:fixed}' +
       'table.bt th,table.bt td{border:1px solid #A6A6A6;padding:7px 5px;text-align:center;vertical-align:middle;word-break:break-word}' +
-      'table.bt thead th{background:#ED7018!important;color:#FFFFFF!important;font-weight:700;padding:8px 4px;border-left:1px solid #FFFFFF;border-right:1px solid #FFFFFF;border-top:2px solid #9A9A9A;border-bottom:1px solid #A6A6A6;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      'table.bt thead th{background:'+bTpl.tableHeaderBg+'!important;color:'+bTpl.tableHeaderText+'!important;font-weight:700;padding:8px 4px;border-left:1px solid #FFFFFF;border-right:1px solid #FFFFFF;border-top:2px solid #9A9A9A;border-bottom:1px solid #A6A6A6;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       'table.bt thead th:first-child{border-left:2px solid #9A9A9A}' +
       'table.bt thead th:last-child{border-right:2px solid #9A9A9A}' +
       'table.bt tbody tr.bt-row{page-break-inside:avoid;break-inside:avoid}' +
       'table.bt tbody tr.bt-row td:first-child{border-left:2px solid #9A9A9A}' +
       'table.bt tbody tr.bt-row td:last-child{border-right:2px solid #9A9A9A}' +
-      'table.bt tr.po-total-row td{height:38px;font-weight:700;background:#FFFFFF!important;color:#111;border:0!important;border-top:1px solid #A6A6A6!important;border-bottom:2.5px solid #E13F3C!important;padding:5px 4px}' +
+      'table.bt tr.po-total-row td{height:38px;font-weight:700;background:#FFFFFF!important;color:#111;border:0!important;border-top:1px solid #A6A6A6!important;border-bottom:2.5px solid '+bTpl.accentColor+'!important;padding:5px 4px}' +
       '.po-upper-dist{display:flex;justify-content:space-between;align-items:center;max-width:280px;margin:0 auto;font-weight:700;letter-spacing:.1em;font-size:13.5px}' +
       '.bill-settle-bar{margin-top:8px;padding:6px 10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:12px;font-weight:600;color:#111}' +
       '.bill-note{margin-top:4px;padding:0 10px;font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:11.5px;color:#333}' +
@@ -8291,7 +8292,7 @@ body.app-mobile .mobile-tabbar{
       '<div class="bill-settle-bar">' +
         '<div>本周期应付总额：<span class="tabular">￥ '+fmtMoney(g.total)+'</span></div>' +
         '<div>已结算金额：<span class="tabular" style="color:#15803D">￥ '+fmtMoney(g.paid)+'</span></div>' +
-        '<div>待付 / 挂账余额：<span class="tabular" style="color:'+(g.unpaid>0.005?"#BB3303":"#15803D")+'">￥ '+fmtMoney(g.unpaid)+'</span></div>' +
+        '<div>待付 / 挂账余额：<span class="tabular" style="color:'+(g.unpaid>0.005?"#DC2626":"#15803D")+'">￥ '+fmtMoney(g.unpaid)+'</span></div>' +
       '</div>' +
       (g.billRec.paidDate || g.billRec.note ? '<div class="bill-note">结算信息：'+esc([g.billRec.method, g.billRec.paidDate ? ("结算日期 " + g.billRec.paidDate) : "", g.billRec.note].filter(Boolean).join("　|　"))+'</div>' : '') +
       '<div class="po-sigs"><div>制单人：'+esc(state.currentUser ? state.currentUser.name : "")+'</div><div>财务核对：</div><div>供应商确认签章：</div></div>' +
