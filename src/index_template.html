@@ -4316,7 +4316,7 @@ body.app-mobile .mobile-tabbar{
 <div id="poTplOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="poTplTitle">
   <div class="modal xl po-tpl-modal">
     <div class="modal-head">
-      <div><h2 id="poTplTitle" class="modal-title">采购订货单模板设计器</h2><p class="modal-sub">内置 7 套行业标准模板，支持自由拖拽排版、鼠标画表格、画横/竖线、框线及自定义字段</p></div>
+      <div><h2 id="poTplTitle" class="modal-title">采购订货单模板设计器</h2><p class="modal-sub">内置 10 套行业标准模板，支持自由拖拽排版、鼠标画表格、画横/竖线、框线及自定义字段</p></div>
       <button id="poTplClose" class="modal-close" type="button" aria-label="关闭弹窗">×</button>
     </div>
     <div class="po-studio-bar">
@@ -5120,6 +5120,117 @@ body.app-mobile .mobile-tabbar{
             [{text:"委托代理人：{{order.maker}}　　审核：{{order.reviewer}}\n\n签署日期：{{order.orderDateCn}}"},{text:"委托代理人：__________________\n\n签署日期：____年____月____日"}]
           ])
         }
+      ]
+    },
+    {
+      id: "tpl_bilingual_photo",
+      name: "8. 跨境外贸带图采购单 (Photo PO)",
+      description: "双语外贸专用带图模板，含产品缩略图、SKU、贸易交期条款及双语签章栏，便于海外或跨境核对。",
+      builtin: true, pageWidth: 794, pageHeight: 1123, fontFamily: "sans",
+      elements: [
+        { id:"el_logo", kind:"logo", x:40, y:36, w:176, h:54, fit:"left" },
+        { id:"el_title", kind:"text", x:400, y:36, w:354, h:34, text:"PURCHASE ORDER / 采购订货单", fontSize:20, fontWeight:"bold", color:"#0369A1", align:"right", valign:"middle" },
+        { id:"el_sub", kind:"text", x:400, y:72, w:354, h:20, text:"PO No.: {{order.orderNo}}   |   Date: {{order.orderDate}}", fontSize:10, color:"#475569", align:"right", valign:"middle" },
+        { id:"el_line1", kind:"hline", x:40, y:100, w:714, h:2, color:"#0369A1", thickness:2, lineStyle:"solid" },
+        { id:"el_meta", kind:"table", x:40, y:114, w:714, h:108, rows:2, cols:2, colWidths:[50,50], borderColor:"#CBD5E1", borderWidth:1, borderMode:"all", fontSize:10,
+          cells: makeGridCells(2, 2, [
+            [{text:"BUYER / 采购方\n{{company.name}}\nTel: {{company.phone}}\nAdd: {{company.address}}"},{text:"VENDOR / 供应商\n{{order.supplierName}}\nAttn: {{order.supplierContact}}\nTel: {{order.supplierPhone}}"}],
+            [{text:"SHIP TO / 收货信息\nWarehouse: {{company.warehouseName}}\nContact: {{company.contact}} ({{company.phone}})"},{text:"ORDER TERMS / 订单信息\nCurrency: CNY / USD   ETD: {{order.deliveryDate}}\nBuyer / 制单: {{order.maker}}   Approved: {{order.reviewer}}"}]
+          ])
+        },
+        { id:"el_items", kind:"items_table", x:40, y:236, w:714, h:486, headerBg:"#0369A1", headerColor:"#FFFFFF", borderColor:"#CBD5E1", fontSize:10, rowHeight:74, showTotalRow:true, totalLabel:"TOTAL / 合计", showUpperTotal:false, minEmptyRows:0,
+          columns: pickCols([
+            {key:"index",label:"No.",visible:true,width:5},
+            {key:"image",label:"Photo / 图片",visible:true,width:14},
+            {key:"code",label:"Item Code",visible:true,width:12},
+            {key:"name",label:"Description / 品名",visible:true,width:18},
+            {key:"spec",label:"Spec / 规格",visible:true,width:16},
+            {key:"qty",label:"Qty",visible:true,width:9},
+            {key:"unit",label:"Unit",visible:true,width:7},
+            {key:"unitPrice",label:"Unit Price",visible:true,width:9},
+            {key:"subtotal",label:"Amount",visible:true,width:10}
+          ])
+        },
+        { id:"el_terms", kind:"text", x:40, y:738, w:714, h:72, text:"REMARKS & PACKING / 备注与包装要求：\n1. {{order.remark}}\n2. Please label carton marks clearly with PO No. ({{order.orderNo}}) and Item Code / 请在外箱标明采购单号与货号。", fontSize:10, color:"#334155", bgColor:"#F8FAFC", borderColor:"#CBD5E1", borderWidth:1, align:"left", valign:"top", padding:8 },
+        { id:"el_sig", kind:"table", x:40, y:824, w:714, h:68, rows:1, cols:2, colWidths:[50,50], borderColor:"#CBD5E1", borderWidth:1, borderMode:"horizontal", fontSize:10,
+          cells: makeGridCells(1, 2, [
+            [{text:"Authorized by (Buyer / 买方签章):\n\n{{order.maker}}   /   Date: {{order.orderDate}}"},{text:"Confirmed by (Vendor / 卖方签章):\n\n______________________   /   Date: ________"}]
+          ])
+        }
+      ]
+    },
+    {
+      id: "tpl_factory_sample_photo",
+      name: "9. 工厂打样 / 定制带图确认单",
+      description: "适合工厂生产、打样核图及包装确认，标配高清产品图、条码单号、包装要求及质检签收栏。",
+      builtin: true, pageWidth: 794, pageHeight: 1123, fontFamily: "sans",
+      elements: [
+        { id:"el_logo", kind:"logo", x:40, y:34, w:168, h:50, fit:"left" },
+        { id:"el_title", kind:"text", x:220, y:34, w:340, h:32, text:"生产采购 / 带图确认单", fontSize:20, fontWeight:"bold", color:"#065F46", align:"center", valign:"middle", letterSpacing:1 },
+        { id:"el_sub", kind:"text", x:220, y:68, w:340, h:18, text:"{{company.name}} · 标准打样与生产核对单", fontSize:10, color:"#475569", align:"center", valign:"middle" },
+        { id:"el_barcode", kind:"barcode", x:572, y:32, w:182, h:54, value:"{{order.orderNo}}", showText:true },
+        { id:"el_line1", kind:"hline", x:40, y:96, w:714, h:2, color:"#047857", thickness:2, lineStyle:"solid" },
+        { id:"el_meta", kind:"table", x:40, y:108, w:714, h:86, rows:3, cols:4, colWidths:[14,36,14,36], borderColor:"#A7F3D0", borderWidth:1, borderMode:"all", fontSize:10,
+          cells: makeGridCells(3, 4, [
+            [{text:"生产单号",bold:true,bg:"#ECFDF5"},{text:"{{order.orderNo}}"},{text:"下单日期",bold:true,bg:"#ECFDF5"},{text:"{{order.orderDate}}"}],
+            [{text:"承制工厂",bold:true,bg:"#ECFDF5"},{text:"{{order.supplierName}}"},{text:"交货期限",bold:true,bg:"#ECFDF5"},{text:"{{order.deliveryDate}}"}],
+            [{text:"工厂对接人",bold:true,bg:"#ECFDF5"},{text:"{{order.supplierContact}} ({{order.supplierPhone}})"},{text:"收货仓库",bold:true,bg:"#ECFDF5"},{text:"{{company.warehouseName}}"}]
+          ])
+        },
+        { id:"el_items", kind:"items_table", x:40, y:208, w:714, h:510, headerBg:"#047857", headerColor:"#FFFFFF", borderColor:"#CBD5E1", fontSize:10, rowHeight:84, showTotalRow:true, totalLabel:"合计", showUpperTotal:false, minEmptyRows:0,
+          columns: pickCols([
+            {key:"index",label:"序",visible:true,width:4},
+            {key:"image",label:"实物参考图",visible:true,width:15},
+            {key:"sku",label:"SKU",visible:true,width:12},
+            {key:"name",label:"产品名称",visible:true,width:16},
+            {key:"spec",label:"材质 / 规格",visible:true,width:14},
+            {key:"pack",label:"包装方式",visible:true,width:9},
+            {key:"qty",label:"数量",visible:true,width:7},
+            {key:"unitPrice",label:"单价",visible:true,width:7},
+            {key:"subtotal",label:"小计",visible:true,width:8},
+            {key:"note",label:"工艺备注",visible:true,width:8}
+          ])
+        },
+        { id:"el_qc", kind:"text", x:40, y:734, w:714, h:76, text:"工艺与质检要求：\n1. 大货外观、配色、材质与印刷需严格对照上表实物参考图及确认样执行。\n2. 出货前请核对包装方式与装箱数量；特殊说明：{{order.remark}}", fontSize:10, color:"#1E293B", bgColor:"#ECFDF5", borderColor:"#6EE7B7", borderWidth:1, align:"left", valign:"top", padding:8 },
+        { id:"el_sig", kind:"table", x:40, y:824, w:714, h:58, rows:1, cols:3, colWidths:[33,33,34], borderColor:"#CBD5E1", borderWidth:1, borderMode:"all", fontSize:10,
+          cells: makeGridCells(1, 3, [
+            [{text:"采购制单：{{order.maker}}\n日期：{{order.orderDate}}"},{text:"质检复核：{{order.reviewer}}\n日期：______________"},{text:"工厂确认签章：\n日期：______________"}]
+          ])
+        }
+      ]
+    },
+    {
+      id: "tpl_retail_boutique_photo",
+      name: "10. 现代极简带图订货清单（选品版）",
+      description: "大尺寸高清图片预览，极简杂志风版式，适合品牌买手、展厅选品、批发客户对图下单。",
+      builtin: true, pageWidth: 794, pageHeight: 1123, fontFamily: "sans",
+      elements: [
+        { id:"el_logo", kind:"logo", x:40, y:36, w:170, h:52, fit:"left" },
+        { id:"el_title", kind:"text", x:420, y:36, w:334, h:34, text:"VISUAL PURCHASE ORDER", fontSize:20, fontWeight:"bold", color:"#18181B", align:"right", valign:"middle", letterSpacing:1 },
+        { id:"el_sub", kind:"text", x:420, y:70, w:334, h:20, text:"带图选品订货单 · {{order.orderNo}}", fontSize:11, color:"#52525B", align:"right", valign:"middle" },
+        { id:"el_line1", kind:"hline", x:40, y:100, w:714, h:2, color:"#18181B", thickness:2, lineStyle:"solid" },
+        { id:"el_meta", kind:"table", x:40, y:114, w:714, h:74, rows:2, cols:3, colWidths:[34,34,32], borderColor:"#E4E4E7", borderWidth:1, borderMode:"horizontal", fontSize:10,
+          cells: makeGridCells(2, 3, [
+            [{text:"SUPPLIER / 供应商\n{{order.supplierName}}",bold:true},{text:"DELIVER TO / 收货仓\n{{company.warehouseName}}",bold:true},{text:"ORDER DATE / 日期\n{{order.orderDateCn}}",bold:true}],
+            [{text:"联系人：{{order.supplierContact}}\n电话：{{order.supplierPhone}}"},{text:"采购方：{{company.name}}\n联系人：{{company.contact}}"},{text:"交货日期：{{order.deliveryDate}}\n制单 / 审核：{{order.maker}} / {{order.reviewer}}"}]
+          ])
+        },
+        { id:"el_items", kind:"items_table", x:40, y:204, w:714, h:546, headerBg:"#18181B", headerColor:"#FFFFFF", borderColor:"#E4E4E7", fontSize:10, rowHeight:92, showTotalRow:true, totalLabel:"ORDER TOTAL / 订单合计", showUpperTotal:false, minEmptyRows:0,
+          columns: pickCols([
+            {key:"index",label:"#",visible:true,width:5},
+            {key:"image",label:"产品大图",visible:true,width:16},
+            {key:"code",label:"款号 / 货号",visible:true,width:13},
+            {key:"name",label:"商品名称",visible:true,width:24},
+            {key:"spec",label:"颜色 / 规格",visible:true,width:14},
+            {key:"qty",label:"数量",visible:true,width:9},
+            {key:"unitPrice",label:"单价",visible:true,width:9},
+            {key:"subtotal",label:"金额",visible:true,width:10}
+          ])
+        },
+        { id:"el_note", kind:"text", x:40, y:766, w:430, h:68, text:"订单备注：\n{{order.remark}}", fontSize:10, color:"#3F3F46", bgColor:"#FAFAFA", borderColor:"#E4E4E7", borderWidth:1, align:"left", valign:"top", padding:8 },
+        { id:"el_total_box", kind:"text", x:486, y:766, w:268, h:68, text:"合计数量：{{order.totalQty}}\n应付总额：{{order.totalAmountFormatted}}\n大写金额：{{order.totalAmountUpper}}", fontSize:11, fontWeight:"bold", color:"#18181B", bgColor:"#F4F4F5", borderColor:"#18181B", borderWidth:1, align:"right", valign:"middle", padding:10 },
+        { id:"el_line2", kind:"hline", x:40, y:854, w:714, h:1, color:"#E4E4E7", thickness:1, lineStyle:"solid" },
+        { id:"el_footer", kind:"text", x:40, y:864, w:714, h:24, text:"{{company.name}}   |   Tel: {{company.phone}}   |   Add: {{company.address}}", fontSize:9, color:"#71717A", align:"center", valign:"middle" }
       ]
     }
   ];
