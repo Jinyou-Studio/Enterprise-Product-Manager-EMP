@@ -120,7 +120,7 @@ function discoverServers(timeoutMs) {
               ip,
               port,
               hostname: d.hostname || ip,
-              version: d.version || "0.0.10"
+              version: d.version || "0.0.11"
             });
           }
         } catch (e) {}

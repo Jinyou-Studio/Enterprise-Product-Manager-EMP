@@ -496,6 +496,70 @@ button.kpi-card:active{transform:scale(0.985)}
 .kpi-sub{font-size:11.5px;color:var(--ink-3);margin-top:2px}
 
 .dash-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.dash-three{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:14px;margin-top:14px}
+.ov-filter-bar{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:10px 14px;box-shadow:var(--shadow-xs);margin-bottom:14px;
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;
+}
+.ov-filter-grp{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);font-weight:500}
+.select-pill.sm{height:30px;padding:0 24px 0 10px;font-size:12.5px;border-radius:9px}
+.ov-scope-wrap{margin-left:auto;display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ov-scope-pill{
+  font-size:11.5px;color:var(--ink-2);background:var(--surface-subtle);
+  border:1px solid var(--border);padding:4px 10px;border-radius:999px;font-variant-numeric:tabular-nums;
+}
+.ov-donut-wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ov-donut-svg{width:154px;height:154px;flex:none;display:block}
+.ov-donut-slice{cursor:pointer;transition:opacity 140ms ease,stroke-width 140ms ease}
+.ov-donut-slice:hover{opacity:.85}
+.ov-legend{flex:1;min-width:150px;display:flex;flex-direction:column;gap:6px}
+.ov-legend-item{
+  width:100%;display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid transparent;
+  border-radius:8px;background:transparent;text-align:left;font-size:12.5px;color:var(--ink);
+  transition:background-color 120ms ease,border-color 120ms ease;
+}
+.ov-legend-item:hover{background:var(--surface-subtle);border-color:var(--border)}
+.ov-legend-dot{width:9px;height:9px;border-radius:999px;flex:none}
+.ov-legend-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.ov-legend-val{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ov-todo-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.ov-todo-btn{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 12px;border:1px solid var(--border);border-radius:10px;
+  background:var(--surface-subtle);color:var(--ink);font-size:13px;font-weight:500;text-align:left;
+  transition:border-color 140ms ease,background-color 140ms ease,transform 120ms ease;
+}
+.ov-todo-btn:hover{border-color:var(--accent);background:var(--accent-soft);transform:translateY(-1px)}
+.ov-todo-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ov-todo-meta span{font-size:11.5px;color:var(--ink-3);font-weight:400}
+.ov-todo-cnt{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent);flex:none}
+.ov-todo-btn.warn .ov-todo-cnt{color:var(--amber)}
+.ov-todo-btn.danger .ov-todo-cnt{color:var(--red)}
+.ov-todo-btn.ok .ov-todo-cnt{color:var(--green)}
+.ov-quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.ov-quick-btn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  padding:13px 8px;border:1px solid var(--border);border-radius:12px;
+  background:var(--surface-subtle);color:var(--ink);font-size:12.5px;font-weight:600;
+  transition:border-color 140ms ease,background-color 140ms ease,color 140ms ease,transform 120ms ease;
+}
+.ov-quick-btn svg{width:19px;height:19px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ov-quick-btn:hover{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+.ov-health-strip{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+  margin-top:12px;padding-top:12px;border-top:1px solid var(--border);
+}
+.ov-health-pill{
+  padding:8px 10px;border-radius:10px;background:var(--surface-subtle);border:1px solid var(--border);
+  display:flex;flex-direction:column;gap:2px;
+}
+.ov-health-pill span{font-size:11px;color:var(--ink-3)}
+.ov-health-pill strong{font-size:15px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.ov-trend-svg{width:100%;height:192px;display:block;overflow:visible}
+.ov-diff-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.ov-diff-box{padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-subtle);font-size:12.5px;line-height:1.65}
+.ov-diff-box h4{margin:0 0 6px;font-size:12px;color:var(--ink-3);font-weight:600}
 .bar-row{display:flex;align-items:center;gap:10px;margin-bottom:11px;font-size:12.5px}
 .bar-row:last-child{margin-bottom:0}
 .bar-label{width:92px;flex:none;color:var(--ink);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1384,7 +1448,7 @@ body.theme-dark .po-studio-stage{background:#111113}
 @media (pointer:coarse){.kbd-hint{display:none}}
 @media (max-width:1180px){
   .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .dash-two{grid-template-columns:1fr}
+  .dash-two,.dash-three{grid-template-columns:1fr}
 }
 @media (max-width:920px){
   html,body{overflow-x:hidden;background:#F5F6F8}
@@ -1480,7 +1544,9 @@ body.theme-dark .po-studio-stage{background:#111113}
   #adminExistsOverlay{padding:20px;align-items:center}
   #adminExistsOverlay .modal{border-radius:20px;max-width:360px}
   .modal-foot{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
-  .form-grid,.detail-grid,.import-summary{grid-template-columns:1fr}
+  .form-grid,.detail-grid,.import-summary,.ov-diff-grid{grid-template-columns:1fr}
+  .ov-quick-grid,.ov-health-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ov-scope-wrap{margin-left:0;width:100%;justify-content:space-between}
   .btn-hide-sm span{display:none}
   /* 手机端消除所有数据表格横向滑动，自动转为竖向卡片流 */
   .table-scroll:not(.keep-scroll){overflow-x:hidden}
@@ -2831,50 +2897,169 @@ body.app-mobile .mobile-tabbar{
 
       <!-- VIEW 1: 概览看板 -->
       <section id="view-overview" class="page-view">
+        <div class="ov-filter-bar" id="ovFilterBar">
+          <label class="ov-filter-grp">时间
+            <select id="ovRange" class="select-pill sm" aria-label="概览时间范围">
+              <option value="all">全部时间</option>
+              <option value="month">本月更新</option>
+              <option value="quarter">本季度</option>
+              <option value="year">本年度</option>
+            </select>
+          </label>
+          <label class="ov-filter-grp">分类
+            <select id="ovCatFilter" class="select-pill sm" aria-label="概览分类筛选"><option value="">全部分类</option></select>
+          </label>
+          <label class="ov-filter-grp">负责人
+            <select id="ovOwnerFilter" class="select-pill sm" aria-label="概览负责人筛选"><option value="">全部负责人</option></select>
+          </label>
+          <label class="ov-filter-grp">库存
+            <select id="ovStockFilter" class="select-pill sm" aria-label="概览库存状态筛选">
+              <option value="">全部状态</option>
+              <option value="ok">库存充足</option>
+              <option value="low">低于安全库存</option>
+              <option value="out">缺货 (0)</option>
+            </select>
+          </label>
+          <div class="ov-scope-wrap">
+            <span class="ov-scope-pill" id="ovScopeLabel">全部数据 · 0 条 SKU</span>
+            <button id="ovResetFilter" class="btn btn-sm" type="button" hidden>重置</button>
+            <button id="ovRefreshBtn" class="btn btn-sm" type="button">刷新</button>
+          </div>
+        </div>
+
         <div class="kpi-grid">
-          <button class="kpi-card" type="button" data-jump="catalog">
-            <span class="kpi-label">产品总数</span>
+          <button class="kpi-card" type="button" data-jump="catalog-filtered">
+            <span class="kpi-label">产品 SPU 数</span>
             <span class="kpi-val" id="ovTotal">0</span>
-            <span class="kpi-sub" id="ovOwnersSub">0 位负责人</span>
+            <span class="kpi-sub" id="ovOwnersSub">0 条 SKU · 0 位负责人</span>
           </button>
           <button class="kpi-card" type="button" data-jump="inventory">
             <span class="kpi-label">总库存量</span>
             <span class="kpi-val" id="ovStock">0</span>
-            <span class="kpi-sub" id="ovStockSub">本机扩展库存 · 点击管理</span>
+            <span class="kpi-sub" id="ovStockSub">充足 0 款 · 预警 0 款</span>
+          </button>
+          <button class="kpi-card" type="button" data-jump="inventory-warn">
+            <span class="kpi-label">缺货 / 低库存预警</span>
+            <span class="kpi-val warn" id="ovWarn">0</span>
+            <span class="kpi-sub" id="ovWarnSub">缺货 0 款 · 低库存 0 款</span>
           </button>
           <button class="kpi-card" type="button" data-jump="quality">
             <span class="kpi-label">平均资料完整度</span>
             <span class="kpi-val ok" id="ovCompleteness">0%</span>
             <span class="kpi-sub" id="ovQualitySub">按图片 / 分类 / 包装 / 负责人计算</span>
           </button>
-          <button class="kpi-card" type="button" data-jump="inventory-warn">
-            <span class="kpi-label">低库存 / 缺货预警</span>
-            <span class="kpi-val warn" id="ovWarn">0</span>
-            <span class="kpi-sub" id="ovWarnSub">缺货 0 款 · 点击补货</span>
+          <button class="kpi-card" type="button" data-jump="media-missing">
+            <span class="kpi-label">缺图待补全</span>
+            <span class="kpi-val" id="ovMissingImg">0</span>
+            <span class="kpi-sub" id="ovMissingImgSub">缺主图 0 · 缺 SKU 图 0</span>
           </button>
+          <button class="kpi-card" type="button" data-jump="orders">
+            <span class="kpi-label">待执行采购单</span>
+            <span class="kpi-val" id="ovOrders">0</span>
+            <span class="kpi-sub" id="ovOrdersSub">累计 0 份采购单</span>
+          </button>
+          <button class="kpi-card" type="button" data-jump="catalog-recent">
+            <span class="kpi-label">近 30 天新增 / 更新</span>
+            <span class="kpi-val" id="ovRecentUpdates">0</span>
+            <span class="kpi-sub" id="ovRecentUpdatesSub">本月更新 0 条</span>
+          </button>
+          <button class="kpi-card" type="button" data-jump="quality">
+            <span class="kpi-label">数据体检异常项</span>
+            <span class="kpi-val" id="ovIssueCount">0</span>
+            <span class="kpi-sub" id="ovIssueSub">点击查看体检规则明细</span>
+          </button>
+        </div>
+
+        <div class="dash-three">
+          <div class="card">
+            <div class="card-head"><h2>产品分类分布</h2><span class="sub">点击分类筛选目录</span></div>
+            <div class="card-body" id="ovCatBars"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>数据质量概览</h2><span class="sub">真实字段巡检</span></div>
+            <div class="card-body" id="ovHealthBars"></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h2>我的待办</h2>
+              <button class="btn btn-sm btn-ghost" type="button" data-jump="quality">进入体检 →</button>
+            </div>
+            <div class="card-body">
+              <ul class="ov-todo-list" id="ovTodoList"></ul>
+            </div>
+          </div>
         </div>
 
         <div class="dash-two">
           <div class="card">
-            <div class="card-head"><h2>分类产品分布</h2><span class="sub">基于本机分类扩展</span></div>
-            <div class="card-body" id="ovCatBars"></div>
+            <div class="card-head">
+              <div><h2>近 6 个月动态趋势</h2><span class="sub" id="ovTrendSub">按更新时间 / 单据日期真实统计</span></div>
+              <select id="ovTrendMetric" class="select-pill sm" aria-label="趋势指标切换">
+                <option value="updates">产品建档/更新</option>
+                <option value="orders">采购订货单</option>
+                <option value="audit">变更审计次数</option>
+              </select>
+            </div>
+            <div class="card-body" id="ovTrendChart"></div>
           </div>
           <div class="card">
-            <div class="card-head"><h2>库存健康与图片完备</h2><span class="sub">资产健康概览</span></div>
-            <div class="card-body" id="ovHealthBars"></div>
+            <div class="card-head"><h2>快捷入口与资产健康</h2><span class="sub">高频业务直达</span></div>
+            <div class="card-body">
+              <div class="ov-quick-grid">
+                <button class="ov-quick-btn" type="button" data-ov-quick="add">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                  <span>新增产品</span>
+                </button>
+                <button class="ov-quick-btn" type="button" data-ov-quick="import">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+                  <span>批量导入</span>
+                </button>
+                <button class="ov-quick-btn" type="button" data-ov-quick="order">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+                  <span>新建采购单</span>
+                </button>
+                <button class="ov-quick-btn" type="button" data-ov-quick="quality">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                  <span>数据体检</span>
+                </button>
+                <button class="ov-quick-btn" type="button" data-ov-quick="export">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0-4 4m4-4 4 4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+                  <span>导出 CSV</span>
+                </button>
+                <button class="ov-quick-btn" type="button" data-ov-quick="inventory">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
+                  <span>库存预警</span>
+                </button>
+              </div>
+              <div class="ov-health-strip" id="ovHealthStrip"></div>
+            </div>
           </div>
         </div>
 
-        <div class="card" style="margin-top:14px">
-          <div class="card-head">
-            <div><h2>待处理预警清单</h2><span class="sub">低库存、缺货或缺少产品图片的优先事项</span></div>
-            <button class="btn btn-sm btn-ghost" type="button" data-jump="quality">查看全部体检 →</button>
+        <div class="dash-two">
+          <div class="card">
+            <div class="card-head">
+              <div><h2>待处理预警清单</h2><span class="sub">低库存、缺货或缺少产品图片的优先事项</span></div>
+              <button class="btn btn-sm btn-ghost" type="button" data-jump="quality">全部体检 →</button>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>产品货号 / 名称</th><th>分类</th><th>当前库存 / 安全库存</th><th>资料完整度</th><th>预警说明</th><th style="text-align:right">快捷处理</th></tr></thead>
+                <tbody id="ovAlertBody"></tbody>
+              </table>
+            </div>
           </div>
-          <div class="table-scroll">
-            <table>
-              <thead><tr><th>产品货号 / 名称</th><th>分类</th><th>当前库存 / 安全库存</th><th>资料完整度</th><th>预警说明</th><th style="text-align:right">快捷处理</th></tr></thead>
-              <tbody id="ovAlertBody"></tbody>
-            </table>
+          <div class="card">
+            <div class="card-head">
+              <div><h2>最近变更产品</h2><span class="sub">读取审计日志 · 点击查看变更明细</span></div>
+              <button class="btn btn-sm btn-ghost" type="button" data-jump="audit">全部日志 →</button>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>货号 / 对象</th><th>类型</th><th>变更摘要</th><th>操作人</th><th>时间</th><th style="text-align:right">明细</th></tr></thead>
+                <tbody id="ovRecentAuditBody"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -4536,6 +4721,21 @@ body.app-mobile .mobile-tabbar{
   </div>
 </div>
 
+<!-- 概览：最近变更明细弹窗 -->
+<div id="ovAuditOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ovAuditTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div><h2 id="ovAuditTitle" class="modal-title">变更明细</h2><p id="ovAuditSub" class="modal-sub">审计日志与当前产品快照</p></div>
+      <button id="ovAuditClose" class="modal-close" type="button" aria-label="关闭弹窗">×</button>
+    </div>
+    <div class="modal-body" id="ovAuditBody"></div>
+    <div class="modal-foot">
+      <button id="ovAuditGoProd" class="btn btn-secondary" type="button" hidden>查看产品档案</button>
+      <button id="ovAuditDone" class="btn btn-primary" type="button">关闭</button>
+    </div>
+  </div>
+</div>
+
 <!-- 图片灯箱 -->
 <div id="imageLightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="图片放大预览">
   <div class="lb-card">
@@ -5393,6 +5593,8 @@ body.app-mobile .mobile-tabbar{
     mediaTab: "all",
     qualityRule: "",
     auditTab: "all", auditQuery: "",
+    /* Overview filters */
+    ovRange: "all", ovCatId: "", ovOwner: "", ovStock: "", ovTrend: "updates",
     /* Catalog filters */
     query: "", catId: "", tagId: "", currency: "", owner: "",
     minPrice: "", maxPrice: "", minComp: "",
@@ -5958,6 +6160,10 @@ body.app-mobile .mobile-tabbar{
       $("menuBackupBtn").hidden = !(adm && SERVER_MODE);
       $("ioExportServerBtn").hidden = !(adm && SERVER_MODE);
       $("syncBtn").hidden = !SERVER_MODE;
+      var qAdd = document.querySelector('[data-ov-quick="add"]'); if(qAdd) qAdd.hidden = !canCreate;
+      var qImp = document.querySelector('[data-ov-quick="import"]'); if(qImp) qImp.hidden = !canCreate && !canExp;
+      var qOrd = document.querySelector('[data-ov-quick="order"]'); if(qOrd) qOrd.hidden = !canPo;
+      var qExp = document.querySelector('[data-ov-quick="export"]'); if(qExp) qExp.hidden = !canExp;
       /* 同步桌面软件底部账号卡片 & 手机软件「我的」界面 */
       var uInit = String(u.name || u.account || "?").slice(0,1);
       var uName = u.name || u.account;
@@ -6113,6 +6319,18 @@ body.app-mobile .mobile-tabbar{
       (hasBlankOwner ? '<option value="__EMPTY__">（未填写）</option>' : '');
     $("ownerFilter").value = (owners.indexOf(own) >= 0 || own === "__EMPTY__") ? own : "";
 
+    if($("ovCatFilter")){
+      $("ovCatFilter").innerHTML = '<option value="">全部分类</option><option value="__NONE__">未分配分类</option>' +
+        (state.meta.categories || []).map(function(c){ return '<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>'; }).join("");
+      $("ovCatFilter").value = state.ovCatId;
+    }
+    if($("ovOwnerFilter")){
+      $("ovOwnerFilter").innerHTML = '<option value="">全部负责人</option>' +
+        owners.map(function(o){ return '<option value="'+esc(o)+'">'+esc(o)+'</option>'; }).join("") +
+        (hasBlankOwner ? '<option value="__EMPTY__">（未填写）</option>' : '');
+      $("ovOwnerFilter").value = (owners.indexOf(state.ovOwner) >= 0 || state.ovOwner === "__EMPTY__") ? state.ovOwner : "";
+    }
+
     $("ownerSuggestions").innerHTML = owners.map(function(o){ return '<option value="'+esc(o)+'"></option>'; }).join("");
     var baseUnits = ["个","卷","套","盒","件","包","米","支","对"];
     units.forEach(function(u){ if(baseUnits.indexOf(u) < 0) baseUnits.push(u); });
@@ -6203,64 +6421,297 @@ body.app-mobile .mobile-tabbar{
   }
 
   /* =========================================================
-     VIEW 1: 概览看板
+     VIEW 1: 概览看板（严格基于真实数据 + 纯原生 SVG 图表）
      ========================================================= */
+  var OV_PALETTE = ["#0071E3","#34C759","#AF52DE","#FF9500","#00C7BE","#8E8E93"];
+  function parseDateSafe(str){
+    var s = String(str || "").trim();
+    if(!s) return null;
+    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s](\d{1,2}):(\d{1,2}))?/.exec(s);
+    if(m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4] || 0), Number(m[5] || 0));
+    var d = new Date(s);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function inOvTimeRange(str, range){
+    if(!range || range === "all") return true;
+    var d = parseDateSafe(str);
+    if(!d) return false;
+    var now = new Date(), y = now.getFullYear(), m = now.getMonth();
+    if(range === "month") return d.getFullYear() === y && d.getMonth() === m;
+    if(range === "quarter") return d.getFullYear() === y && Math.floor(d.getMonth() / 3) === Math.floor(m / 3);
+    if(range === "year") return d.getFullYear() === y;
+    return true;
+  }
+  function getOvFilteredRows(){
+    return state.all.filter(function(r){
+      var ext = getExt(r), st = getStockStatus(ext);
+      if(!inOvTimeRange(r["更新时间"], state.ovRange)) return false;
+      if(state.ovCatId === "__NONE__"){ if(ext.categoryId) return false; }
+      else if(state.ovCatId && ext.categoryId !== state.ovCatId) return false;
+      if(state.ovOwner === "__EMPTY__"){ if(r["负责人"]) return false; }
+      else if(state.ovOwner && r["负责人"] !== state.ovOwner) return false;
+      if(state.ovStock && st.code !== state.ovStock) return false;
+      return true;
+    });
+  }
+  function renderDonutSvg(items, total){
+    if(!items.length || !total){
+      return '<div style="padding:28px 0;text-align:center;color:var(--ink-3);font-size:13px">当前筛选下暂无分类产品数据</div>';
+    }
+    var r = 56, cx = 80, cy = 80, C = 2 * Math.PI * r, offset = 0;
+    var arcs = items.map(function(it, i){
+      var color = OV_PALETTE[i % OV_PALETTE.length];
+      var len = Math.max(0, (it.v / total) * C);
+      var gap = items.length > 1 ? Math.min(2.5, len * 0.15) : 0;
+      var dash = Math.max(0.5, len - gap);
+      var seg = '<circle class="ov-donut-slice" cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="'+color+'" stroke-width="20" ' +
+        'stroke-dasharray="'+dash.toFixed(2)+' '+(C - dash).toFixed(2)+'" stroke-dashoffset="'+(-offset).toFixed(2)+'" ' +
+        'transform="rotate(-90 '+cx+' '+cy+')"' + (it.id ? (' data-ov-cat-jump="'+esc(it.id)+'"') : '') + '>' +
+        '<title>'+esc(it.k)+'：'+it.v+' 条 ('+Math.round(it.v/total*100)+'%)</title></circle>';
+      offset += len;
+      return seg;
+    }).join("");
+    var legend = items.map(function(it, i){
+      var color = OV_PALETTE[i % OV_PALETTE.length];
+      var pct = Math.round(it.v / total * 100);
+      var attr = it.id ? (' data-ov-cat-jump="'+esc(it.id)+'"') : '';
+      return '<button class="ov-legend-item" type="button"'+attr+'><span class="ov-legend-dot" style="background:'+color+'"></span>' +
+        '<span class="ov-legend-name" title="'+esc(it.k)+'">'+esc(it.k)+'</span>' +
+        '<span class="ov-legend-val">'+it.v+' · '+pct+'%</span></button>';
+    }).join("");
+    return '<div class="ov-donut-wrap">' +
+      '<svg class="ov-donut-svg" viewBox="0 0 160 160" role="img" aria-label="产品分类分布环形图">' +
+        '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="var(--surface-hover)" stroke-width="20"/>' +
+        arcs +
+        '<text x="80" y="75" text-anchor="middle" fill="var(--ink)" font-size="22" font-weight="700">'+total+'</text>' +
+        '<text x="80" y="95" text-anchor="middle" fill="var(--ink-3)" font-size="11">SKU 总数</text>' +
+      '</svg>' +
+      '<div class="ov-legend">'+legend+'</div>' +
+    '</div>';
+  }
+  function renderTrendSvg(points, strokeColor){
+    var W = 460, H = 192, padL = 34, padR = 16, padT = 22, padB = 28;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var maxV = Math.max(4, Math.max.apply(null, points.map(function(p){ return p.v; })));
+    var grid = [0, 0.5, 1].map(function(t){
+      var y = (padT + plotH * (1 - t)).toFixed(1), val = Math.round(maxV * t);
+      return '<line x1="'+padL+'" y1="'+y+'" x2="'+(W - padR)+'" y2="'+y+'" stroke="var(--border)" stroke-dasharray="'+(t===0?'':'3 3')+'"/>' +
+        '<text x="'+(padL - 6)+'" y="'+(Number(y) + 3.5).toFixed(1)+'" text-anchor="end" fill="var(--ink-3)" font-size="10.5">'+val+'</text>';
+    }).join("");
+    var coords = points.map(function(p, idx){
+      var x = padL + (points.length > 1 ? (plotW * idx / (points.length - 1)) : plotW / 2);
+      var y = padT + plotH * (1 - p.v / maxV);
+      return { x:x, y:y, v:p.v, label:p.label };
+    });
+    var lineD = coords.map(function(c, i){ return (i===0?"M":"L") + c.x.toFixed(1) + "," + c.y.toFixed(1); }).join(" ");
+    var areaD = lineD + " L" + coords[coords.length-1].x.toFixed(1) + "," + (padT + plotH) + " L" + coords[0].x.toFixed(1) + "," + (padT + plotH) + " Z";
+    var dots = coords.map(function(c){
+      return '<circle cx="'+c.x.toFixed(1)+'" cy="'+c.y.toFixed(1)+'" r="4" fill="var(--surface)" stroke="'+strokeColor+'" stroke-width="2.5"><title>'+c.label+'：'+c.v+'</title></circle>' +
+        '<text x="'+c.x.toFixed(1)+'" y="'+(c.y - 9).toFixed(1)+'" text-anchor="middle" fill="var(--ink-2)" font-size="11" font-weight="600">'+c.v+'</text>' +
+        '<text x="'+c.x.toFixed(1)+'" y="'+(H - 8)+'" text-anchor="middle" fill="var(--ink-3)" font-size="11">'+c.label+'</text>';
+    }).join("");
+    var gid = "ovGrad_" + strokeColor.replace(/[^a-zA-Z0-9]/g, "");
+    return '<svg class="ov-trend-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="近6个月趋势折线图">' +
+      '<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="'+strokeColor+'" stop-opacity="0.24"/><stop offset="100%" stop-color="'+strokeColor+'" stop-opacity="0.01"/></linearGradient></defs>' +
+      grid +
+      '<path d="'+areaD+'" fill="url(#'+gid+')"/>' +
+      '<path d="'+lineD+'" fill="none" stroke="'+strokeColor+'" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+      dots +
+    '</svg>';
+  }
+  function openOverviewAuditDetail(auditId){
+    var item = (state.audit || []).find(function(x){ return x.id === auditId; });
+    if(!item) return;
+    $("ovAuditTitle").textContent = "变更明细 · " + (item.type || "变更");
+    $("ovAuditSub").textContent = (item.time || "—") + " · 操作人：" + (item.operator || "系统");
+    var rec = findRecord(item.code);
+    if(!rec && item.code){
+      var base = String(item.code).split("::")[0];
+      rec = state.all.find(function(r){ return r["产品货号"] === base; }) || null;
+    }
+    var prodHtml = rec ? (function(){
+      var ext = getExt(rec), cat = getCatById(ext.categoryId);
+      return '<div class="ov-diff-box"><h4>当前产品最新状态</h4>' +
+        '<div><strong>货号：</strong>'+esc(rec["产品货号"])+(rec["SKU号"]?' ['+esc(rec["SKU号"])+']':'')+'</div>' +
+        '<div><strong>名称：</strong>'+esc(rec["产品中文名称"] || "—")+'</div>' +
+        '<div><strong>分类 / 规格：</strong>'+esc(cat ? cat.name : "未分配")+' · '+esc(rec["产品规格"] || "—")+'</div>' +
+        '<div><strong>当前单价 / 库存：</strong>'+esc(rec["成本货币"]||"RMB")+' '+formatPrice(rec["产品成本价"])+' · 库存 '+ext.stock+'（安全 '+ext.safetyStock+'）</div>' +
+      '</div>';
+    })() : '<div class="ov-diff-box"><h4>关联档案</h4><div style="color:var(--ink-3)">该条日志为批量操作、单据记录或对应产品已删除。</div></div>';
+
+    $("ovAuditBody").innerHTML = '<div class="ov-diff-grid">' +
+      '<div class="ov-diff-box"><h4>本次变更记录</h4>' +
+        '<div><strong>操作类型：</strong>'+esc(item.type || "—")+'</div>' +
+        '<div><strong>对象编码：</strong>'+esc(item.code || "—")+'</div>' +
+        '<div><strong>对象名称：</strong>'+esc(item.name || "—")+'</div>' +
+        '<div><strong>变更内容：</strong>'+esc(item.change || "—")+'</div>' +
+        '<div><strong>详细说明：</strong>'+esc(item.detail || "—")+'</div>' +
+      '</div>' + prodHtml + '</div>';
+    var goBtn = $("ovAuditGoProd");
+    goBtn.hidden = !rec;
+    goBtn.onclick = rec ? function(){ closeOverlay("ovAuditOverlay"); openDetail(recordKeyOf(rec)); } : null;
+    openOverlay("ovAuditOverlay");
+  }
+
   function renderOverview(){
-    var total = state.all.length, totalStock = 0, compSum = 0, lowCnt = 0, outCnt = 0, okStockCnt = 0, bothImgCnt = 0;
-    var owners = {}, catCounts = {};
-    (state.meta.categories || []).forEach(function(c){ catCounts[c.name] = 0; });
-    catCounts["未分配分类"] = 0;
+    var rows = getOvFilteredRows();
+    var total = rows.length, totalStock = 0, compSum = 0, highCompCnt = 0;
+    var lowCnt = 0, outCnt = 0, okStockCnt = 0;
+    var noMainCnt = 0, noSkuCnt = 0, missingImgCnt = 0, bothImgCnt = 0;
+    var reqOkCnt = 0, catOkCnt = 0, packOwnerOkCnt = 0, noCatCnt = 0;
+    var recent30Cnt = 0, monthUpdatedCnt = 0;
+    var owners = {}, spuSet = {}, catMap = {}, seenKeys = {}, dupSkuCnt = 0;
+
+    var now = new Date(), ms30 = 30 * 24 * 60 * 60 * 1000;
+    var curYm = todayStr().slice(0, 7);
 
     var alerts = [];
-    state.all.forEach(function(r){
+    rows.forEach(function(r){
       var ext = getExt(r), comp = calcCompleteness(r), st = getStockStatus(ext);
+      var rk = recordKeyOf(r);
+      if(seenKeys[rk]) dupSkuCnt++; else seenKeys[rk] = 1;
+      if(r["产品货号"]) spuSet[r["产品货号"]] = 1;
       totalStock += ext.stock; compSum += comp;
+      if(comp >= 80) highCompCnt++;
       if(r["负责人"]) owners[r["负责人"]] = 1;
-      if(r["产品主图"] && r["产品SKU图"]) bothImgCnt++;
+
+      var hasM = !!r["产品主图"], hasS = !!r["产品SKU图"];
+      if(!hasM) noMainCnt++;
+      if(!hasS) noSkuCnt++;
+      if(!hasM || !hasS) missingImgCnt++;
+      if(hasM && hasS) bothImgCnt++;
+
+      if(REQUIRED_FIELDS.every(function(f){ return String(r[f] || "").trim() !== ""; })) reqOkCnt++;
+      if(ext.categoryId) catOkCnt++; else noCatCnt++;
+      if(r["负责人"] && r["小包装"] && r["装箱规格"]) packOwnerOkCnt++;
+
       if(st.code === "out") outCnt++; else if(st.code === "low") lowCnt++; else okStockCnt++;
+
+      var ud = parseDateSafe(r["更新时间"]);
+      if(ud && (now.getTime() - ud.getTime()) <= ms30) recent30Cnt++;
+      if(String(r["更新时间"] || "").slice(0, 7) === curYm) monthUpdatedCnt++;
+
       var cat = getCatById(ext.categoryId);
-      var cName = cat ? cat.name : "未分配分类";
-      catCounts[cName] = (catCounts[cName] || 0) + 1;
+      var catKey = cat ? cat.id : "__NONE__", catName = cat ? cat.name : "未分配分类";
+      if(!catMap[catKey]) catMap[catKey] = { id:catKey, k:catName, v:0 };
+      catMap[catKey].v++;
 
       var reasons = [];
       if(st.code === "out") reasons.push("缺货");
       else if(st.code === "low") reasons.push("低于安全库存");
-      if(!r["产品主图"]) reasons.push("缺主图");
-      if(!r["产品SKU图"]) reasons.push("缺SKU图");
+      if(!hasM) reasons.push("缺主图");
+      if(!hasS) reasons.push("缺SKU图");
       if(reasons.length) alerts.push({ r:r, ext:ext, comp:comp, st:st, reasons:reasons });
     });
 
+    var spuCount = Object.keys(spuSet).length;
     var avgComp = total ? Math.round(compSum / total) : 0;
-    $("ovTotal").textContent = total;
-    $("ovOwnersSub").textContent = Object.keys(owners).length + " 位负责人 · " + (state.meta.categories || []).length + " 个分类";
+    var activeOrders = (state.orders || []).filter(function(o){
+      return o.status !== "received" || ((o.payment || "账期") !== "账期" && o.paidStatus !== "paid");
+    });
+    var filteredOrders = (state.orders || []).filter(function(o){ return inOvTimeRange(o.orderDate || o.createdAt, state.ovRange); });
+    var issueTotal = outCnt + lowCnt + noMainCnt + noSkuCnt + noCatCnt;
+    var isFiltered = !!(state.ovRange !== "all" || state.ovCatId || state.ovOwner || state.ovStock);
+
+    if($("ovRange")) $("ovRange").value = state.ovRange;
+    if($("ovStockFilter")) $("ovStockFilter").value = state.ovStock;
+    if($("ovTrendMetric")) $("ovTrendMetric").value = state.ovTrend;
+    if($("ovResetFilter")) $("ovResetFilter").hidden = !isFiltered;
+    if($("ovScopeLabel")) $("ovScopeLabel").textContent = (isFiltered ? "已筛选 " : "全部数据 · ") + total + " / " + state.all.length + " 条 SKU · " + spuCount + " SPU";
+
+    $("ovTotal").textContent = spuCount;
+    $("ovOwnersSub").textContent = total + " 条 SKU · " + Object.keys(owners).length + " 位负责人";
     $("ovStock").textContent = totalStock.toLocaleString();
     $("ovStockSub").textContent = "充足 " + okStockCnt + " 款 · 预警 " + (lowCnt + outCnt) + " 款";
-    $("ovCompleteness").textContent = avgComp + "%";
-    $("ovCompleteness").className = "kpi-val " + (avgComp >= 80 ? "ok" : (avgComp >= 55 ? "warn" : "danger"));
     $("ovWarn").textContent = lowCnt + outCnt;
     $("ovWarn").className = "kpi-val " + (outCnt > 0 ? "danger" : (lowCnt > 0 ? "warn" : "ok"));
     $("ovWarnSub").textContent = "缺货 " + outCnt + " 款 · 低库存 " + lowCnt + " 款";
+    $("ovCompleteness").textContent = avgComp + "%";
+    $("ovCompleteness").className = "kpi-val " + (avgComp >= 80 ? "ok" : (avgComp >= 55 ? "warn" : "danger"));
+    $("ovQualitySub").textContent = "完整度 ≥80% 共 " + highCompCnt + " 条";
+    $("ovMissingImg").textContent = missingImgCnt;
+    $("ovMissingImg").className = "kpi-val " + (missingImgCnt > 0 ? "warn" : "ok");
+    $("ovMissingImgSub").textContent = "缺主图 " + noMainCnt + " · 缺 SKU 图 " + noSkuCnt;
+    $("ovOrders").textContent = activeOrders.length;
+    $("ovOrdersSub").textContent = "累计 " + filteredOrders.length + " 份采购单";
+    $("ovRecentUpdates").textContent = recent30Cnt;
+    $("ovRecentUpdatesSub").textContent = "本月更新 " + monthUpdatedCnt + " 条 SKU";
+    $("ovIssueCount").textContent = issueTotal;
+    $("ovIssueCount").className = "kpi-val " + (issueTotal > 0 ? "warn" : "ok");
+    $("ovIssueSub").textContent = issueTotal > 0 ? ("含未分类 " + noCatCnt + " 条 · 点击处理") : "所有体检指标达标";
 
-    var catEntries = Object.keys(catCounts).map(function(k){ return {k:k, v:catCounts[k]}; })
-      .filter(function(x){ return x.v > 0; }).sort(function(a,b){ return b.v - a.v; });
-    var maxCat = catEntries.length ? catEntries[0].v : 1;
-    $("ovCatBars").innerHTML = catEntries.length ? catEntries.map(function(x){
-      var pct = Math.max(6, Math.round(x.v / maxCat * 100));
-      return '<div class="bar-row"><span class="bar-label" title="'+esc(x.k)+'">'+esc(x.k)+'</span><span class="bar-track"><span class="bar-fill" style="width:'+pct+'%"></span></span><span class="bar-val">'+x.v+'</span></div>';
-    }).join("") : '<div style="color:var(--ink-3);font-size:13px">暂无分类数据</div>';
+    /* 分类分布 SVG 环形图（取前 5 项，其余汇总） */
+    var catEntries = Object.keys(catMap).map(function(k){ return catMap[k]; }).sort(function(a,b){ return b.v - a.v; });
+    if(catEntries.length > 5){
+      var top5 = catEntries.slice(0, 5);
+      var restSum = catEntries.slice(5).reduce(function(s, x){ return s + x.v; }, 0);
+      top5.push({ id:"", k:"其他分类", v:restSum });
+      catEntries = top5;
+    }
+    $("ovCatBars").innerHTML = renderDonutSvg(catEntries, total);
 
-    var healthRows = [
-      { l:"库存充足", v:okStockCnt, cls:"green" },
-      { l:"低库存预警", v:lowCnt, cls:"amber" },
-      { l:"缺货产品", v:outCnt, cls:"red" },
-      { l:"双图完备", v:bothImgCnt, cls:"" }
+    /* 5 项真实数据质量指标条 */
+    var qRows = [
+      { l:"必填完整率", p: total ? Math.round(reqOkCnt / total * 100) : 0, cls:"green" },
+      { l:"主图覆盖率", p: total ? Math.round((total - noMainCnt) / total * 100) : 0, cls:"" },
+      { l:"SKU 图覆盖率", p: total ? Math.round((total - noSkuCnt) / total * 100) : 0, cls:"" },
+      { l:"分类分配率", p: total ? Math.round(catOkCnt / total * 100) : 0, cls:"green" },
+      { l:"包装与负责人", p: total ? Math.round(packOwnerOkCnt / total * 100) : 0, cls:"amber" }
     ];
-    $("ovHealthBars").innerHTML = healthRows.map(function(h){
-      var pct = total ? Math.round(h.v / total * 100) : 0;
-      return '<div class="bar-row"><span class="bar-label">'+h.l+'</span><span class="bar-track"><span class="bar-fill '+h.cls+'" style="width:'+pct+'%"></span></span><span class="bar-val">'+h.v+'</span></div>';
+    $("ovHealthBars").innerHTML = qRows.map(function(h){
+      return '<div class="bar-row"><span class="bar-label">'+h.l+'</span><span class="bar-track"><span class="bar-fill '+h.cls+'" style="width:'+h.p+'%"></span></span><span class="bar-val">'+h.p+'%</span></div>';
+    }).join("") + '<div style="margin-top:10px;font-size:11.5px;color:var(--ink-3);display:flex;justify-content:space-between">' +
+      '<span>双图齐全：'+bothImgCnt+' / '+total+'</span>' +
+      '<span>重复 SKU 键：'+(dupSkuCnt > 0 ? '<strong style="color:var(--red)">'+dupSkuCnt+'</strong>' : '0')+'</span></div>';
+
+    /* 我的待办 */
+    var todos = [
+      { title:"缺货产品待补货", sub:"库存为 0 的急需补货 SKU", count:outCnt, cls:outCnt>0?"danger":"ok", jump:"inventory-warn" },
+      { title:"低库存待处理", sub:"低于安全库存警戒线", count:lowCnt, cls:lowCnt>0?"warn":"ok", jump:"inventory-warn" },
+      { title:"缺图待补全", sub:"缺少产品主图或 SKU 图", count:missingImgCnt, cls:missingImgCnt>0?"warn":"ok", jump:"media-missing" },
+      { title:"未完结采购单", sub:"待收货或待结清货款订单", count:activeOrders.length, cls:activeOrders.length>0?"":"ok", jump:"orders" }
+    ];
+    $("ovTodoList").innerHTML = todos.map(function(t){
+      return '<li><button class="ov-todo-btn '+t.cls+'" type="button" data-jump="'+t.jump+'">' +
+        '<div class="ov-todo-meta"><strong>'+t.title+'</strong><span>'+t.sub+'</span></div>' +
+        '<span class="ov-todo-cnt">'+t.count+'</span></button></li>';
     }).join("");
 
-    $("ovAlertBody").innerHTML = alerts.length ? alerts.slice(0, 8).map(function(a){
+    /* 近 6 个月趋势图（真实统计近 6 个自然月） */
+    var months = [], mMap = {};
+    for(var mi = 5; mi >= 0; mi--){
+      var dt = new Date(now.getFullYear(), now.getMonth() - mi, 1);
+      var ym = dt.getFullYear() + "-" + (dt.getMonth() + 1 < 10 ? "0" : "") + (dt.getMonth() + 1);
+      var item = { ym:ym, label:(dt.getMonth() + 1) + "月", v:0 };
+      months.push(item); mMap[ym] = item;
+    }
+    var trendColor = "#0071E3";
+    if(state.ovTrend === "updates"){
+      rows.forEach(function(r){ var ym = String(r["更新时间"] || "").slice(0, 7); if(mMap[ym]) mMap[ym].v++; });
+      if($("ovTrendSub")) $("ovTrendSub").textContent = "统计筛选范围内各月更新 / 建档 SKU 数量";
+    }else if(state.ovTrend === "orders"){
+      trendColor = "#34C759";
+      (state.orders || []).forEach(function(o){ var ym = String(o.orderDate || o.createdAt || "").slice(0, 7); if(mMap[ym]) mMap[ym].v++; });
+      if($("ovTrendSub")) $("ovTrendSub").textContent = "统计近 6 个月发起的采购订货单数";
+    }else{
+      trendColor = "#AF52DE";
+      (state.audit || []).forEach(function(a){ var ym = String(a.time || "").slice(0, 7); if(mMap[ym]) mMap[ym].v++; });
+      if($("ovTrendSub")) $("ovTrendSub").textContent = "统计近 6 个月系统操作审计记录数";
+    }
+    $("ovTrendChart").innerHTML = renderTrendSvg(months, trendColor);
+
+    /* 资产健康摘要条 */
+    var stockOkRate = total ? Math.round(okStockCnt / total * 100) : 0;
+    var imgRate = total ? Math.round(bothImgCnt / total * 100) : 0;
+    var monthOrderAmt = (state.orders || []).filter(function(o){ return String(o.orderDate || o.createdAt || "").slice(0, 7) === curYm; })
+      .reduce(function(s, o){ return s + (Number(o.totalAmount) || 0); }, 0);
+    $("ovHealthStrip").innerHTML =
+      '<div class="ov-health-pill"><span>库存健康率</span><strong>'+stockOkRate+'%</strong></div>' +
+      '<div class="ov-health-pill"><span>双图完备率</span><strong>'+imgRate+'%</strong></div>' +
+      '<div class="ov-health-pill"><span>本月采购额</span><strong>￥'+fmtMoney(monthOrderAmt)+'</strong></div>';
+
+    /* 待处理预警清单 */
+    $("ovAlertBody").innerHTML = alerts.length ? alerts.slice(0, 6).map(function(a){
       var cat = getCatById(a.ext.categoryId);
       var rk = recordKeyOf(a.r), code = a.r["产品货号"];
       var dispCode = code + (a.r["SKU号"] ? (" [" + a.r["SKU号"] + "]") : "");
@@ -6276,6 +6727,28 @@ body.app-mobile .mobile-tabbar{
           (!isReadOnly() ? '<button class="op-btn" type="button" data-act="edit" data-code="'+esc(rk)+'">完善</button>' : '<button class="op-btn" type="button" data-open-detail="'+esc(rk)+'">查看</button>') +
         '</td></tr>';
     }).join("") : '<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--ink-3)">所有产品库存充足且图片完备</td></tr>';
+
+    /* 最近变更产品（审计日志） */
+    var recentAudit = (state.audit || []).filter(function(x){
+      return inOvTimeRange(x.time, state.ovRange);
+    }).slice(0, 6);
+    function ovBadgeCls(t){
+      if(t === "入库" || t === "新增" || t === "导入") return "in";
+      if(t === "出库" || t === "删除") return "out";
+      if(t === "调价" || t === "盘点") return "price";
+      return "edit";
+    }
+    $("ovRecentAuditBody").innerHTML = recentAudit.length ? recentAudit.map(function(x){
+      var tStr = String(x.time || "").slice(5) || "—";
+      return '<tr class="clickable" data-ov-audit-id="'+esc(x.id)+'">' +
+        '<td><strong class="tabular">'+esc(x.code || "—")+'</strong><div style="font-size:12px;color:var(--ink-2)">'+esc(x.name || "—")+'</div></td>' +
+        '<td><span class="audit-type '+ovBadgeCls(x.type)+'">'+esc(x.type || "变更")+'</span></td>' +
+        '<td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(x.change||"")+'">'+esc(x.change || x.detail || "—")+'</td>' +
+        '<td style="color:var(--ink-2);white-space:nowrap">'+esc(String(x.operator || "—").split(" ")[0])+'</td>' +
+        '<td class="tabular" style="color:var(--ink-3);white-space:nowrap">'+esc(tStr)+'</td>' +
+        '<td style="text-align:right"><button class="op-btn" type="button" data-ov-audit-id="'+esc(x.id)+'">查看</button></td>' +
+      '</tr>';
+    }).join("") : '<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--ink-3)">当前时间范围内暂无变更记录</td></tr>';
   }
 
   /* =========================================================
@@ -10981,13 +11454,61 @@ body.app-mobile .mobile-tabbar{
       .catch(function(e){ toast((e && e.message) || "备份下载失败", "error"); });
   }
 
-  /* 概览看板跳转 */
+  /* 概览看板筛选、图表联动与快捷入口 */
+  $("ovRange").addEventListener("change", function(e){ state.ovRange = e.target.value; renderOverview(); });
+  $("ovCatFilter").addEventListener("change", function(e){ state.ovCatId = e.target.value; renderOverview(); });
+  $("ovOwnerFilter").addEventListener("change", function(e){ state.ovOwner = e.target.value; renderOverview(); });
+  $("ovStockFilter").addEventListener("change", function(e){ state.ovStock = e.target.value; renderOverview(); });
+  $("ovTrendMetric").addEventListener("change", function(e){ state.ovTrend = e.target.value; renderOverview(); });
+  $("ovResetFilter").addEventListener("click", function(){
+    state.ovRange = "all"; state.ovCatId = ""; state.ovOwner = ""; state.ovStock = "";
+    renderOverview();
+  });
+  $("ovRefreshBtn").addEventListener("click", function(){
+    loadAllData().then(function(){ toast("看板数据已刷新"); });
+  });
   $("view-overview").addEventListener("click", function(e){
+    var catJump = e.target.closest("[data-ov-cat-jump]");
+    if(catJump){
+      state.catId = catJump.getAttribute("data-ov-cat-jump");
+      if($("catFilter")) $("catFilter").value = state.catId;
+      state.page = 1; navigateTo("catalog"); return;
+    }
+    var aud = e.target.closest("[data-ov-audit-id]");
+    if(aud){
+      e.stopPropagation();
+      openOverviewAuditDetail(aud.getAttribute("data-ov-audit-id")); return;
+    }
+    var qk = e.target.closest("[data-ov-quick]");
+    if(qk){
+      var qa = qk.getAttribute("data-ov-quick");
+      if(qa === "add") openForm("add");
+      else if(qa === "import") navigateTo("io");
+      else if(qa === "order") openOrderComposer({ items: [] });
+      else if(qa === "quality") navigateTo("quality");
+      else if(qa === "export") exportCsvRows(getOvFilteredRows(), "产品管理数据库_概览筛选_" + todayStr() + ".csv");
+      else if(qa === "inventory") navigateTo("inventory");
+      return;
+    }
     var j = e.target.closest("[data-jump]");
     if(j){
       var dest = j.getAttribute("data-jump");
       if(dest === "inventory-warn"){ state.invTab = "warn"; navigateTo("inventory"); }
-      else navigateTo(dest);
+      else if(dest === "media-missing"){ state.mediaTab = "missing"; navigateTo("media"); }
+      else if(dest === "catalog-filtered"){
+        state.catId = state.ovCatId; state.owner = state.ovOwner;
+        if($("catFilter")) $("catFilter").value = state.catId;
+        if($("ownerFilter")) $("ownerFilter").value = state.owner;
+        state.chkLow = state.ovStock === "low";
+        state.chkOut = state.ovStock === "out";
+        if($("chkLowStock")) $("chkLowStock").checked = state.chkLow;
+        if($("chkOutStock")) $("chkOutStock").checked = state.chkOut;
+        state.page = 1; navigateTo("catalog");
+      }else if(dest === "catalog-recent"){
+        state.sortField = "更新时间"; state.sortDir = "desc";
+        if($("sortSelect")) $("sortSelect").value = "更新时间:desc";
+        state.page = 1; navigateTo("catalog");
+      }else navigateTo(dest);
     }
   });
 
@@ -12546,6 +13067,7 @@ body.app-mobile .mobile-tabbar{
    ["batchEditOverlay","batchEditClose","batchEditCancel"],["taxOverlay","taxClose","taxCancel"],["supOverlay","supClose","supCancel"],
    ["orderOverlay","orderClose","orderCancel"],["poPreviewOverlay","poPreviewClose","poPreviewDone"],["poTplOverlay","poTplClose","poTplCancel"],["poSettleOverlay","poSettleClose","poSettleCancel"],
    ["billDetailOverlay","billDetailClose","billDetailDone"],["billPayOverlay","billPayClose","billPayCancel"],
+   ["ovAuditOverlay","ovAuditClose","ovAuditDone"],
    ["labelOverlay","labelClose","labelDone"],
    ["accountOverlay","accountClose","accountCancel"],["roleOverlay","roleClose","roleCancel"],["confirmOverlay","confirmClose","confirmCancel"],["pwdOverlay","pwdClose","pwdCancel"]].forEach(function(g){
     $(g[1]).addEventListener("click", function(){ closeOverlay(g[0]); });
