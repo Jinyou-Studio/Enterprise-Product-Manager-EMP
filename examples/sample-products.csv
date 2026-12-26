@@ -1,0 +1,4 @@
+产品货号,产品主图,产品中文名称,SKU号,产品规格,产品SKU图,产品成本价,成本货币,成本单位,负责人,备注,小包装,装箱规格,录入账号,更新时间
+OP-SAMPLE-001,https://example.com/images/OP-SAMPLE-001-main.jpg,1:12 迷你木质围栏示例,OP-SAMPLE-001-SLV-4X5M,白色>标准款,https://example.com/images/OP-SAMPLE-001-sku.jpg,3.85,RMB,卷,张三,防潮包装示例,OPP袋+纸卡,100卷/箱,admin,2026-12-26 10:00:00
+OP-SAMPLE-012,https://example.com/images/OP-SAMPLE-012-main.jpg,1:12 复古实木摆件示例,OP-SAMPLE-012-WD-M,胡桃木>中号,https://example.com/images/OP-SAMPLE-012-sku.jpg,12.60,RMB,个,李四,边角抽检示例,气泡袋,40个/箱,admin,2026-12-26 10:01:00
+OP-SAMPLE-008,https://example.com/images/OP-SAMPLE-008-main.jpg,1:12 黄铜台灯模型示例,OP-SAMPLE-008-BRN-USB,古铜色>USB款,https://example.com/images/OP-SAMPLE-008-sku.jpg,8.90,USD,个,王五,样品待核对电压示例,彩盒,60个/箱,admin,2026-12-26 10:02:00

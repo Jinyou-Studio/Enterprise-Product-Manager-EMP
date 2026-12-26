@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">OpenProductDB</string>
+    <string name="title_activity_main">OpenProductDB</string>
+    <string name="package_name">com.openproductdb.app</string>
+    <string name="custom_url_scheme">com.openproductdb.app</string>
+</resources>

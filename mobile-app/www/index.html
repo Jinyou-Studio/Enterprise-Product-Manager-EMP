@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OpenProductDB · 连接服务端</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding:24px 20px;background:#F5F5F7;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif;color:#1D1D1F}
+  .card{width:100%;max-width:400px;margin:0 auto;background:#fff;border-radius:20px;padding:26px 22px;box-shadow:0 12px 32px rgba(0,0,0,.07)}
+  h1{margin:0 0 6px;font-size:20px;font-weight:700;text-align:center}
+  p.sub{margin:0 0 22px;font-size:13px;color:#6E6E73;text-align:center;line-height:1.5}
+  label{display:block;font-size:12.5px;font-weight:500;color:#4A4A4F;margin-bottom:6px}
+  input{width:100%;height:46px;padding:0 14px;border:1px solid rgba(60,60,67,.18);border-radius:12px;font-size:16px;background:#FAFAFC}
+  input:focus{outline:none;border-color:#0071E3;background:#fff;box-shadow:0 0 0 3px rgba(0,113,227,.16)}
+  button{width:100%;height:46px;margin-top:12px;border:0;border-radius:12px;background:#0071E3;color:#fff;font-size:15px;font-weight:600}
+  button.sec{background:#F2F2F7;color:#1D1D1F;font-size:14px;height:42px}
+  button:disabled{opacity:.6}
+  button:active{transform:scale(.98)}
+  .status{margin-top:12px;font-size:12.5px;color:#0071E3;text-align:center;min-height:18px}
+  .err{margin-top:8px;font-size:12.5px;color:#D70015;text-align:center;min-height:18px;line-height:1.45}
+  .foot{margin-top:18px;font-size:11.5px;color:#8E8E93;text-align:center}
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>OpenProductDB</h1>
+    <p class="sub">所有数据均保存在公司共享服务端；自动在当前 Wi-Fi 下寻找服务端，主机断电换 IP 也能自动重连</p>
+    <label for="hostInput">服务端地址</label>
+    <input id="hostInput" type="url" placeholder="例如 http://192.168.1.100:8080" autocomplete="off" spellcheck="false">
+    <button id="goBtn" type="button">连接并进入工作台</button>
+    <button id="scanBtn" class="sec" type="button">自动搜索局域网服务端</button>
+    <div class="status" id="status"></div>
+    <div class="err" id="err"></div>
+    <div class="foot">v0.0.1 · OpenProductDB (MIT)</div>
+  </div>
+<script>
+  const KEY = "opdb_mobile_host_url";
+  const inp = document.getElementById("hostInput");
+  const goBtn = document.getElementById("goBtn");
+  const scanBtn = document.getElementById("scanBtn");
+  const statusEl = document.getElementById("status");
+  const errEl = document.getElementById("err");
+  const saved = localStorage.getItem(KEY) || "";
+  if (saved) inp.value = saved;
+
+  function buildEnterUrl(baseUrl) {
+    const capOrigin = encodeURIComponent(location.origin || "http://localhost");
+    return baseUrl.replace(/\/+$/, "") + "/?app=mobile&capOrigin=" + capOrigin;
+  }
+
+  async function probeOpdbHost(baseUrl, timeoutMs) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs || 1000);
+    try {
+      const r = await fetch(baseUrl + "/api/health", { cache: "no-store", signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!r.ok) return null;
+      const j = await r.json();
+      if (j && j.ok && j.tableId === "openproductdb") {
+        return { url: baseUrl, hostname: j.hostname || "" };
+      }
+      return null;
+    } catch (e) {
+      clearTimeout(timer);
+      return null;
+    }
+  }
+
+  function extractPrefixAndPort(urlStr) {
+    const m = /^https?:\/\/(\d+\.\d+\.\d+)\.\d+(?::(\d+))?/i.exec(String(urlStr || "").trim());
+    if (!m) return { prefix: "", port: 8080 };
+    return { prefix: m[1] + ".", port: Number(m[2]) || 8080 };
+  }
+
+  async function scanSubnet(prefix, port, onProgress) {
+    let found = null;
+    const batch = 64;
+    for (let start = 1; start <= 254 && !found; start += batch) {
+      const end = Math.min(254, start + batch - 1);
+      if (onProgress) onProgress(prefix + start + " ~ " + end);
+      const tasks = [];
+      for (let i = start; i <= end; i++) {
+        const u = "http://" + prefix + i + ":" + port;
+        tasks.push(probeOpdbHost(u, 650).then(hit => { if (hit && !found) found = hit; }));
+      }
+      await Promise.all(tasks);
+    }
+    return found;
+  }
+
+  async function autoDiscoverAndConnect(hintUrl) {
+    errEl.textContent = "";
+    goBtn.disabled = true;
+    scanBtn.disabled = true;
+    statusEl.textContent = "正在搜索局域网内的OpenProductDB 服务端…";
+
+    // 1. 优先调用 Android 原生 UDP 41234 广播快速发现（毫秒级，跨任意网段）
+    let hit = null;
+    if (window.OpdbLan && typeof window.OpdbLan.discoverServer === "function") {
+      try {
+        const raw = window.OpdbLan.discoverServer(1500);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.url) {
+            const ok = await probeOpdbHost(parsed.url, 1500);
+            if (ok) hit = ok;
+          }
+        }
+      } catch (e) {}
+    }
+
+    // 2. HTTP 网段兜底扫描（兼容 iOS 或路由器屏蔽 UDP 广播时）
+    if (!hit) {
+      const { prefix, port } = extractPrefixAndPort(hintUrl || inp.value || saved);
+      const prefixes = [];
+      if (window.OpdbLan && typeof window.OpdbLan.getWifiPrefix === "function") {
+        const wp = String(window.OpdbLan.getWifiPrefix() || "");
+        if (wp && !prefixes.includes(wp)) prefixes.push(wp);
+      }
+      if (prefix && !prefixes.includes(prefix)) prefixes.push(prefix);
+      ["192.168.1.", "192.168.0.", "192.168.2.", "192.168.10."].forEach(p => {
+        if (!prefixes.includes(p)) prefixes.push(p);
+      });
+      for (const p of prefixes) {
+        hit = await scanSubnet(p, port, range => {
+          statusEl.textContent = "正在搜索局域网服务端（" + range + "）…";
+        });
+        if (hit) break;
+      }
+    }
+
+    goBtn.disabled = false;
+    scanBtn.disabled = false;
+    if (hit) {
+      statusEl.textContent = "已发现服务端 " + (hit.hostname ? hit.hostname + " · " : "") + hit.url + "，正在进入…";
+      inp.value = hit.url;
+      localStorage.setItem(KEY, hit.url);
+      setTimeout(() => { window.location.href = buildEnterUrl(hit.url); }, 250);
+      return true;
+    }
+    statusEl.textContent = "";
+    errEl.textContent = "未搜索到局域网服务端，请确认公司服务端已开机启动且手机在同一 Wi-Fi 下";
+    return false;
+  }
+
+  async function connectHost(raw, allowAutoScan) {
+    errEl.textContent = "";
+    statusEl.textContent = "正在连接服务端…";
+    let url = String(raw || "").trim().replace(/\/+$/, "");
+    if (!url) { statusEl.textContent = ""; errEl.textContent = "请输入服务端地址，或点击下方自动搜索"; return; }
+    if (!/^https?:\/\//i.test(url)) url = "http://" + url;
+    goBtn.disabled = true;
+    scanBtn.disabled = true;
+    const hit = await probeOpdbHost(url, 2200);
+    if (hit) {
+      localStorage.setItem(KEY, url);
+      window.location.href = buildEnterUrl(url);
+      return;
+    }
+    if (allowAutoScan) {
+      statusEl.textContent = "原服务端 IP 未响应，正在自动搜索新 IP…";
+      const ok = await autoDiscoverAndConnect(url);
+      if (ok) return;
+    }
+    goBtn.disabled = false;
+    scanBtn.disabled = false;
+    statusEl.textContent = "";
+    errEl.textContent = "无法连接服务端，请确认服务端已启动且手机与主机在同一 Wi-Fi 下";
+  }
+
+  goBtn.addEventListener("click", () => connectHost(inp.value, false));
+  scanBtn.addEventListener("click", () => autoDiscoverAndConnect(inp.value));
+
+  const isReset = location.search.includes("reset=1");
+  if (saved && !isReset) {
+    connectHost(saved, true);
+  } else if (!isReset) {
+    autoDiscoverAndConnect("");
+  }
+</script>
+</body>
+</html>

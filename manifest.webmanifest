@@ -1,0 +1,18 @@
+{
+  "name": "OpenProductDB · 产品数据库管理系统",
+  "short_name": "OpenProductDB",
+  "description": "开源私有化企业产品数据库、多 SKU 规格、采购订货、库存与条码管理系统",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F5F5F7",
+  "theme_color": "#F5F5F7",
+  "icons": [
+    {
+      "src": "app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

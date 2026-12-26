@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>连接服务端 · OpenProductDB</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;padding:24px;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#fff;color:#1D1D1F}
+  body.os-mac{padding-top:42px;-webkit-app-region:no-drag}
+  body.os-mac h2{-webkit-app-region:drag}
+  h2{margin:0 0 6px;font-size:18px;font-weight:700}
+  p.sub{margin:0 0 18px;font-size:12.5px;color:#6E6E73;line-height:1.5}
+  .panel{padding:14px;border-radius:12px;background:#F5F5F7}
+  label{display:block;font-size:12px;font-weight:600;color:#48484A;margin-bottom:6px}
+  .row{display:flex;gap:8px}
+  .row input{flex:1;height:38px;padding:0 12px;border:1px solid rgba(60,60,67,.2);border-radius:9px;font-size:13px;background:#fff;color:#1D1D1F}
+  .scan-btn{height:38px;padding:0 14px;border-radius:9px;font-size:12.5px;font-weight:600;cursor:pointer;border:1px solid rgba(0,113,227,.3);background:#fff;color:#0071E3;white-space:nowrap}
+  .scan-btn:hover{background:rgba(0,113,227,.06)}
+  .hosts{margin-top:10px;display:flex;flex-direction:column;gap:6px;max-height:110px;overflow:auto}
+  .host-item{display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-radius:8px;background:#fff;border:1px solid rgba(60,60,67,.12);font-size:12.5px;cursor:pointer}
+  .host-item:hover{border-color:#0071E3}
+  .host-item small{color:#6E6E73;font-family:ui-monospace,monospace}
+  .tip{margin-top:10px;font-size:11.5px;color:#6E6E73;line-height:1.5}
+  .err{margin-top:10px;font-size:12px;color:#D70015;min-height:18px;line-height:1.45}
+  .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+  button.btn{height:36px;padding:0 16px;border-radius:10px;font-size:13.5px;font-weight:600;cursor:pointer;border:1px solid rgba(60,60,67,.16);background:#fff;color:#1D1D1F}
+  button.btn.primary{background:#0071E3;border-color:#0071E3;color:#fff}
+</style>
+</head>
+<body>
+  <h2>连接 OpenProductDB 服务端</h2>
+  <p class="sub">所有产品、图片与账号均保存在公司共享服务端（本项目文件夹的 data/ 目录），本客户端不存本地数据。</p>
+
+  <div class="panel">
+    <label for="serverUrl">服务端地址</label>
+    <div class="row">
+      <input id="serverUrl" type="url" placeholder="例如 http://192.168.1.100:8080">
+      <button type="button" class="scan-btn" id="scanBtn">自动搜索服务端</button>
+    </div>
+    <div class="hosts" id="hostsList"></div>
+    <div class="tip">若公司共享主机未开机，请先通电开启服务端（Mac 运行 <code>启动服务.command</code>，Windows 安装 <code>install-windows-service.bat</code>）。</div>
+  </div>
+
+  <div class="err" id="err"></div>
+  <div class="foot">
+    <button type="button" class="btn" onclick="window.close()">关闭</button>
+    <button type="button" class="btn primary" id="saveBtn">连接并进入工作台</button>
+  </div>
+<script>
+  if (window.OPDB_DESKTOP && window.OPDB_DESKTOP.platform === "darwin") {
+    document.body.classList.add("os-mac");
+  }
+  const serverUrl = document.getElementById("serverUrl");
+  const scanBtn = document.getElementById("scanBtn");
+  const hostsList = document.getElementById("hostsList");
+  const errEl = document.getElementById("err");
+
+  async function scanHosts(){
+    if (!window.OPDB_DESKTOP || !window.OPDB_DESKTOP.discoverHosts) return;
+    errEl.textContent = "";
+    scanBtn.disabled = true;
+    scanBtn.textContent = "搜索中…";
+    hostsList.innerHTML = "";
+    try{
+      const list = await window.OPDB_DESKTOP.discoverHosts();
+      if (!list || !list.length) {
+        errEl.textContent = "未搜到运行中的服务端，请先确认共享主机已开机并启动服务，或手动输入地址。";
+      } else {
+        list.forEach(h => {
+          const el = document.createElement("div");
+          el.className = "host-item";
+          el.innerHTML = `<strong>${h.hostname || "OpenProductDB 服务端"}</strong><small>${h.url}</small>`;
+          el.addEventListener("click", () => { serverUrl.value = h.url; errEl.textContent = ""; });
+          hostsList.appendChild(el);
+        });
+        if (!serverUrl.value.trim()) serverUrl.value = list[0].url;
+      }
+    }catch(e){
+      errEl.textContent = "搜索失败：" + ((e && e.message) || e);
+    }finally{
+      scanBtn.disabled = false;
+      scanBtn.textContent = "自动搜索服务端";
+    }
+  }
+  scanBtn.addEventListener("click", scanHosts);
+
+  if(window.OPDB_DESKTOP){
+    window.OPDB_DESKTOP.getConfig().then(c => {
+      if(c && c.serverUrl) serverUrl.value = c.serverUrl;
+      scanHosts();
+    });
+  }
+  document.getElementById("saveBtn").addEventListener("click", async () => {
+    errEl.textContent = "";
+    try{
+      await window.OPDB_DESKTOP.saveConfig({ serverUrl: serverUrl.value.trim() });
+    }catch(e){
+      errEl.textContent = (e && e.message) || "连接失败";
+    }
+  });
+</script>
+</body>
+</html>

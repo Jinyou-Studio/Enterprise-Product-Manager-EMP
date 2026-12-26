@@ -1,0 +1,18 @@
+"use strict";
+const { contextBridge, ipcRenderer } = require("electron");
+
+let cachedCfg = { serverUrl: "" };
+ipcRenderer.invoke("desktop:get-config").then(c => { cachedCfg = c || cachedCfg; }).catch(() => {});
+
+contextBridge.exposeInMainWorld("OPDB_DESKTOP", {
+  platform: process.platform,
+  execPath: process.execPath,
+  mode: "client",
+  get hostUrl() { return cachedCfg.serverUrl || ""; },
+  getConfig: () => ipcRenderer.invoke("desktop:get-config"),
+  saveConfig: cfg => ipcRenderer.invoke("desktop:save-config", cfg),
+  openModeDialog: () => ipcRenderer.invoke("desktop:open-mode-dialog"),
+  discoverHosts: () => ipcRenderer.invoke("desktop:discover-hosts"),
+  pickDataDir: curPath => ipcRenderer.invoke("desktop:pick-data-dir", curPath),
+  openLocalPath: dirPath => ipcRenderer.invoke("desktop:open-local-path", dirPath)
+});

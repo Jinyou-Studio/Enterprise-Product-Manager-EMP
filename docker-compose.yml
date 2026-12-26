@@ -1,0 +1,18 @@
+services:
+  openproductdb:
+    build: .
+    container_name: openproductdb
+    restart: unless-stopped
+    environment:
+      - PORT=8080
+      - DATA_DIR=/data
+      - BACKUP_DIR=/data/backups
+      - DISCOVERY_PORT=41234
+      - TZ=Asia/Shanghai
+    ports:
+      - "8080:8080"
+      - "41234:41234/udp"
+    volumes:
+      # 将宿主机（NAS / 云服务器）的数据目录映射到容器内 /data
+      # 迁移旧电脑数据时，只需把旧电脑的 data/ 文件夹内容拷贝到这里的 ./data 目录即可
+      - ./data:/data

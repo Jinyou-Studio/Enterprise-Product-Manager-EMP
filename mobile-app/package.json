@@ -1,0 +1,19 @@
+{
+  "name": "openproductdb-mobile",
+  "version": "0.0.1",
+  "description": "OpenProductDB · 移动端扫码入库与产品库 App（Capacitor Android / iOS PWA）",
+  "author": "OpenProductDB Contributors",
+  "license": "MIT",
+  "scripts": {
+    "add:android": "cap add android",
+    "sync": "cap sync android",
+    "open:android": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/android": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}

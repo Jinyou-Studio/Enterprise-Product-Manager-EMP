@@ -1,0 +1,13 @@
+{
+  "appId": "com.openproductdb.app",
+  "appName": "OpenProductDB",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true,
+    "allowNavigation": ["*"]
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
