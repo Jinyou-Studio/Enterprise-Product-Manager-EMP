@@ -212,92 +212,187 @@ function normalizeCompany(raw) {
 }
 
 const DEFAULT_PO_COLUMNS = [
-  { key: "index", label: "序号", visible: true, width: 4.4 },
-  { key: "code", label: "产品货号", visible: true, width: 8.2 },
-  { key: "name", label: "产品名称", visible: true, width: 10.0 },
-  { key: "image", label: "图片", visible: true, width: 15.4 },
-  { key: "sku", label: "SKU号", visible: true, width: 6.6 },
-  { key: "spec", label: "产品规格\n颜色", visible: true, width: 12.8 },
-  { key: "pack", label: "包装", visible: true, width: 7.0 },
-  { key: "qty", label: "数量", visible: true, width: 7.2 },
-  { key: "unit", label: "单位", visible: true, width: 3.9 },
-  { key: "unitPrice", label: "单价", visible: true, width: 7.7 },
-  { key: "subtotal", label: "总价", visible: true, width: 9.4 },
-  { key: "note", label: "备注", visible: true, width: 7.4 }
+  { key: "index", label: "序号", visible: true, width: 6, align: "center" },
+  { key: "code", label: "产品货号", visible: true, width: 11, align: "center" },
+  { key: "name", label: "产品名称", visible: true, width: 17, align: "left" },
+  { key: "image", label: "图片", visible: false, width: 12, align: "center" },
+  { key: "sku", label: "SKU号", visible: false, width: 8, align: "center" },
+  { key: "spec", label: "规格型号", visible: true, width: 16, align: "left" },
+  { key: "pack", label: "包装", visible: false, width: 8, align: "center" },
+  { key: "qty", label: "数量", visible: true, width: 9, align: "right" },
+  { key: "unit", label: "单位", visible: true, width: 6, align: "center" },
+  { key: "unitPrice", label: "单价", visible: true, width: 11, align: "right" },
+  { key: "subtotal", label: "金额", visible: true, width: 12, align: "right" },
+  { key: "note", label: "备注", visible: true, width: 12, align: "left" }
 ];
-const DEFAULT_PO_TEMPLATE = {
-  docTitle: "订　货　单",
-  accentColor: "#1D4ED8",
-  tableHeaderBg: "#0071E3",
-  tableHeaderText: "#FFFFFF",
-  showLogo: true,
-  showCompanyInfo: true,
-  showUpperTotal: true,
-  rowHeight: 112,
-  fontFamily: "classic",
-  notesTitle: "备注说明：",
-  showPayTerms: true,
-  showInvoiceTerms: true,
-  showDeliveryTerms: true,
-  defaultPackReq: "默认包装，指定包装查看列表备注！",
-  defaultQualReq: "仔细检查是否有瑕疵品，数量核对准确！",
-  defaultShipDate: "越快越好！",
-  extraNotes: "",
-  signatures: ["制单人", "审核人", "发货人", "收货人"],
-  columns: DEFAULT_PO_COLUMNS
-};
+const PO_EL_KINDS = new Set(["text", "logo", "hline", "vline", "rect", "table", "items_table", "barcode"]);
+const PO_LINE_STYLES = new Set(["solid", "dashed", "dotted", "double"]);
+const PO_ALIGNS = new Set(["left", "center", "right"]);
+const PO_VALIGNS = new Set(["top", "middle", "bottom"]);
+const PO_BORDER_MODES = new Set(["all", "outer", "horizontal", "none"]);
+
 function safeHexColor(val, fallback) {
   const s = String(val || "").trim();
+  if (s === "" && fallback === "") return "";
   return /^#[0-9A-Fa-f]{6}$/.test(s) ? s.toUpperCase() : fallback;
 }
-function normalizePoTemplate(raw) {
-  const src = raw && typeof raw === "object" ? raw : {};
+function clampNum(val, min, max, def) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return def;
+  return Math.min(max, Math.max(min, Math.round(n * 10) / 10));
+}
+function normalizePoItemsColumns(rawCols) {
   const byKey = new Map(DEFAULT_PO_COLUMNS.map(c => [c.key, c]));
-  const rawCols = Array.isArray(src.columns) ? src.columns : [];
+  const list = Array.isArray(rawCols) ? rawCols : [];
   const seen = new Set();
   const cols = [];
-  rawCols.forEach(c => {
+  list.forEach(c => {
     if (!c || typeof c !== "object") return;
     const def = byKey.get(String(c.key || ""));
     if (!def || seen.has(def.key)) return;
     seen.add(def.key);
-    const w = Number(c.width);
     cols.push({
       key: def.key,
       label: String(c.label != null ? c.label : def.label).trim().slice(0, 40) || def.label,
       visible: c.visible !== false,
-      width: Number.isFinite(w) ? Math.min(50, Math.max(2, Math.round(w * 10) / 10)) : def.width
+      width: clampNum(c.width, 2, 60, def.width),
+      align: PO_ALIGNS.has(String(c.align || "")) ? String(c.align) : def.align
     });
   });
   DEFAULT_PO_COLUMNS.forEach(def => {
     if (!seen.has(def.key)) cols.push(Object.assign({}, def));
   });
   if (!cols.some(c => c.visible)) cols[0].visible = true;
-  const sigs = Array.isArray(src.signatures)
-    ? src.signatures.map(s => String(s || "").trim().slice(0, 30)).filter(Boolean).slice(0, 6)
-    : DEFAULT_PO_TEMPLATE.signatures.slice();
-  const rh = Number(src.rowHeight);
-  return {
-    docTitle: String(src.docTitle != null ? src.docTitle : DEFAULT_PO_TEMPLATE.docTitle).trim().slice(0, 60) || DEFAULT_PO_TEMPLATE.docTitle,
-    accentColor: safeHexColor(src.accentColor, DEFAULT_PO_TEMPLATE.accentColor),
-    tableHeaderBg: safeHexColor(src.tableHeaderBg, DEFAULT_PO_TEMPLATE.tableHeaderBg),
-    tableHeaderText: safeHexColor(src.tableHeaderText, DEFAULT_PO_TEMPLATE.tableHeaderText),
-    showLogo: src.showLogo !== false,
-    showCompanyInfo: src.showCompanyInfo !== false,
-    showUpperTotal: src.showUpperTotal !== false,
-    rowHeight: Number.isFinite(rh) ? Math.min(180, Math.max(56, Math.round(rh))) : DEFAULT_PO_TEMPLATE.rowHeight,
-    fontFamily: src.fontFamily === "sans" ? "sans" : "classic",
-    notesTitle: String(src.notesTitle != null ? src.notesTitle : DEFAULT_PO_TEMPLATE.notesTitle).trim().slice(0, 40) || DEFAULT_PO_TEMPLATE.notesTitle,
-    showPayTerms: src.showPayTerms !== false,
-    showInvoiceTerms: src.showInvoiceTerms !== false,
-    showDeliveryTerms: src.showDeliveryTerms !== false,
-    defaultPackReq: String(src.defaultPackReq != null ? src.defaultPackReq : DEFAULT_PO_TEMPLATE.defaultPackReq).trim().slice(0, 200),
-    defaultQualReq: String(src.defaultQualReq != null ? src.defaultQualReq : DEFAULT_PO_TEMPLATE.defaultQualReq).trim().slice(0, 200),
-    defaultShipDate: String(src.defaultShipDate != null ? src.defaultShipDate : DEFAULT_PO_TEMPLATE.defaultShipDate).trim().slice(0, 120),
-    extraNotes: String(src.extraNotes || "").replace(/\r\n/g, "\n").slice(0, 2000),
-    signatures: sigs,
-    columns: cols
+  return cols;
+}
+function normalizePoElement(raw, idx) {
+  if (!raw || typeof raw !== "object") return null;
+  const kind = PO_EL_KINDS.has(String(raw.kind || "")) ? String(raw.kind) : "";
+  if (!kind) return null;
+  const base = {
+    id: String(raw.id || ("el_" + idx)).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48) || ("el_" + idx),
+    kind,
+    x: clampNum(raw.x, 0, 780, 32),
+    y: clampNum(raw.y, 0, 1110, 32),
+    w: clampNum(raw.w, 8, 794, 160),
+    h: clampNum(raw.h, 2, 1100, 36)
   };
+  if (kind === "text") {
+    return Object.assign(base, {
+      text: String(raw.text || "").replace(/\r\n/g, "\n").slice(0, 2000),
+      fontSize: clampNum(raw.fontSize, 8, 48, 12),
+      fontWeight: raw.fontWeight === "bold" ? "bold" : "normal",
+      color: safeHexColor(raw.color, "#111111"),
+      bgColor: safeHexColor(raw.bgColor, ""),
+      borderColor: safeHexColor(raw.borderColor, ""),
+      borderWidth: clampNum(raw.borderWidth, 0, 4, 0),
+      align: PO_ALIGNS.has(String(raw.align || "")) ? String(raw.align) : "left",
+      valign: PO_VALIGNS.has(String(raw.valign || "")) ? String(raw.valign) : "top",
+      padding: clampNum(raw.padding, 0, 24, 2),
+      letterSpacing: clampNum(raw.letterSpacing, 0, 20, 0)
+    });
+  }
+  if (kind === "hline" || kind === "vline") {
+    return Object.assign(base, {
+      color: safeHexColor(raw.color, "#1F2937"),
+      thickness: clampNum(raw.thickness, 1, 8, 1),
+      lineStyle: PO_LINE_STYLES.has(String(raw.lineStyle || "")) ? String(raw.lineStyle) : "solid"
+    });
+  }
+  if (kind === "rect") {
+    return Object.assign(base, {
+      borderColor: safeHexColor(raw.borderColor, "#334155"),
+      borderWidth: clampNum(raw.borderWidth, 0, 6, 1),
+      borderStyle: PO_LINE_STYLES.has(String(raw.borderStyle || "")) ? String(raw.borderStyle) : "solid",
+      fillColor: safeHexColor(raw.fillColor, ""),
+      radius: clampNum(raw.radius, 0, 24, 0)
+    });
+  }
+  if (kind === "logo") {
+    return Object.assign(base, {
+      fit: PO_ALIGNS.has(String(raw.fit || "")) ? String(raw.fit) : "left"
+    });
+  }
+  if (kind === "barcode") {
+    return Object.assign(base, {
+      value: String(raw.value || "{{order.orderNo}}").slice(0, 120),
+      showText: raw.showText !== false
+    });
+  }
+  if (kind === "table") {
+    const rows = Math.min(15, Math.max(1, Math.round(Number(raw.rows) || 3)));
+    const cols = Math.min(10, Math.max(1, Math.round(Number(raw.cols) || 4)));
+    const colWidths = Array.from({ length: cols }, (_, c) => clampNum(Array.isArray(raw.colWidths) ? raw.colWidths[c] : null, 5, 80, Math.round((100 / cols) * 10) / 10));
+    const cells = [];
+    for (let r = 0; r < rows; r++) {
+      const rowArr = [];
+      const srcRow = Array.isArray(raw.cells) && Array.isArray(raw.cells[r]) ? raw.cells[r] : [];
+      for (let c = 0; c < cols; c++) {
+        const cell = srcRow[c] && typeof srcRow[c] === "object" ? srcRow[c] : {};
+        rowArr.push({
+          text: String(cell.text || "").replace(/\r\n/g, "\n").slice(0, 400),
+          bold: !!cell.bold,
+          bg: safeHexColor(cell.bg, ""),
+          color: safeHexColor(cell.color, "#111111"),
+          align: PO_ALIGNS.has(String(cell.align || "")) ? String(cell.align) : "left",
+          colSpan: Math.min(cols - c, Math.max(1, Math.round(Number(cell.colSpan) || 1))),
+          rowSpan: Math.min(rows - r, Math.max(1, Math.round(Number(cell.rowSpan) || 1))),
+          hidden: !!cell.hidden
+        });
+      }
+      cells.push(rowArr);
+    }
+    return Object.assign(base, {
+      rows,
+      cols,
+      colWidths,
+      borderColor: safeHexColor(raw.borderColor, "#94A3B8"),
+      borderWidth: clampNum(raw.borderWidth, 1, 3, 1),
+      borderMode: PO_BORDER_MODES.has(String(raw.borderMode || "")) ? String(raw.borderMode) : "all",
+      fontSize: clampNum(raw.fontSize, 8, 20, 11),
+      cells
+    });
+  }
+  return Object.assign(base, {
+    headerBg: safeHexColor(raw.headerBg, "#1E293B"),
+    headerColor: safeHexColor(raw.headerColor, "#FFFFFF"),
+    borderColor: safeHexColor(raw.borderColor, "#CBD5E1"),
+    fontSize: clampNum(raw.fontSize, 8, 16, 11),
+    rowHeight: clampNum(raw.rowHeight, 26, 140, 36),
+    showTotalRow: raw.showTotalRow !== false,
+    totalLabel: String(raw.totalLabel != null ? raw.totalLabel : "合计金额").trim().slice(0, 40) || "合计金额",
+    showUpperTotal: raw.showUpperTotal !== false,
+    minEmptyRows: Math.min(15, Math.max(0, Math.round(Number(raw.minEmptyRows) || 0))),
+    columns: normalizePoItemsColumns(raw.columns)
+  });
+}
+function normalizePoTemplateDoc(raw, idx) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const els = Array.isArray(src.elements)
+    ? src.elements.slice(0, 150).map((e, i) => normalizePoElement(e, i)).filter(Boolean)
+    : [];
+  return {
+    id: String(src.id || ("tpl_custom_" + (idx || 0))).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) || ("tpl_custom_" + (idx || 0)),
+    name: String(src.name || "自定义订货单模板").trim().slice(0, 60) || "自定义订货单模板",
+    desc: String(src.desc || "").trim().slice(0, 140),
+    builtin: !!src.builtin,
+    pageWidth: 794,
+    pageHeight: 1123,
+    fontFamily: src.fontFamily === "classic" ? "classic" : "sans",
+    elements: els
+  };
+}
+function normalizePoTemplateList(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  const seen = new Set();
+  for (let i = 0; i < raw.length && out.length < 20; i++) {
+    const doc = normalizePoTemplateDoc(raw[i], i);
+    if (seen.has(doc.id)) continue;
+    seen.add(doc.id);
+    out.push(doc);
+  }
+  return out;
 }
 
 const DEFAULT_META = {
@@ -308,7 +403,8 @@ const DEFAULT_META = {
   savedViews: [],
   monthlyBills: {},
   company: Object.assign({}, DEFAULT_COMPANY),
-  poTemplate: normalizePoTemplate(null),
+  activePoTemplateId: "tpl_classic_cn",
+  poTemplates: [],
   roles: JSON.parse(JSON.stringify(DEFAULT_ROLES))
 };
 
@@ -353,7 +449,8 @@ function loadMeta() {
       savedViews: Array.isArray(m.savedViews) ? m.savedViews : [],
       monthlyBills: m.monthlyBills && typeof m.monthlyBills === "object" ? m.monthlyBills : {},
       company: normalizeCompany(m.company),
-      poTemplate: normalizePoTemplate(m.poTemplate),
+      activePoTemplateId: String(m.activePoTemplateId || "tpl_classic_cn").trim().slice(0, 64) || "tpl_classic_cn",
+      poTemplates: normalizePoTemplateList(m.poTemplates),
       roles: mergeRoles(m.roles)
     };
   }
@@ -2465,7 +2562,8 @@ const server = http.createServer(async (req, res) => {
         if (Array.isArray(body.savedViews)) cur.savedViews = body.savedViews;
         if (body.monthlyBills && typeof body.monthlyBills === "object" && hasPerm(user, "bill:manage")) cur.monthlyBills = body.monthlyBills;
         if (body.company && typeof body.company === "object" && (hasPerm(user, "role:manage") || hasPerm(user, "tax:manage"))) cur.company = normalizeCompany(body.company);
-        if (body.poTemplate && typeof body.poTemplate === "object" && (hasPerm(user, "po:manage") || hasPerm(user, "role:manage") || hasPerm(user, "tax:manage"))) cur.poTemplate = normalizePoTemplate(body.poTemplate);
+        if (Array.isArray(body.poTemplates) && (hasPerm(user, "po:manage") || hasPerm(user, "role:manage") || hasPerm(user, "tax:manage"))) cur.poTemplates = normalizePoTemplateList(body.poTemplates);
+        if (typeof body.activePoTemplateId === "string" && (hasPerm(user, "po:manage") || hasPerm(user, "role:manage") || hasPerm(user, "tax:manage"))) cur.activePoTemplateId = String(body.activePoTemplateId).trim().slice(0, 64) || "tpl_classic_cn";
         if (Array.isArray(body.roles) && hasPerm(user, "role:manage")) cur.roles = mergeRoles(body.roles);
         saveMeta(cur);
         return send(res, 200, { meta: cur });

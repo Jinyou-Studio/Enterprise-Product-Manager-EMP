@@ -1133,146 +1133,98 @@ tr.sku-sub-row:hover td{background:rgba(0,113,227,.035)!important}
 
 /* 1:1 采购订货单打印预览样式（A4 竖版） */
 .po-sheet-wrap{background:#E8E8ED;padding:16px;border-radius:12px;overflow:auto}
-.po-sheet{
-  width:100%;min-width:820px;max-width:880px;margin:0 auto;
-  background:#FFFFFF;color:#111111;padding:12px 10px 44px;
-  border-radius:2px;box-shadow:0 6px 24px rgba(0,0,0,.12);
-  font-family:"Songti SC","SimSun","STSong","PingFang SC","Microsoft YaHei",serif;
-  font-size:12px;line-height:1.45;
+.po-canvas-sheet{
+  position:relative;width:794px;min-height:1123px;margin:0 auto;
+  background:#FFFFFF;color:#111111;border-radius:2px;
+  box-shadow:0 8px 30px rgba(0,0,0,.12);overflow:visible;user-select:none;
 }
-.po-hdr{
-  display:flex;align-items:flex-end;justify-content:space-between;gap:14px;
-  padding:4px 4px 6px;border-bottom:3.5px solid #1D4ED8;
+.po-canvas-sheet.show-grid{
+  background-image:
+    linear-gradient(to right,rgba(0,113,227,.06) 1px,transparent 1px),
+    linear-gradient(to bottom,rgba(0,113,227,.06) 1px,transparent 1px);
+  background-size:16px 16px;
 }
-.po-hdr-logo{flex:1;display:flex;justify-content:center;align-items:center;padding:0 12px}
-.po-hdr-logo img{display:block;height:98px;width:auto;max-width:100%;object-fit:contain}
-.po-hdr-info{font-size:12px;line-height:1.72;color:#111;width:248px;flex:none}
-.po-hdr-info table{width:100%;border-collapse:collapse}
-.po-hdr-info td{padding:1px 2px;vertical-align:top;border:0}
-.po-hdr-info td:first-child{white-space:nowrap;text-align:right;width:58px;padding-right:4px}
-.po-hdr-info .po-email{color:#800080;text-decoration:underline}
-.po-doc-title{
-  text-align:center;font-size:28px;font-weight:700;letter-spacing:.45em;
-  color:#1D4ED8;padding:8px 0 4px;margin:0;
+.po-el{position:absolute;box-sizing:border-box}
+.po-el.is-editable{cursor:move}
+.po-el.is-editable:hover{outline:1px dashed rgba(0,113,227,.55)}
+.po-el.is-selected{outline:1.5px solid #0071E3!important;z-index:20!important}
+.po-rh{
+  position:absolute;width:8px;height:8px;background:#FFFFFF;border:1.5px solid #0071E3;
+  border-radius:2px;z-index:30;
 }
-.po-meta-grid{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:0 4px 6px;font-size:12px}
-.po-meta-grid table{border-collapse:collapse}
-.po-meta-grid td{padding:2px 4px;border:0;vertical-align:middle}
-.po-meta-grid td.mk{font-weight:700;white-space:nowrap;color:#111;text-align:center;width:82px}
-.po-meta-grid td.mk-r{font-weight:700;white-space:nowrap;color:#111;text-align:right;width:74px}
-.po-meta-grid td.mv{min-width:180px;color:#111;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
-.po-meta-grid td.mv-orderno{
-  min-width:190px;color:#1D4ED8;font-size:15.5px;font-weight:700;
-  font-family:"Songti SC","SimSun","PingFang SC",serif;font-variant-numeric:tabular-nums;
+.po-rh.nw{left:-4px;top:-4px;cursor:nwse-resize}
+.po-rh.n{left:50%;top:-4px;margin-left:-4px;cursor:ns-resize}
+.po-rh.ne{right:-4px;top:-4px;cursor:nesw-resize}
+.po-rh.e{right:-4px;top:50%;margin-top:-4px;cursor:ew-resize}
+.po-rh.se{right:-4px;bottom:-4px;cursor:nwse-resize}
+.po-rh.s{left:50%;bottom:-4px;margin-left:-4px;cursor:ns-resize}
+.po-rh.sw{left:-4px;bottom:-4px;cursor:nesw-resize}
+.po-rh.w{left:-4px;top:50%;margin-top:-4px;cursor:ew-resize}
+.po-draw-marquee{
+  position:absolute;border:1.5px dashed #0071E3;background:rgba(0,113,227,.09);
+  pointer-events:none;z-index:50;display:flex;align-items:flex-end;justify-content:flex-end;
+  padding:2px 5px;font-size:10px;font-weight:600;color:#0071E3;
 }
-.po-meta-grid td.mv-date{min-width:190px;color:#111;font-weight:700;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
-.po-tbl{
-  width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed;
-  font-family:"PingFang SC","Microsoft YaHei","Source Han Sans SC",sans-serif;
-}
-.po-tbl th,.po-tbl td{border:1px solid #A6A6A6;padding:6px 4px;text-align:center;vertical-align:middle;word-break:break-word}
-.po-tbl thead th{
-  background:#0071E3!important;color:#FFFFFF!important;font-weight:700;font-size:12px;
-  padding:8px 3px;border-left:1px solid #FFFFFF;border-right:1px solid #FFFFFF;
-  border-top:2px solid #9A9A9A;border-bottom:1px solid #A6A6A6;
-  -webkit-print-color-adjust:exact;print-color-adjust:exact;
-}
-.po-tbl thead th:first-child{border-left:2px solid #9A9A9A}
-.po-tbl thead th:last-child{border-right:2px solid #9A9A9A}
-.po-tbl tbody tr.po-item-row td{height:122px}
-.po-tbl tbody tr.po-item-row td:first-child{border-left:2px solid #9A9A9A}
-.po-tbl tbody tr.po-item-row td:last-child{border-right:2px solid #9A9A9A}
-.po-tbl img.po-item-img{width:110px;height:110px;object-fit:contain;display:block;margin:0 auto}
-.po-tbl td.po-pack-red{color:#E01B24;font-weight:600}
-.po-tbl td.po-price{font-variant-numeric:tabular-nums;white-space:nowrap}
-.po-tbl tr.po-total-row td{
-  height:44px;font-weight:700;background:#FFFFFF!important;color:#111;
-  border:0!important;border-top:1px solid #A6A6A6!important;
-  border-bottom:2.5px solid #1D4ED8!important;padding:6px 4px;
-  -webkit-print-color-adjust:exact;print-color-adjust:exact;
-}
-.po-tbl tr.po-total-row td.tot-label{text-align:right;font-size:15.5px;padding-right:4px}
-.po-tbl tr.po-total-row td.tot-upper{
-  text-align:center;font-size:16.5px;padding:6px 28px;
-}
-.po-upper-dist{
-  display:flex;justify-content:space-between;align-items:center;
-  max-width:340px;margin:0 auto;font-weight:700;letter-spacing:.12em;
-}
-.po-tbl tr.po-total-row td.tot-num{
-  font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;padding:6px 4px;
-}
-.po-acct-amt{display:flex;justify-content:space-between;align-items:center;padding:0 4px}
-.po-notes{
-  margin-top:8px;
-  font-family:"STZhongsong","Songti SC","SimSun","PingFang SC",serif;
-  font-size:12px;line-height:1.9;color:#111;
-}
-.po-notes-title{font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:15.5px;font-weight:700;padding-left:20px;margin-bottom:2px}
-.po-notes-line{padding-left:38px}
-.po-notes-red{color:#DC1E1E!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.po-notes-indent{padding-left:128px;line-height:1.65;margin:2px 0 4px}
-.po-sigs{
-  margin-top:46px;padding:0 28px;
-  display:grid;grid-template-columns:1fr 1.2fr 1.1fr 0.9fr;gap:14px;
-  font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:12px;font-weight:600;color:#111;
-}
-.po-sig-item{display:flex;align-items:baseline;gap:4px;white-space:nowrap}
-.po-sig-val{font-weight:500}
+.po-grid-tbl{width:100%;height:100%;border-collapse:collapse;table-layout:fixed}
+.po-grid-tbl td{padding:3px 6px;vertical-align:middle;word-break:break-word;line-height:1.35}
+.po-grid-tbl td.is-cell-active{box-shadow:inset 0 0 0 2px #0071E3;background:rgba(0,113,227,.06)!important}
+.po-dyn-tbl{width:100%;border-collapse:collapse;table-layout:fixed}
+.po-dyn-tbl th,.po-dyn-tbl td{padding:5px 4px;vertical-align:middle;word-break:break-word;line-height:1.35}
+.po-dyn-tbl img.po-item-img{object-fit:contain;display:block;margin:0 auto}
 
-/* 采购订货单模板可视化编辑器（左配置 + 右实时 1:1 预览） */
-.modal.po-tpl-modal{max-width:1200px;height:min(92dvh,880px)}
-.po-tpl-layout{display:flex;flex:1;min-height:0;overflow:hidden}
-.po-tpl-side{
-  width:390px;flex:none;border-right:1px solid var(--border);
-  background:var(--surface);display:flex;flex-direction:column;min-height:0;
+/* 可视化订货单画布设计器 */
+.modal.po-tpl-modal{max-width:1320px;width:min(96vw,1320px);height:min(94dvh,920px)}
+.po-studio-bar{
+  flex:none;padding:8px 14px;border-bottom:1px solid var(--border);
+  background:var(--surface-subtle);display:flex;align-items:center;gap:8px;flex-wrap:wrap;
 }
-.po-tpl-tabs{
-  padding:10px 14px;border-bottom:1px solid var(--border);
-  display:flex;gap:6px;flex:none;background:var(--surface-subtle);
+.po-studio-grp{display:inline-flex;align-items:center;gap:4px;padding-right:8px;border-right:1px solid var(--border)}
+.po-studio-grp:last-child{border-right:0;padding-right:0}
+.po-tool-btn{
+  display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 9px;
+  border-radius:8px;border:1px solid var(--border);background:var(--surface);
+  color:var(--ink-2);font-size:12px;font-weight:500;white-space:nowrap;
 }
-.po-tpl-tab{
-  flex:1;height:31px;border:0;border-radius:8px;background:transparent;
-  color:var(--ink-2);font-size:12.5px;font-weight:500;
-  transition:background-color 140ms ease,color 140ms ease;
+.po-tool-btn:hover:not(:disabled){border-color:var(--border-strong);color:var(--ink)}
+.po-tool-btn.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.po-tool-btn:disabled{opacity:.4;cursor:not-allowed}
+.po-studio-body{display:flex;flex:1;min-height:0;overflow:hidden}
+.po-studio-stage{
+  flex:1;min-width:0;overflow:auto;background:#E5E7EB;padding:20px;
+  display:flex;justify-content:center;align-items:flex-start;
 }
-.po-tpl-tab.active{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.09)}
-.po-tpl-form{flex:1;min-height:0;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:14px}
-.po-tpl-pane{display:flex;flex-direction:column;gap:12px}
-.po-tpl-pane[hidden]{display:none}
-.po-tpl-sec{font-size:12px;font-weight:650;color:var(--ink-2);margin-top:4px}
-.po-tpl-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.po-tpl-swatches{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.po-tpl-preset{
-  display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 9px;border-radius:999px;
-  border:1px solid var(--border-strong);background:var(--surface-subtle);font-size:11.5px;color:var(--ink);cursor:pointer;
+body.theme-dark .po-studio-stage{background:#111113}
+.po-studio-stage.is-drawing .po-canvas-sheet{cursor:crosshair}
+.po-studio-insp{
+  width:324px;flex:none;border-left:1px solid var(--border);background:var(--surface);
+  display:flex;flex-direction:column;min-height:0;overflow-y:auto;padding:14px 15px;gap:12px;
 }
-.po-tpl-preset:hover{border-color:var(--accent)}
-.po-tpl-preset i{display:inline-block;width:11px;height:11px;border-radius:50%}
-.po-tpl-col-list{display:flex;flex-direction:column;gap:6px}
+.po-insp-sec{font-size:11.5px;font-weight:700;color:var(--ink-3);letter-spacing:.03em;text-transform:uppercase;margin-top:4px}
+.po-insp-card{padding:10px 11px;border-radius:10px;border:1px solid var(--border);background:var(--surface-subtle);display:flex;flex-direction:column;gap:9px}
+.po-insp-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.po-insp-grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.po-insp-mini label{display:block;font-size:11px;color:var(--ink-3);margin-bottom:2px}
+.po-insp-mini input,.po-insp-mini select{width:100%;height:30px;min-height:30px;padding:0 7px;border-radius:7px;border:1px solid var(--border-strong);background:var(--surface);font-size:12px}
+.po-tpl-col-list{display:flex;flex-direction:column;gap:5px}
 .po-tpl-col-item{
-  display:grid;grid-template-columns:20px 1fr 62px 52px;gap:6px;align-items:center;
-  padding:7px 8px;border-radius:9px;border:1px solid var(--border);background:var(--surface-subtle);
+  display:grid;grid-template-columns:18px 1fr 48px 46px;gap:5px;align-items:center;
+  padding:5px 6px;border-radius:8px;border:1px solid var(--border);background:var(--surface);
 }
 .po-tpl-col-item input[type="text"],.po-tpl-col-item input[type="number"]{
-  height:30px;min-height:30px;padding:0 7px;border-radius:7px;border:1px solid var(--border-strong);
-  background:var(--surface);font-size:12.5px;width:100%;
+  height:27px;min-height:27px;padding:0 6px;border-radius:6px;border:1px solid var(--border-strong);
+  background:var(--surface);font-size:12px;width:100%;
 }
-.po-tpl-col-moves{display:flex;gap:3px;justify-content:flex-end}
-.po-tpl-col-mv{
-  width:24px;height:26px;padding:0;border:1px solid var(--border);border-radius:6px;
-  background:var(--surface);color:var(--ink-2);font-size:11px;
-}
+.po-tpl-col-moves{display:flex;gap:2px;justify-content:flex-end}
+.po-tpl-col-mv{width:21px;height:24px;padding:0;border:1px solid var(--border);border-radius:5px;background:var(--surface-subtle);color:var(--ink-2);font-size:10.5px}
 .po-tpl-col-mv:disabled{opacity:.35;cursor:not-allowed}
-.po-tpl-sig-list{display:flex;flex-direction:column;gap:6px}
-.po-tpl-sig-item{display:flex;gap:6px;align-items:center}
-.po-tpl-sig-item input{flex:1;height:32px;min-height:32px;padding:0 9px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);font-size:13px}
-.po-tpl-preview{flex:1;min-width:0;background:#E8E8ED;padding:16px;overflow:auto}
-body.theme-dark .po-tpl-preview{background:#111113}
-@media (min-width:1024px){.po-tpl-preview .po-sheet{zoom:0.78}}
+.po-layer-item{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;
+  border-radius:8px;border:1px solid var(--border);background:var(--surface);font-size:12px;cursor:pointer;text-align:left;width:100%;
+}
+.po-layer-item.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
 @media (max-width:960px){
-  .po-tpl-layout{flex-direction:column}
-  .po-tpl-side{width:100%;max-height:48dvh;border-right:0;border-bottom:1px solid var(--border)}
+  .po-studio-body{flex-direction:column}
+  .po-studio-insp{width:100%;max-height:44dvh;border-left:0;border-top:1px solid var(--border)}
 }
 
 /* 打印已切换为纯净隔离 iframe，避免浏览器插件与主页面背景色干扰 */
@@ -4311,15 +4263,15 @@ body.app-mobile .mobile-tabbar{
           </div>
           <div class="f-item">
             <label for="po_shipDate">6、发货日期</label>
-            <input id="po_shipDate" type="text" value="越快越好！">
+            <input id="po_shipDate" type="text" value="按双方约定交期">
           </div>
           <div class="f-item">
             <label for="po_packReq">4、包装要求</label>
-            <input id="po_packReq" type="text" value="默认包装，指定包装查看列表备注！">
+            <input id="po_packReq" type="text" value="按约定包装方式">
           </div>
           <div class="f-item">
             <label for="po_qualReq">5、质量要求</label>
-            <input id="po_qualReq" type="text" value="仔细检查是否有瑕疵品，数量核对准确！">
+            <input id="po_qualReq" type="text" value="符合样品及质检标准">
           </div>
           <div class="f-item">
             <label for="po_maker">制单人</label>
@@ -4344,7 +4296,7 @@ body.app-mobile .mobile-tabbar{
 <div id="poPreviewOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="poPreviewTitle">
   <div class="modal xl">
     <div class="modal-head">
-      <div><h2 id="poPreviewTitle" class="modal-title">采购订货单 · 打印 / 导出 PDF 预览</h2><p class="modal-sub">1:1 还原公司订货单模板，点击右下角「打印 / 导出 PDF」并在打印对话框选择「存储为 PDF」</p></div>
+      <div><h2 id="poPreviewTitle" class="modal-title">采购订货单 · 打印 / 导出 PDF 预览</h2><p class="modal-sub">基于当前选定的订货单模板排版，点击右下角「打印 / 导出 PDF」并在打印对话框选择「存储为 PDF」</p></div>
       <button id="poPreviewClose" class="modal-close" type="button" aria-label="关闭预览">×</button>
     </div>
     <div class="modal-body" style="padding:14px">
@@ -4352,142 +4304,69 @@ body.app-mobile .mobile-tabbar{
     </div>
     <div class="modal-foot">
       <button id="poPreviewEdit" class="btn" type="button">返回编辑</button>
-      <button id="poPreviewTplBtn" class="btn spacer" type="button">自定义模板</button>
+      <select id="poPreviewTplSel" class="select-pill" style="height:34px;line-height:32px;max-width:210px" aria-label="切换预览模板"></select>
+      <button id="poPreviewTplBtn" class="btn spacer" type="button">自定义画布模板</button>
       <button id="poPreviewDone" class="btn" type="button">关闭</button>
       <button id="poPrintBtn" class="btn btn-primary" type="button">打印 / 导出 PDF</button>
     </div>
   </div>
 </div>
 
-<!-- 采购订货单自定义模板编辑器 -->
+<!-- 采购订货单可视化画布模板设计器 -->
 <div id="poTplOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="poTplTitle">
   <div class="modal xl po-tpl-modal">
     <div class="modal-head">
-      <div><h2 id="poTplTitle" class="modal-title">自定义采购订货单模板</h2><p class="modal-sub">自由调整单据标题、配色、表格列显隐与宽度、条款及底部签字栏，右侧实时预览</p></div>
+      <div><h2 id="poTplTitle" class="modal-title">采购订货单模板设计器</h2><p class="modal-sub">内置 7 套行业标准模板，支持自由拖拽排版、鼠标画表格、画横/竖线、框线及自定义字段</p></div>
       <button id="poTplClose" class="modal-close" type="button" aria-label="关闭弹窗">×</button>
     </div>
-    <div class="po-tpl-layout">
-      <div class="po-tpl-side">
-        <div class="po-tpl-tabs" role="tablist">
-          <button class="po-tpl-tab active" type="button" data-potpl-tab="style">版式与配色</button>
-          <button class="po-tpl-tab" type="button" data-potpl-tab="cols">表格列配置</button>
-          <button class="po-tpl-tab" type="button" data-potpl-tab="terms">条款与签字</button>
-        </div>
-        <div class="po-tpl-form">
-          <div class="po-tpl-pane" data-potpl-pane="style">
-            <div class="f-item">
-              <label for="pt_docTitle">单据主标题</label>
-              <input id="pt_docTitle" type="text" placeholder="例如：订　货　单 或 采购订单">
-            </div>
-            <div class="f-item">
-              <label>配色方案快捷预设</label>
-              <div class="po-tpl-swatches" id="ptColorPresets">
-                <button class="po-tpl-preset" type="button" data-pt-accent="#1D4ED8" data-pt-thbg="#0071E3" data-pt-thtxt="#FFFFFF"><i style="background:#0071E3"></i>商务科技蓝</button>
-                <button class="po-tpl-preset" type="button" data-pt-accent="#1D1D1F" data-pt-thbg="#2C2C2E" data-pt-thtxt="#FFFFFF"><i style="background:#2C2C2E"></i>极简深空黑</button>
-                <button class="po-tpl-preset" type="button" data-pt-accent="#15803D" data-pt-thbg="#16A34A" data-pt-thtxt="#FFFFFF"><i style="background:#16A34A"></i>沉稳翡翠绿</button>
-                <button class="po-tpl-preset" type="button" data-pt-accent="#334155" data-pt-thbg="#475569" data-pt-thtxt="#FFFFFF"><i style="background:#475569"></i>经典石板灰</button>
-              </div>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
-              <div class="f-item">
-                <label for="pt_accentColor">主题/线条色</label>
-                <input id="pt_accentColor" type="color" style="height:36px;padding:2px;cursor:pointer">
-              </div>
-              <div class="f-item">
-                <label for="pt_thBg">表头背景</label>
-                <input id="pt_thBg" type="color" style="height:36px;padding:2px;cursor:pointer">
-              </div>
-              <div class="f-item">
-                <label for="pt_thText">表头文字</label>
-                <input id="pt_thText" type="color" style="height:36px;padding:2px;cursor:pointer">
-              </div>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-              <div class="f-item">
-                <label for="pt_fontFamily">排版字体</label>
-                <select id="pt_fontFamily">
-                  <option value="classic">经典公文（宋体+黑体）</option>
-                  <option value="sans">现代无衬线（苹方/黑体）</option>
-                </select>
-              </div>
-              <div class="f-item">
-                <label for="pt_rowHeight">明细行高 (<span id="pt_rowHeightVal">112</span>px)</label>
-                <input id="pt_rowHeight" type="range" min="56" max="170" step="2" style="padding:0;min-height:36px">
-              </div>
-            </div>
-            <div class="po-tpl-sec">抬头与金额显示选项</div>
-            <label class="po-tpl-row" style="font-size:13px;cursor:pointer">
-              <span>显示企业 Logo</span>
-              <input id="pt_showLogo" type="checkbox" class="chk" checked>
-            </label>
-            <label class="po-tpl-row" style="font-size:13px;cursor:pointer">
-              <span>显示右上角企业名称/地址/联系方式</span>
-              <input id="pt_showCompanyInfo" type="checkbox" class="chk" checked>
-            </label>
-            <label class="po-tpl-row" style="font-size:13px;cursor:pointer">
-              <span>显示合计人民币大写金额</span>
-              <input id="pt_showUpperTotal" type="checkbox" class="chk" checked>
-            </label>
-          </div>
-
-          <div class="po-tpl-pane" data-potpl-pane="cols" hidden>
-            <div style="font-size:12px;color:var(--ink-2);line-height:1.5">勾选需要打印的列，修改表头名称或列宽权重（系统自动按比例分配 100% 宽度），点击箭头可调整列顺序。</div>
-            <div style="display:grid;grid-template-columns:20px 1fr 62px 52px;gap:6px;padding:0 8px;font-size:11px;color:var(--ink-3)">
-              <span>显</span><span>表头名称</span><span>宽%</span><span style="text-align:right">排序</span>
-            </div>
-            <div id="ptColsList" class="po-tpl-col-list"></div>
-          </div>
-
-          <div class="po-tpl-pane" data-potpl-pane="terms" hidden>
-            <div class="f-item">
-              <label for="pt_notesTitle">备注区标题</label>
-              <input id="pt_notesTitle" type="text" placeholder="备注说明：">
-            </div>
-            <div class="po-tpl-sec">自动生成的标准条款</div>
-            <label class="po-tpl-row" style="font-size:13px;cursor:pointer">
-              <span>显示「1、付款方式」勾选项</span>
-              <input id="pt_showPayTerms" type="checkbox" class="chk" checked>
-            </label>
-            <label class="po-tpl-row" style="font-size:13px;cursor:pointer">
-              <span>显示「2、所需发票」勾选项</span>
-              <input id="pt_showInvoiceTerms" type="checkbox" class="chk" checked>
-            </label>
-            <label class="po-tpl-row" style="font-size:13px;cursor:pointer">
-              <span>显示「3、送货与仓库地址」条款</span>
-              <input id="pt_showDeliveryTerms" type="checkbox" class="chk" checked>
-            </label>
-            <div class="f-item">
-              <label for="pt_defaultPackReq">默认包装要求（新建订货单自动带入）</label>
-              <input id="pt_defaultPackReq" type="text">
-            </div>
-            <div class="f-item">
-              <label for="pt_defaultQualReq">默认质量要求</label>
-              <input id="pt_defaultQualReq" type="text">
-            </div>
-            <div class="f-item">
-              <label for="pt_defaultShipDate">默认发货日期要求</label>
-              <input id="pt_defaultShipDate" type="text">
-            </div>
-            <div class="f-item">
-              <label for="pt_extraNotes">追加自定义条款（每行一条，支持打印在备注底部）</label>
-              <textarea id="pt_extraNotes" placeholder="例如：&#10;7、请随货附带送货单两份以便仓库核验签收。&#10;8、如遇交期变动请提前 3 天通知我司采购。"></textarea>
-            </div>
-            <div class="po-tpl-row">
-              <span class="po-tpl-sec" style="margin:0">底部签字栏（最多 6 项）</span>
-              <button id="ptAddSigBtn" class="btn btn-sm" type="button">＋ 添加签字项</button>
-            </div>
-            <div id="ptSigsList" class="po-tpl-sig-list"></div>
-          </div>
-        </div>
+    <div class="po-studio-bar">
+      <div class="po-studio-grp">
+        <select id="ptTplSelect" class="select-pill" style="height:30px;line-height:28px;max-width:210px" aria-label="选择订货单模板"></select>
+        <button id="ptSaveAsBtn" class="po-tool-btn" type="button" title="基于当前画布另存为新模板">另存为</button>
+        <button id="ptDelTplBtn" class="po-tool-btn" type="button" style="color:var(--red)" hidden>删除</button>
+        <button id="poTplResetBtn" class="po-tool-btn" type="button" title="还原内置预设初始布局">重置预设</button>
       </div>
-      <div class="po-tpl-preview">
-        <div id="poTplPreviewSheet"></div>
+      <div class="po-studio-grp" id="ptDrawTools">
+        <button class="po-tool-btn active" type="button" data-pt-tool="select">选择/移动</button>
+        <button class="po-tool-btn" type="button" data-pt-tool="table">画表格</button>
+        <button class="po-tool-btn" type="button" data-pt-tool="hline">画横线</button>
+        <button class="po-tool-btn" type="button" data-pt-tool="vline">画竖线</button>
+        <button class="po-tool-btn" type="button" data-pt-tool="rect">画矩形框</button>
+      </div>
+      <div class="po-studio-grp">
+        <button class="po-tool-btn" type="button" data-pt-add="text">+ 文本框</button>
+        <button class="po-tool-btn" type="button" data-pt-add="logo">+ Logo</button>
+        <button class="po-tool-btn" type="button" data-pt-add="barcode">+ 条码</button>
+        <button class="po-tool-btn" type="button" data-pt-add="items_table">+ 明细表</button>
+      </div>
+      <div class="po-studio-grp">
+        <button id="ptUndoBtn" class="po-tool-btn" type="button" disabled title="撤销">撤销</button>
+        <button id="ptRedoBtn" class="po-tool-btn" type="button" disabled title="重做">重做</button>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;padding:0 4px">
+          <input id="ptGridChk" type="checkbox" class="chk" checked><span>网格</span>
+        </label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;padding:0 4px">
+          <input id="ptLivePreviewChk" type="checkbox" class="chk"><span>真实数据</span>
+        </label>
+        <select id="ptZoomSel" class="select-pill" style="height:28px;line-height:26px;font-size:12px;padding:0 22px 0 8px">
+          <option value="0.72">72%</option>
+          <option value="0.85" selected>85%</option>
+          <option value="1">100%</option>
+        </select>
       </div>
     </div>
+    <div class="po-studio-body">
+      <div id="ptStage" class="po-studio-stage">
+        <div id="ptCanvasWrap" style="transform-origin:top center">
+          <div id="ptCanvas" class="po-canvas-sheet show-grid"></div>
+        </div>
+      </div>
+      <aside id="ptInspector" class="po-studio-insp" aria-label="元素属性检查器"></aside>
+    </div>
     <div class="modal-foot">
-      <button id="poTplResetBtn" class="btn btn-danger-soft spacer" type="button">恢复默认模板</button>
+      <span id="ptToolHint" class="spacer" style="font-size:12px;color:var(--ink-2)">提示：点击元素拖拽移动或缩放；选择「画表格/画横线/画竖线/画框」后在纸张上按住鼠标拖动绘制</span>
       <button id="poTplCancel" class="btn" type="button">取消</button>
-      <button id="poTplSaveBtn" class="btn btn-primary" type="button">保存模板并生效</button>
+      <button id="poTplSaveBtn" class="btn btn-primary" type="button">保存并设为当前模板</button>
     </div>
   </div>
 </div>
@@ -4940,96 +4819,418 @@ body.app-mobile .mobile-tabbar{
   var DEFAULT_EMPLOYEES = [];
 
   var DEFAULT_PO_COLUMNS = [
-    { key:"index", label:"序号", visible:true, width:4.4 },
-    { key:"code", label:"产品货号", visible:true, width:8.2 },
-    { key:"name", label:"产品名称", visible:true, width:10.0 },
-    { key:"image", label:"图片", visible:true, width:15.4 },
-    { key:"sku", label:"SKU号", visible:true, width:6.6 },
-    { key:"spec", label:"产品规格\n颜色", visible:true, width:12.8 },
-    { key:"pack", label:"包装", visible:true, width:7.0 },
-    { key:"qty", label:"数量", visible:true, width:7.2 },
-    { key:"unit", label:"单位", visible:true, width:3.9 },
-    { key:"unitPrice", label:"单价", visible:true, width:7.7 },
-    { key:"subtotal", label:"总价", visible:true, width:9.4 },
-    { key:"note", label:"备注", visible:true, width:7.4 }
+    { key:"index", label:"序号", visible:true, width:6, align:"center" },
+    { key:"code", label:"产品货号", visible:true, width:11, align:"center" },
+    { key:"name", label:"产品名称", visible:true, width:17, align:"left" },
+    { key:"image", label:"图片", visible:false, width:12, align:"center" },
+    { key:"sku", label:"SKU号", visible:false, width:8, align:"center" },
+    { key:"spec", label:"规格型号", visible:true, width:16, align:"left" },
+    { key:"pack", label:"包装", visible:false, width:8, align:"center" },
+    { key:"qty", label:"数量", visible:true, width:9, align:"right" },
+    { key:"unit", label:"单位", visible:true, width:6, align:"center" },
+    { key:"unitPrice", label:"单价", visible:true, width:11, align:"right" },
+    { key:"subtotal", label:"金额", visible:true, width:12, align:"right" },
+    { key:"note", label:"备注", visible:true, width:12, align:"left" }
   ];
-  var DEFAULT_PO_TEMPLATE = {
-    docTitle: "订　货　单",
-    accentColor: "#1D4ED8",
-    tableHeaderBg: "#0071E3",
-    tableHeaderText: "#FFFFFF",
-    showLogo: true,
-    showCompanyInfo: true,
-    showUpperTotal: true,
-    rowHeight: 112,
-    fontFamily: "classic",
-    notesTitle: "备注说明：",
-    showPayTerms: true,
-    showInvoiceTerms: true,
-    showDeliveryTerms: true,
-    defaultPackReq: "默认包装，指定包装查看列表备注！",
-    defaultQualReq: "仔细检查是否有瑕疵品，数量核对准确！",
-    defaultShipDate: "越快越好！",
-    extraNotes: "",
-    signatures: ["制单人", "审核人", "发货人", "收货人"],
-    columns: DEFAULT_PO_COLUMNS
-  };
+  var PO_VAR_OPTIONS = [
+    { label:"企业名称", token:"{{company.name}}" },
+    { label:"企业英文名", token:"{{company.enName}}" },
+    { label:"企业地址", token:"{{company.address}}" },
+    { label:"企业联系人", token:"{{company.contact}}" },
+    { label:"企业电话", token:"{{company.phone}}" },
+    { label:"企业邮箱", token:"{{company.email}}" },
+    { label:"收货仓库地址", token:"{{company.warehouseText}}" },
+    { label:"仓库联系人", token:"{{company.warehouseContact}}" },
+    { label:"订单号", token:"{{order.orderNo}}" },
+    { label:"订货日期", token:"{{order.orderDate}}" },
+    { label:"订货日期(中文)", token:"{{order.orderDateCn}}" },
+    { label:"供应商名称", token:"{{order.supplierName}}" },
+    { label:"供应商联系人", token:"{{order.supplierContact}}" },
+    { label:"供应商电话", token:"{{order.supplierPhone}}" },
+    { label:"付款方式", token:"{{order.payment}}" },
+    { label:"发票类型", token:"{{order.invoice}}" },
+    { label:"送货方式", token:"{{order.delivery}}" },
+    { label:"包装要求", token:"{{order.packReq}}" },
+    { label:"质量要求", token:"{{order.qualReq}}" },
+    { label:"发货日期", token:"{{order.shipDate}}" },
+    { label:"制单人", token:"{{order.maker}}" },
+    { label:"审核人", token:"{{order.reviewer}}" },
+    { label:"总件数", token:"{{order.totalQty}}" },
+    { label:"合计金额", token:"{{order.totalAmount}}" },
+    { label:"大写金额", token:"{{order.totalUpper}}" }
+  ];
   function safePoHex(val, fallback){
     var s = String(val || "").trim();
+    if(s === "" && fallback === "") return "";
     return /^#[0-9A-Fa-f]{6}$/.test(s) ? s.toUpperCase() : fallback;
   }
-  function normalizePoTemplate(raw){
-    var src = raw && typeof raw === "object" ? raw : {};
-    var byKey = {};
-    DEFAULT_PO_COLUMNS.forEach(function(c){ byKey[c.key] = c; });
-    var rawCols = Array.isArray(src.columns) ? src.columns : [];
-    var seen = {}, cols = [];
-    rawCols.forEach(function(c){
-      if(!c || typeof c !== "object") return;
-      var def = byKey[String(c.key || "")];
-      if(!def || seen[def.key]) return;
-      seen[def.key] = true;
-      var w = Number(c.width);
-      cols.push({
-        key: def.key,
-        label: String(c.label != null ? c.label : def.label).trim().slice(0, 40) || def.label,
-        visible: c.visible !== false,
-        width: isFinite(w) ? Math.min(50, Math.max(2, Math.round(w * 10) / 10)) : def.width
+  function clampPoNum(val, min, max, def){
+    var n = Number(val);
+    if(!isFinite(n)) return def;
+    return Math.min(max, Math.max(min, Math.round(n * 10) / 10));
+  }
+  function makeGridCells(rows, cols, presetCells){
+    var out = [];
+    for(var r = 0; r < rows; r++){
+      var row = [];
+      for(var c = 0; c < cols; c++){
+        var src = (presetCells && presetCells[r] && presetCells[r][c]) ? presetCells[r][c] : {};
+        row.push({
+          text: String(src.text || ""),
+          bold: !!src.bold,
+          bg: safePoHex(src.bg, ""),
+          color: safePoHex(src.color, "#111111"),
+          align: (src.align === "center" || src.align === "right") ? src.align : "left",
+          colSpan: Math.min(cols - c, Math.max(1, Math.round(Number(src.colSpan) || 1))),
+          rowSpan: Math.min(rows - r, Math.max(1, Math.round(Number(src.rowSpan) || 1))),
+          hidden: !!src.hidden
+        });
+      }
+      out.push(row);
+    }
+    return out;
+  }
+  function pickCols(overrides){
+    var map = {};
+    DEFAULT_PO_COLUMNS.forEach(function(c){ map[c.key] = Object.assign({}, c); });
+    if(Array.isArray(overrides)){
+      var ordered = [];
+      overrides.forEach(function(o){
+        var base = map[o.key];
+        if(base){ ordered.push(Object.assign({}, base, o)); delete map[o.key]; }
       });
-    });
-    DEFAULT_PO_COLUMNS.forEach(function(def){
-      if(!seen[def.key]) cols.push(Object.assign({}, def));
-    });
-    if(!cols.some(function(c){ return c.visible; })) cols[0].visible = true;
-    var sigs = Array.isArray(src.signatures)
-      ? src.signatures.map(function(s){ return String(s || "").trim().slice(0, 30); }).filter(Boolean).slice(0, 6)
-      : DEFAULT_PO_TEMPLATE.signatures.slice();
-    var rh = Number(src.rowHeight);
+      Object.keys(map).forEach(function(k){ ordered.push(Object.assign({}, map[k], { visible: false })); });
+      return ordered;
+    }
+    return DEFAULT_PO_COLUMNS.map(function(c){ return Object.assign({}, c); });
+  }
+  var BUILTIN_PO_TEMPLATES = [
+    {
+      id: "tpl_classic_cn",
+      name: "1. 经典商务采购订货单",
+      desc: "通用 B2B 标准表格式，含买卖双方信息表、人民币大写与双方签章",
+      builtin: true, pageWidth: 794, pageHeight: 1123, fontFamily: "sans",
+      elements: [
+        { id:"el_logo", kind:"logo", x:36, y:28, w:170, h:52, fit:"left" },
+        { id:"el_title", kind:"text", x:230, y:28, w:334, h:42, text:"采 购 订 货 单", fontSize:24, fontWeight:"bold", color:"#1E293B", bgColor:"", borderColor:"", borderWidth:0, align:"center", valign:"middle", padding:2, letterSpacing:4 },
+        { id:"el_meta", kind:"text", x:566, y:28, w:192, h:48, text:"单号：{{order.orderNo}}\n日期：{{order.orderDate}}", fontSize:11, fontWeight:"normal", color:"#334155", bgColor:"", borderColor:"", borderWidth:0, align:"right", valign:"middle", padding:2, letterSpacing:0 },
+        { id:"el_hr1", kind:"hline", x:36, y:88, w:722, h:2, color:"#1E293B", thickness:2, lineStyle:"solid" },
+        { id:"el_info_tbl", kind:"table", x:36, y:102, w:722, h:92, rows:3, cols:4, colWidths:[14,36,14,36], borderColor:"#CBD5E1", borderWidth:1, borderMode:"all", fontSize:11,
+          cells: makeGridCells(3, 4, [
+            [{text:"采购方",bold:true,bg:"#F8FAFC",align:"center"},{text:"{{company.name}}"},{text:"供应商",bold:true,bg:"#F8FAFC",align:"center"},{text:"{{order.supplierName}}"}],
+            [{text:"联系/电话",bold:true,bg:"#F8FAFC",align:"center"},{text:"{{company.contact}}  {{company.phone}}"},{text:"联系/电话",bold:true,bg:"#F8FAFC",align:"center"},{text:"{{order.supplierContact}}  {{order.supplierPhone}}"}],
+            [{text:"收货地址",bold:true,bg:"#F8FAFC",align:"center"},{text:"{{company.warehouseText}}"},{text:"付款/发票",bold:true,bg:"#F8FAFC",align:"center"},{text:"{{order.payment}} · {{order.invoice}}"}]
+          ])
+        },
+        { id:"el_items", kind:"items_table", x:36, y:208, w:722, h:390, headerBg:"#1E293B", headerColor:"#FFFFFF", borderColor:"#CBD5E1", fontSize:11, rowHeight:36, showTotalRow:true, totalLabel:"合计金额", showUpperTotal:true, minEmptyRows:0,
+          columns: pickCols([
+            {key:"index",visible:true,width:6},{key:"code",visible:true,width:12},{key:"name",visible:true,width:22},
+            {key:"spec",visible:true,width:18},{key:"qty",visible:true,width:9},{key:"unit",visible:true,width:7},
+            {key:"unitPrice",visible:true,width:12},{key:"subtotal",visible:true,width:14},{key:"note",visible:true,width:12}
+          ])
+        },
+        { id:"el_terms", kind:"text", x:36, y:616, w:722, h:108, text:"订单备注与交货约定：\n1. 交货期限：{{order.shipDate}}　　送货方式：{{order.delivery}}\n2. 包装要求：{{order.packReq}}\n3. 质量要求：{{order.qualReq}}", fontSize:11, fontWeight:"normal", color:"#334155", bgColor:"#F8FAFC", borderColor:"#E2E8F0", borderWidth:1, align:"left", valign:"top", padding:10, letterSpacing:0 },
+        { id:"el_sig", kind:"table", x:36, y:748, w:722, h:92, rows:2, cols:2, colWidths:[50,50], borderColor:"#CBD5E1", borderWidth:1, borderMode:"none", fontSize:11.5,
+          cells: makeGridCells(2, 2, [
+            [{text:"采购方（签章）：{{company.name}}",bold:true},{text:"供应商确认（签章）：{{order.supplierName}}",bold:true}],
+            [{text:"制单：{{order.maker}}　　审核：{{order.reviewer}}　　日期：{{order.orderDate}}"},{text:"确认人：______________　　日期：____年__月__日"}]
+          ])
+        }
+      ]
+    },
+    {
+      id: "tpl_minimal_modern",
+      name: "2. 极简现代无边框风",
+      desc: "科技感留白排版，适合电子档发送 PDF 与轻量化团队协作",
+      builtin: true, pageWidth: 794, pageHeight: 1123, fontFamily: "sans",
+      elements: [
+        { id:"el_title", kind:"text", x:42, y:36, w:360, h:66, text:"PURCHASE ORDER\n采购订货单", fontSize:22, fontWeight:"bold", color:"#0F172A", bgColor:"", borderColor:"", borderWidth:0, align:"left", valign:"middle", padding:0, letterSpacing:1 },
+        { id:"el_logo", kind:"logo", x:560, y:38, w:192, h:54, fit:"right" },
+        { id:"el_hr1", kind:"hline", x:42, y:116, w:710, h:1, color:"#E2E8F0", thickness:1, lineStyle:"solid" },
+        { id:"el_from", kind:"text", x:42, y:132, w:228, h:98, text:"买方 / FROM\n{{company.name}}\n{{company.address}}\n{{company.contact}} · {{company.phone}}", fontSize:10.5, fontWeight:"normal", color:"#334155", bgColor:"", borderColor:"", borderWidth:0, align:"left", valign:"top", padding:2, letterSpacing:0 },
+        { id:"el_to", kind:"text", x:286, y:132, w:230, h:98, text:"供应商 / VENDOR\n{{order.supplierName}}\n联系人：{{order.supplierContact}}\n电话：{{order.supplierPhone}}", fontSize:10.5, fontWeight:"normal", color:"#334155", bgColor:"", borderColor:"", borderWidth:0, align:"left", valign:"top", padding:2, letterSpacing:0 },
+        { id:"el_meta", kind:"text", x:534, y:132, w:218, h:98, text:"单号 PO No.\n{{order.orderNo}}\n日期：{{order.orderDate}}\n结算：{{order.payment}}", fontSize:10.5, fontWeight:"normal", color:"#0F172A", bgColor:"", borderColor:"", borderWidth:0, align:"right", valign:"top", padding:2, letterSpacing:0 },
+        { id:"el_items", kind:"items_table", x:42, y:248, w:710, h:390, headerBg:"#F1F5F9", headerColor:"#0F172A", borderColor:"#E2E8F0", fontSize:11, rowHeight:38, showTotalRow:true, totalLabel:"Total 合计", showUpperTotal:false, minEmptyRows:0,
+          columns: pickCols([
+            {key:"index",visible:true,width:6},{key:"code",visible:true,width:13},{key:"name",visible:true,width:24},
+            {key:"spec",visible:true,width:18},{key:"qty",visible:true,width:9},{key:"unit",visible:true,width:6},
+            {key:"unitPrice",visible:true,width:11},{key:"subtotal",visible:true,width:13}
+          ])
+        },
+        { id:"el_note", kind:"text", x:42, y:656, w:460, h:96, text:"备注 / Notes\n• 交货地址：{{company.warehouseText}}\n• 包装与质检：{{order.packReq}} / {{order.qualReq}}\n• 期望发货：{{order.shipDate}}", fontSize:10.5, fontWeight:"normal", color:"#475569", bgColor:"", borderColor:"", borderWidth:0, align:"left", valign:"top", padding:4, letterSpacing:0 },
+        { id:"el_sum", kind:"text", x:522, y:656, w:230, h:82, text:"应付总额\n{{order.totalAmount}}\n{{order.totalUpper}}", fontSize:13, fontWeight:"bold", color:"#0071E3", bgColor:"#F8FAFC", borderColor:"#E2E8F0", borderWidth:1, align:"right", valign:"middle", padding:10, letterSpacing:0 },
+        { id:"el_hr2", kind:"hline", x:42, y:780, w:710, h:1, color:"#E2E8F0", thickness:1, lineStyle:"solid" },
+        { id:"el_sig", kind:"text", x:42, y:794, w:710, h:32, text:"制单人：{{order.maker}}　　　　审核人：{{order.reviewer}}　　　　供应商确认：____________________", fontSize:10.5, fontWeight:"normal", color:"#64748B", bgColor:"", borderColor:"", borderWidth:0, align:"left", valign:"middle", padding:0, letterSpacing:0 }
+      ]
+    },
+    {
+      id: "tpl_bilingual_trade",
+      name: "3. 外贸中英双语版 (Purchase Order)",
+      desc: "进出口及跨国供应商采购标准格式，含 Buyer / Vendor / Ship To 与双语表头",
+      builtin: true, pageWidth: 794, pageHeight: 1123, fontFamily: "sans",
+      elements: [
+        { id:"el_logo", kind:"logo", x:36, y:26, w:160, h:50, fit:"left" },
+        { id:"el_title", kind:"text", x:212, y:26, w:356, h:50, text:"PURCHASE ORDER\n采购订单", fontSize:18, fontWeight:"bold", color:"#0F4C81", bgColor:"", borderColor:"", borderWidth:0, align:"center", valign:"middle", padding:2, letterSpacing:1 },
+        { id:"el_potbl", kind:"table", x:576, y:26, w:182, h:54, rows:2, cols:2, colWidths:[42,58], borderColor:"#94A3B8", borderWidth:1, borderMode:"all", fontSize:10,
+          cells: makeGridCells(2, 2, [
+            [{text:"PO No.",bold:true,bg:"#EFF6FF"},{text:"{{order.orderNo}}"}],
+            [{text:"Date",bold:true,bg:"#EFF6FF"},{text:"{{order.orderDate}}"}]
+          ])
+        },
+        { id:"el_bv", kind:"table", x:36, y:92, w:722, h:124, rows:2, cols:2, colWidths:[50,50], borderColor:"#94A3B8", borderWidth:1, borderMode:"all", fontSize:10.5,
+          cells: makeGridCells(2, 2, [
+            [{text:"BUYER (买方)：{{company.name}} ({{company.enName}})\nAddress：{{company.address}}\nContact：{{company.contact}} / {{company.phone}} / {{company.email}}"},{text:"VENDOR (卖方)：{{order.supplierName}}\nContact：{{order.supplierContact}}\nTel / Contact：{{order.supplierPhone}}"}],
+            [{text:"SHIP TO (收货地址)：{{company.warehouseText}}\nAttn：{{company.warehouseContact}}"},{text:"TERMS (贸易及付款条款)\nPayment：{{order.payment}}　Invoice：{{order.invoice}}\nDelivery：{{order.delivery}}　Lead Time：{{order.shipDate}}"}]
+          ])
+        },
+        { id:"el_items", kind:"items_table", x:36, y:230, w:722, h:360, headerBg:"#0F4C81", headerColor:"#FFFFFF", borderColor:"#94A3B8", fontSize:10.5, rowHeight:36, showTotalRow:true, totalLabel:"Grand Total 合计", showUpperTotal:false, minEmptyRows:0,
+          columns: pickCols([
+            {key:"index",label:"Item\n序号",visible:true,width:6},{key:"code",label:"Item No.\n货号",visible:true,width:12},
+            {key:"name",label:"Description\n品名",visible:true,width:20},{key:"spec",label:"Specification\n规格",visible:true,width:18},
+            {key:"qty",label:"Qty\n数量",visible:true,width:9},{key:"unit",label:"Unit\n单位",visible:true,width:6},
+            {key:"unitPrice",label:"Unit Price\n单价",visible:true,width:12},{key:"subtotal",label:"Amount\n金额",visible:true,width:13},
+            {key:"note",label:"Remarks\n备注",visible:true,width:10}
+          ])
+        },
+        { id:"el_terms", kind:"text", x:36, y:608, w:722, h:124, text:"Terms & Conditions (条款与条件)：\n1. Quality Standard (质量标准)：{{order.qualReq}}\n2. Packing (包装要求)：{{order.packReq}}\n3. Inspection (验货说明)：Goods must comply with approved samples; defective items shall be replaced by Vendor.\n4. Please confirm this PO with signature & company stamp within 24 hours.", fontSize:10, fontWeight:"normal", color:"#334155", bgColor:"", borderColor:"#CBD5E1", borderWidth:1, align:"left", valign:"top", padding:8, letterSpacing:0 },
+        { id:"el_sig", kind:"table", x:36, y:752, w:722, h:96, rows:2, cols:2, colWidths:[50,50], borderColor:"#94A3B8", borderWidth:1, borderMode:"all", fontSize:10.5,
+          cells: makeGridCells(2, 2, [
+            [{text:"Authorized Signature (买方授权签章)",bold:true,bg:"#F8FAFC",align:"center"},{text:"Accepted & Confirmed by Vendor (卖方确认盖章)",bold:true,bg:"#F8FAFC",align:"center"}],
+            [{text:"By：{{order.maker}}　　Date：{{order.orderDate}}\n\nSignature / Stamp："},{text:"By：__________________　Date：__________\n\nSignature / Stamp："}]
+          ])
+        }
+      ]
+    },
+    {
+      id: "tpl_visual_catalog",
+      name: "4. 带图选品采购单（视觉核图版）",
+      desc: "展示商品缩略图与 SKU 规格，适合电商选品、微缩模型、礼品定制核对",
+      builtin: true, pageWidth: 794, pageHeight: 1123, fontFamily: "sans",
+      elements: [
+        { id:"el_banner", kind:"rect", x:36, y:24, w:722, h:68, borderColor:"#C7D2FE", borderWidth:1, borderStyle:"solid", fillColor:"#EEF2FF", radius:6 },
+        { id:"el_logo", kind:"logo", x:48, y:34, w:160, h:48, fit:"left" },
+        { id:"el_title", kind:"text", x:230, y:34, w:320, h:48, text:"产品采购明细单（图文核对版）", fontSize:18, fontWeight:"bold", color:"#312E81", bgColor:"", borderColor:"", borderWidth:0, align:"center", valign:"middle", padding:2, letterSpacing:1 },
+        { id:"el_meta", kind:"text", x:558, y:34, w:186, h:48, text:"单号：{{order.orderNo}}\n日期：{{order.orderDate}}", fontSize:10.5, fontWeight:"bold", color:"#4338CA", bgColor:"", borderColor:"", borderWidth:0, align:"right", valign:"middle", padding:2, letterSpacing:0 },
+        { id:"el_info", kind:"table", x:36, y:104, w:722, h:68, rows:2, cols:4, colWidths:[13,37,13,37], borderColor:"#CBD5E1", borderWidth:1, borderMode:"all", fontSize:10.5,
+          cells: makeGridCells(2, 4, [
+            [{text:"供应商",bold:true,bg:"#F8FAFC",align:"center"},{text:"{{order.supplierName}} ({{order.supplierContact}} {{order.supplierPhone}})"},{text:"采购方",bold:true,bg:"#F8FAFC",align:"center"},{text:"{{company.name}} ({{company.contact}})"}],
+            [{text:"送货地址",bold:true,bg:"#F8FAFC",align:"center"},{text:"{{company.warehouseText}}"},{text:"包装/交期",bold:true,bg:"#F8FAFC",align:"center"},{text:"{{order.packReq}} · {{order.shipDate}}"}]
+          ])
+        },
+        { id:"el_items", kind:"items_table", x:36, y:184, w:722, h:480, headerBg:"#4F46E5", headerColor:"#FFFFFF", borderColor:"#CBD5E1", fontSize:10.5, rowHeight:86, showTotalRow:true, totalLabel:"合计金额", showUpperTotal:true, minEmptyRows:0,
+          columns: pickCols([
+            {key:"index",visible:true,width:5},{key:"image",visible:true,width:14},{key:"code",visible:true,width:10},
+            {key:"name",visible:true,width:15},{key:"sku",visible:true,width:8},{key:"spec",visible:true,width:15},
+            {key:"pack",visible:true,width:7},{key:"qty",visible:true,width:7},{key:"unit",visible:true,width:5},
+            {key:"unitPrice",visible:true,width:8},{key:"subtotal",visible:true,width:10},{key:"note",visible:true,width:8}
+          ])
+        },
+        { id:"el_note", kind:"text", x:36, y:680, w:722, h:72, text:"核图说明：请严格按照列表图片、SKU 编码及规格颜色备货；如有工艺/配件调整请提前确认。\n质量要求：{{order.qualReq}}　　结算方式：{{order.payment}}　　制单：{{order.maker}}　　审核：{{order.reviewer}}", fontSize:10.5, fontWeight:"normal", color:"#334155", bgColor:"#F8FAFC", borderColor:"#E2E8F0", borderWidth:1, align:"left", valign:"middle", padding:10, letterSpacing:0 }
+      ]
+    },
+    {
+      id: "tpl_warehouse_barcode",
+      name: "5. 仓储条码收货单（扫码核收版）",
+      desc: "右上角带订单条形码，默认隐藏采购单价保护商业机密，适合仓库收货验收入库",
+      builtin: true, pageWidth: 794, pageHeight: 1123, fontFamily: "sans",
+      elements: [
+        { id:"el_logo", kind:"logo", x:36, y:26, w:150, h:48, fit:"left" },
+        { id:"el_title", kind:"text", x:196, y:28, w:340, h:44, text:"采购收货 / 入库核验单", fontSize:20, fontWeight:"bold", color:"#0F766E", bgColor:"", borderColor:"", borderWidth:0, align:"center", valign:"middle", padding:2, letterSpacing:2 },
+        { id:"el_bc", kind:"barcode", x:546, y:22, w:212, h:58, value:"{{order.orderNo}}", showText:true },
+        { id:"el_hr", kind:"hline", x:36, y:88, w:722, h:2, color:"#0F766E", thickness:2, lineStyle:"solid" },
+        { id:"el_info", kind:"table", x:36, y:100, w:722, h:72, rows:2, cols:4, colWidths:[14,36,14,36], borderColor:"#99F6E4", borderWidth:1, borderMode:"all", fontSize:11,
+          cells: makeGridCells(2, 4, [
+            [{text:"供货单位",bold:true,bg:"#F0FDFA",align:"center"},{text:"{{order.supplierName}} ({{order.supplierPhone}})"},{text:"订单编号",bold:true,bg:"#F0FDFA",align:"center"},{text:"{{order.orderNo}}"}],
+            [{text:"收货仓库",bold:true,bg:"#F0FDFA",align:"center"},{text:"{{company.warehouseText}}"},{text:"送货方式",bold:true,bg:"#F0FDFA",align:"center"},{text:"{{order.delivery}} · 订货 {{order.orderDate}}"}]
+          ])
+        },
+        { id:"el_items", kind:"items_table", x:36, y:186, w:722, h:440, headerBg:"#0F766E", headerColor:"#FFFFFF", borderColor:"#CBD5E1", fontSize:11, rowHeight:38, showTotalRow:false, totalLabel:"合计", showUpperTotal:false, minEmptyRows:4,
+          columns: pickCols([
+            {key:"index",visible:true,width:6},{key:"code",visible:true,width:14},{key:"name",visible:true,width:24},
+            {key:"sku",visible:true,width:10},{key:"spec",visible:true,width:18},{key:"pack",visible:true,width:10},
+            {key:"qty",label:"应收数量",visible:true,width:10},{key:"unit",visible:true,width:6},{key:"note",label:"实收/差异备注",visible:true,width:16}
+          ])
+        },
+        { id:"el_sig", kind:"table", x:36, y:648, w:722, h:76, rows:2, cols:3, colWidths:[33.3,33.3,33.4], borderColor:"#CBD5E1", borderWidth:1, borderMode:"all", fontSize:11,
+          cells: makeGridCells(2, 3, [
+            [{text:"仓管员验收",bold:true,bg:"#F0FDFA",align:"center"},{text:"质检员抽检",bold:true,bg:"#F0FDFA",align:"center"},{text:"送货人签字",bold:true,bg:"#F0FDFA",align:"center"}],
+            [{text:"签字：___________  日期：_______"},{text:"签字：___________  结论：_______"},{text:"签字：___________  件数：_______"}]
+          ])
+        }
+      ]
+    },
+    {
+      id: "tpl_triplicate_receipt",
+      name: "6. 传统三联单 / 针式打印紧凑风",
+      desc: "经典高密度方格排版，含补齐空行与三联底注，适合门店、工厂、批发出库/订货打印",
+      builtin: true, pageWidth: 794, pageHeight: 1123, fontFamily: "classic",
+      elements: [
+        { id:"el_title", kind:"text", x:34, y:26, w:726, h:36, text:"{{company.name}} 采购订货单", fontSize:20, fontWeight:"bold", color:"#111827", bgColor:"", borderColor:"", borderWidth:0, align:"center", valign:"middle", padding:2, letterSpacing:3 },
+        { id:"el_no", kind:"text", x:520, y:60, w:240, h:22, text:"No. {{order.orderNo}}　　日期：{{order.orderDate}}", fontSize:11, fontWeight:"bold", color:"#111827", bgColor:"", borderColor:"", borderWidth:0, align:"right", valign:"middle", padding:0, letterSpacing:0 },
+        { id:"el_info", kind:"table", x:34, y:86, w:726, h:58, rows:2, cols:4, colWidths:[13,37,13,37], borderColor:"#111827", borderWidth:1, borderMode:"all", fontSize:10.5,
+          cells: makeGridCells(2, 4, [
+            [{text:"供货单位",bold:true,align:"center"},{text:"{{order.supplierName}}"},{text:"联系人/电话",bold:true,align:"center"},{text:"{{order.supplierContact}} {{order.supplierPhone}}"}],
+            [{text:"收货地址",bold:true,align:"center"},{text:"{{company.warehouseText}}"},{text:"结算方式",bold:true,align:"center"},{text:"{{order.payment}} / {{order.invoice}}"}]
+          ])
+        },
+        { id:"el_items", kind:"items_table", x:34, y:152, w:726, h:450, headerBg:"#F3F4F6", headerColor:"#111827", borderColor:"#111827", fontSize:10.5, rowHeight:32, showTotalRow:true, totalLabel:"合计金额", showUpperTotal:true, minEmptyRows:8,
+          columns: pickCols([
+            {key:"index",visible:true,width:6},{key:"code",visible:true,width:12},{key:"name",visible:true,width:22},
+            {key:"spec",visible:true,width:18},{key:"qty",visible:true,width:9},{key:"unit",visible:true,width:6},
+            {key:"unitPrice",visible:true,width:11},{key:"subtotal",visible:true,width:13},{key:"note",visible:true,width:11}
+          ])
+        },
+        { id:"el_note", kind:"text", x:34, y:614, w:726, h:56, text:"备注：包装要求：{{order.packReq}}；质量要求：{{order.qualReq}}；交货期：{{order.shipDate}}。", fontSize:10.5, fontWeight:"normal", color:"#111827", bgColor:"", borderColor:"#111827", borderWidth:1, align:"left", valign:"middle", padding:8, letterSpacing:0 },
+        { id:"el_sig", kind:"table", x:34, y:680, w:726, h:44, rows:1, cols:4, colWidths:[25,25,25,25], borderColor:"#111827", borderWidth:1, borderMode:"none", fontSize:11,
+          cells: makeGridCells(1, 4, [
+            [{text:"制单：{{order.maker}}"},{text:"审核：{{order.reviewer}}"},{text:"仓库：_________"},{text:"供应商：_________"}]
+          ])
+        },
+        { id:"el_foot", kind:"text", x:34, y:732, w:726, h:22, text:"第一联：存根（白）　　　第二联：财务（红）　　　第三联：仓库（蓝）", fontSize:10, fontWeight:"normal", color:"#4B5563", bgColor:"", borderColor:"", borderWidth:0, align:"center", valign:"middle", padding:0, letterSpacing:1 }
+      ]
+    },
+    {
+      id: "tpl_contract_formal",
+      name: "7. 正式采购订货合同风",
+      desc: "甲乙双方签约规范格式，包含正式合约条款与公章签字区，适合大额或定制采购",
+      builtin: true, pageWidth: 794, pageHeight: 1123, fontFamily: "classic",
+      elements: [
+        { id:"el_logo", kind:"logo", x:40, y:26, w:150, h:46, fit:"left" },
+        { id:"el_title", kind:"text", x:200, y:26, w:394, h:44, text:"采 购 订 货 合 同", fontSize:23, fontWeight:"bold", color:"#1E3A8A", bgColor:"", borderColor:"", borderWidth:0, align:"center", valign:"middle", padding:2, letterSpacing:4 },
+        { id:"el_no", kind:"text", x:560, y:72, w:194, h:22, text:"合同号：{{order.orderNo}}", fontSize:10.5, fontWeight:"bold", color:"#1E3A8A", bgColor:"", borderColor:"", borderWidth:0, align:"right", valign:"middle", padding:0, letterSpacing:0 },
+        { id:"el_ab", kind:"table", x:40, y:98, w:714, h:108, rows:3, cols:4, colWidths:[14,36,14,36], borderColor:"#64748B", borderWidth:1, borderMode:"all", fontSize:10.5,
+          cells: makeGridCells(3, 4, [
+            [{text:"甲方（需方）",bold:true,bg:"#F1F5F9",align:"center"},{text:"{{company.name}}"},{text:"乙方（供方）",bold:true,bg:"#F1F5F9",align:"center"},{text:"{{order.supplierName}}"}],
+            [{text:"联系/电话",bold:true,bg:"#F1F5F9",align:"center"},{text:"{{company.contact}}  {{company.phone}}"},{text:"联系/电话",bold:true,bg:"#F1F5F9",align:"center"},{text:"{{order.supplierContact}}  {{order.supplierPhone}}"}],
+            [{text:"签约日期",bold:true,bg:"#F1F5F9",align:"center"},{text:"{{order.orderDateCn}}"},{text:"签约地点",bold:true,bg:"#F1F5F9",align:"center"},{text:"{{company.address}}"}]
+          ])
+        },
+        { id:"el_intro", kind:"text", x:40, y:214, w:714, h:24, text:"一、订购货物名称、规格、数量及金额清单：", fontSize:11, fontWeight:"bold", color:"#111827", bgColor:"", borderColor:"", borderWidth:0, align:"left", valign:"middle", padding:0, letterSpacing:0 },
+        { id:"el_items", kind:"items_table", x:40, y:242, w:714, h:310, headerBg:"#1E3A8A", headerColor:"#FFFFFF", borderColor:"#64748B", fontSize:10.5, rowHeight:34, showTotalRow:true, totalLabel:"合同总金额", showUpperTotal:true, minEmptyRows:0,
+          columns: pickCols([
+            {key:"index",visible:true,width:6},{key:"code",visible:true,width:12},{key:"name",visible:true,width:22},
+            {key:"spec",visible:true,width:18},{key:"qty",visible:true,width:9},{key:"unit",visible:true,width:6},
+            {key:"unitPrice",visible:true,width:12},{key:"subtotal",visible:true,width:14},{key:"note",visible:true,width:11}
+          ])
+        },
+        { id:"el_clauses", kind:"text", x:40, y:568, w:714, h:172, text:"二、交付、验收与结算条款：\n1. 交货时间与方式：{{order.shipDate}}（{{order.delivery}}），送货地址：{{company.warehouseText}}（收货人：{{company.warehouseContact}}）。\n2. 包装及质量标准：{{order.packReq}}；{{order.qualReq}}。\n3. 付款与票据：{{order.payment}}，发票要求：{{order.invoice}}。\n4. 违约与争议解决：若乙方逾期交货或货物质量不符合约定，甲方有权要求退换或扣减相应货款；本合同一式两份，双方签字盖章后生效。", fontSize:10.5, fontWeight:"normal", color:"#1F2937", bgColor:"", borderColor:"#CBD5E1", borderWidth:1, align:"left", valign:"top", padding:10, letterSpacing:0 },
+        { id:"el_sig", kind:"table", x:40, y:756, w:714, h:112, rows:2, cols:2, colWidths:[50,50], borderColor:"#64748B", borderWidth:1, borderMode:"all", fontSize:11,
+          cells: makeGridCells(2, 2, [
+            [{text:"甲方（需方盖章）：{{company.name}}",bold:true,bg:"#F8FAFC"},{text:"乙方（供方盖章）：{{order.supplierName}}",bold:true,bg:"#F8FAFC"}],
+            [{text:"委托代理人：{{order.maker}}　　审核：{{order.reviewer}}\n\n签署日期：{{order.orderDateCn}}"},{text:"委托代理人：__________________\n\n签署日期：____年____月____日"}]
+          ])
+        }
+      ]
+    }
+  ];
+  function normalizePoTemplateDoc(raw, idx){
+    var src = raw && typeof raw === "object" ? raw : {};
+    var els = Array.isArray(src.elements) ? src.elements.map(function(e, i){
+      if(!e || typeof e !== "object" || !e.kind) return null;
+      var base = {
+        id: String(e.id || ("el_" + i)).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48) || ("el_" + i),
+        kind: String(e.kind),
+        x: clampPoNum(e.x, 0, 780, 32),
+        y: clampPoNum(e.y, 0, 1110, 32),
+        w: clampPoNum(e.w, 8, 794, 160),
+        h: clampPoNum(e.h, 2, 1100, 36)
+      };
+      if(base.kind === "text"){
+        return Object.assign(base, {
+          text: String(e.text || "").replace(/\r\n/g, "\n").slice(0, 2000),
+          fontSize: clampPoNum(e.fontSize, 8, 48, 12),
+          fontWeight: e.fontWeight === "bold" ? "bold" : "normal",
+          color: safePoHex(e.color, "#111111"),
+          bgColor: safePoHex(e.bgColor, ""),
+          borderColor: safePoHex(e.borderColor, ""),
+          borderWidth: clampPoNum(e.borderWidth, 0, 4, 0),
+          align: (e.align === "center" || e.align === "right") ? e.align : "left",
+          valign: (e.valign === "middle" || e.valign === "bottom") ? e.valign : "top",
+          padding: clampPoNum(e.padding, 0, 24, 2),
+          letterSpacing: clampPoNum(e.letterSpacing, 0, 20, 0)
+        });
+      }
+      if(base.kind === "hline" || base.kind === "vline"){
+        return Object.assign(base, {
+          color: safePoHex(e.color, "#1F2937"),
+          thickness: clampPoNum(e.thickness, 1, 8, 1),
+          lineStyle: (e.lineStyle === "dashed" || e.lineStyle === "dotted" || e.lineStyle === "double") ? e.lineStyle : "solid"
+        });
+      }
+      if(base.kind === "rect"){
+        return Object.assign(base, {
+          borderColor: safePoHex(e.borderColor, "#334155"),
+          borderWidth: clampPoNum(e.borderWidth, 0, 6, 1),
+          borderStyle: (e.borderStyle === "dashed" || e.borderStyle === "dotted") ? e.borderStyle : "solid",
+          fillColor: safePoHex(e.fillColor, ""),
+          radius: clampPoNum(e.radius, 0, 24, 0)
+        });
+      }
+      if(base.kind === "logo"){
+        return Object.assign(base, { fit: (e.fit === "center" || e.fit === "right") ? e.fit : "left" });
+      }
+      if(base.kind === "barcode"){
+        return Object.assign(base, { value: String(e.value || "{{order.orderNo}}").slice(0, 120), showText: e.showText !== false });
+      }
+      if(base.kind === "table"){
+        var rCnt = Math.min(15, Math.max(1, Math.round(Number(e.rows) || 3)));
+        var cCnt = Math.min(10, Math.max(1, Math.round(Number(e.cols) || 4)));
+        var cw = [];
+        for(var ci = 0; ci < cCnt; ci++) cw.push(clampPoNum(Array.isArray(e.colWidths) ? e.colWidths[ci] : null, 5, 80, Math.round(1000 / cCnt) / 10));
+        return Object.assign(base, {
+          rows: rCnt, cols: cCnt, colWidths: cw,
+          borderColor: safePoHex(e.borderColor, "#94A3B8"),
+          borderWidth: clampPoNum(e.borderWidth, 1, 3, 1),
+          borderMode: (e.borderMode === "outer" || e.borderMode === "horizontal" || e.borderMode === "none") ? e.borderMode : "all",
+          fontSize: clampPoNum(e.fontSize, 8, 20, 11),
+          cells: makeGridCells(rCnt, cCnt, e.cells)
+        });
+      }
+      if(base.kind === "items_table"){
+        return Object.assign(base, {
+          headerBg: safePoHex(e.headerBg, "#1E293B"),
+          headerColor: safePoHex(e.headerColor, "#FFFFFF"),
+          borderColor: safePoHex(e.borderColor, "#CBD5E1"),
+          fontSize: clampPoNum(e.fontSize, 8, 16, 11),
+          rowHeight: clampPoNum(e.rowHeight, 26, 140, 36),
+          showTotalRow: e.showTotalRow !== false,
+          totalLabel: String(e.totalLabel != null ? e.totalLabel : "合计金额").trim().slice(0, 40) || "合计金额",
+          showUpperTotal: e.showUpperTotal !== false,
+          minEmptyRows: Math.min(15, Math.max(0, Math.round(Number(e.minEmptyRows) || 0))),
+          columns: pickCols(e.columns)
+        });
+      }
+      return null;
+    }).filter(Boolean) : [];
     return {
-      docTitle: String(src.docTitle != null ? src.docTitle : DEFAULT_PO_TEMPLATE.docTitle).trim().slice(0, 60) || DEFAULT_PO_TEMPLATE.docTitle,
-      accentColor: safePoHex(src.accentColor, DEFAULT_PO_TEMPLATE.accentColor),
-      tableHeaderBg: safePoHex(src.tableHeaderBg, DEFAULT_PO_TEMPLATE.tableHeaderBg),
-      tableHeaderText: safePoHex(src.tableHeaderText, DEFAULT_PO_TEMPLATE.tableHeaderText),
-      showLogo: src.showLogo !== false,
-      showCompanyInfo: src.showCompanyInfo !== false,
-      showUpperTotal: src.showUpperTotal !== false,
-      rowHeight: isFinite(rh) ? Math.min(180, Math.max(56, Math.round(rh))) : DEFAULT_PO_TEMPLATE.rowHeight,
-      fontFamily: src.fontFamily === "sans" ? "sans" : "classic",
-      notesTitle: String(src.notesTitle != null ? src.notesTitle : DEFAULT_PO_TEMPLATE.notesTitle).trim().slice(0, 40) || DEFAULT_PO_TEMPLATE.notesTitle,
-      showPayTerms: src.showPayTerms !== false,
-      showInvoiceTerms: src.showInvoiceTerms !== false,
-      showDeliveryTerms: src.showDeliveryTerms !== false,
-      defaultPackReq: String(src.defaultPackReq != null ? src.defaultPackReq : DEFAULT_PO_TEMPLATE.defaultPackReq).trim().slice(0, 200),
-      defaultQualReq: String(src.defaultQualReq != null ? src.defaultQualReq : DEFAULT_PO_TEMPLATE.defaultQualReq).trim().slice(0, 200),
-      defaultShipDate: String(src.defaultShipDate != null ? src.defaultShipDate : DEFAULT_PO_TEMPLATE.defaultShipDate).trim().slice(0, 120),
-      extraNotes: String(src.extraNotes || "").replace(/\r\n/g, "\n").slice(0, 2000),
-      signatures: sigs,
-      columns: cols
+      id: String(src.id || ("tpl_custom_" + (idx || 0))).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) || ("tpl_custom_" + (idx || 0)),
+      name: String(src.name || "自定义订货单模板").trim().slice(0, 60) || "自定义订货单模板",
+      desc: String(src.desc || "").trim().slice(0, 140),
+      builtin: !!src.builtin,
+      pageWidth: 794,
+      pageHeight: 1123,
+      fontFamily: src.fontFamily === "classic" ? "classic" : "sans",
+      elements: els
     };
   }
-  function getPoTemplate(){
-    var raw = (typeof state !== "undefined" && state && state.meta && state.meta.poTemplate) ? state.meta.poTemplate : null;
-    return normalizePoTemplate(raw);
+  function getAllPoTemplates(){
+    var saved = (typeof state !== "undefined" && state && state.meta && Array.isArray(state.meta.poTemplates)) ? state.meta.poTemplates : [];
+    var byId = {};
+    saved.forEach(function(t){ if(t && t.id) byId[t.id] = normalizePoTemplateDoc(t); });
+    var list = BUILTIN_PO_TEMPLATES.map(function(b){
+      return byId[b.id] ? Object.assign({}, byId[b.id], { builtin: true }) : normalizePoTemplateDoc(b);
+    });
+    saved.forEach(function(t){
+      if(t && t.id && !BUILTIN_PO_TEMPLATES.some(function(b){ return b.id === t.id; })){
+        list.push(normalizePoTemplateDoc(t));
+      }
+    });
+    return list;
+  }
+  function getActivePoTemplate(){
+    var all = getAllPoTemplates();
+    var id = (typeof state !== "undefined" && state && state.meta && state.meta.activePoTemplateId) ? state.meta.activePoTemplateId : "tpl_classic_cn";
+    return all.find(function(t){ return t.id === id; }) || all[0];
   }
 
   var DEFAULT_META = {
@@ -5039,7 +5240,8 @@ body.app-mobile .mobile-tabbar{
     productExt: {},
     savedViews: [],
     monthlyBills: {},
-    poTemplate: normalizePoTemplate(null),
+    activePoTemplateId: "tpl_classic_cn",
+    poTemplates: [],
     roles: JSON.parse(JSON.stringify(DEFAULT_ROLES))
   };
 
@@ -7240,9 +7442,9 @@ body.app-mobile .mobile-tabbar{
       $("po_payQrUrl").value = editing.payQrUrl || "";
       $("po_invoice").value = editing.invoice || "不开发票";
       $("po_delivery").value = editing.delivery || "自提";
-      $("po_packReq").value = editing.packReq || "默认包装，指定包装查看列表备注！";
-      $("po_qualReq").value = editing.qualReq || "仔细检查是否有瑕疵品，数量核对准确！";
-      $("po_shipDate").value = editing.shipDate || "越快越好！";
+      $("po_packReq").value = editing.packReq || "按约定包装方式";
+      $("po_qualReq").value = editing.qualReq || "符合样品及质检标准";
+      $("po_shipDate").value = editing.shipDate || "按双方约定交期";
       $("po_maker").value = editing.maker || (state.currentUser ? state.currentUser.name : "");
       $("po_reviewer").value = editing.reviewer || "";
       state.orderItems = (editing.items || []).map(function(i){ return Object.assign({}, i); });
@@ -7269,12 +7471,11 @@ body.app-mobile .mobile-tabbar{
       $("po_digitalAccount").value = "";
       $("po_payQrUrl").value = "";
       if(sup) applySupplierPaymentToOrder(sup, true);
-      var defTpl = getPoTemplate();
       $("po_invoice").value = "不开发票";
       $("po_delivery").value = "自提";
-      $("po_packReq").value = defTpl.defaultPackReq || "默认包装，指定包装查看列表备注！";
-      $("po_qualReq").value = defTpl.defaultQualReq || "仔细检查是否有瑕疵品，数量核对准确！";
-      $("po_shipDate").value = defTpl.defaultShipDate || "越快越好！";
+      $("po_packReq").value = "按约定包装方式";
+      $("po_qualReq").value = "符合样品及质检标准";
+      $("po_shipDate").value = "按双方约定交期";
       $("po_maker").value = state.currentUser ? (state.currentUser.name || state.currentUser.account) : "";
       $("po_reviewer").value = "";
       state.orderItems = items;
@@ -7468,231 +7669,269 @@ body.app-mobile .mobile-tabbar{
     }).catch(function(err){ toast(err.message, "error"); });
   }
 
-  /* 1:1 采购订货单标准模板（支持动态读取企业信息与自定义订货单模板） */
-  function buildOrderSheetHtml(o, tplOverride){
-    var co = getCompanyProfile();
-    var tpl = tplOverride ? normalizePoTemplate(tplOverride) : getPoTemplate();
-    var items = o.items || [];
+  /* 可视化画布订货单渲染引擎（支持 7 套内置模板 + 自由画表格/划线/文本框/条码） */
+  function resolvePoVars(rawText, o, co){
+    var items = (o && o.items) || [];
     var total = calcOrderTotal(items);
-    var chk = function(cond){ return cond ? "☑" : "□"; };
-    var pay = o.payment || "账期";
-    var inv = o.invoice || "不开发票";
-    var del = o.delivery || "自提";
-    var visibleCols = tpl.columns.filter(function(c){ return c.visible; });
-    if(!visibleCols.length) visibleCols = [tpl.columns[0]];
-    var sumW = visibleCols.reduce(function(s, c){ return s + (Number(c.width) || 5); }, 0) || 100;
-    var colgroupHtml = "<colgroup>" + visibleCols.map(function(c){
-      return '<col style="width:' + ((Number(c.width) || 5) / sumW * 100).toFixed(2) + '%">';
+    var qtySum = items.reduce(function(s, i){ return s + (Number(i.qty) || 0); }, 0);
+    var totalStr = "￥" + total.toLocaleString("zh-CN", {minimumFractionDigits:2, maximumFractionDigits:2});
+    var payStr = (o && o.payment) === "其他" && o.paymentOther ? o.paymentOther : ((o && o.payment) || "账期");
+    var map = {
+      "company.name": (co && co.name) || "示例企业有限公司",
+      "company.enName": (co && co.enName) || "",
+      "company.address": (co && co.address) || "（请在设置 → 企业信息中填写）",
+      "company.contact": (co && co.contact) || "—",
+      "company.phone": (co && co.phone) || "—",
+      "company.email": (co && co.email) || "—",
+      "company.warehouseText": (co && co.warehouseText) || "（请在设置 → 企业信息中配置收货仓库地址）",
+      "company.warehouseContact": (co && co.warehouseContact) || "—",
+      "order.orderNo": (o && o.orderNo) || "",
+      "order.orderDate": (o && o.orderDate) || todayStr(),
+      "order.orderDateCn": formatOrderDateCn((o && o.orderDate) || todayStr()),
+      "order.supplierName": (o && o.supplierName) || "",
+      "order.supplierContact": (o && o.supplierContact) || "",
+      "order.supplierPhone": (o && o.supplierPhone) || "",
+      "order.payment": payStr,
+      "order.invoice": (o && o.invoice) || "不开发票",
+      "order.delivery": (o && o.delivery) || "自提",
+      "order.packReq": (o && o.packReq) || "按约定包装方式",
+      "order.qualReq": (o && o.qualReq) || "符合样品及质检标准",
+      "order.shipDate": (o && o.shipDate) || "按双方约定交期",
+      "order.maker": (o && o.maker) || "",
+      "order.reviewer": (o && o.reviewer) || "",
+      "order.totalQty": String(qtySum),
+      "order.totalAmount": totalStr,
+      "order.totalUpper": toChineseRmb(total)
+    };
+    return String(rawText || "").replace(/\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}/g, function(_, key){
+      return map[key] !== undefined ? String(map[key]) : "";
+    });
+  }
+  function renderPoItemsTableHtml(el, o, resolveVars){
+    var items = (o && o.items) || [];
+    var total = calcOrderTotal(items);
+    var cols = (el.columns || []).filter(function(c){ return c.visible; });
+    if(!cols.length) cols = [el.columns[0]];
+    var sumW = cols.reduce(function(s, c){ return s + (Number(c.width) || 6); }, 0) || 100;
+    var colgroup = "<colgroup>" + cols.map(function(c){
+      return '<col style="width:' + ((Number(c.width) || 6) / sumW * 100).toFixed(2) + '%">';
     }).join("") + "</colgroup>";
-    var thStyle = 'background:' + tpl.tableHeaderBg + '!important;color:' + tpl.tableHeaderText + '!important;';
-    var theadHtml = "<thead><tr>" + visibleCols.map(function(c){
-      return '<th style="' + thStyle + '">' + esc(c.label).replace(/\n/g, "<br>") + "</th>";
+    var bCol = el.borderColor || "#CBD5E1";
+    var thCss = 'background:' + (el.headerBg || "#1E293B") + '!important;color:' + (el.headerColor || "#FFFFFF") + '!important;border:1px solid ' + bCol + ';font-weight:700;padding:6px 5px;text-align:center;';
+    var thead = "<thead><tr>" + cols.map(function(c){
+      return '<th style="' + thCss + '">' + esc(c.label).replace(/\n/g, "<br>") + '</th>';
     }).join("") + "</tr></thead>";
-    var imgMaxH = Math.max(40, tpl.rowHeight - 12);
-    var cellStyle = 'height:' + tpl.rowHeight + 'px;';
-
-    var rowsHtml = items.map(function(it, i){
-      var price = Number(it.unitPrice) || 0;
-      var sub = (Number(it.qty)||0) * price;
-      var imgHtml = it.image ? '<img class="po-item-img" style="max-height:'+imgMaxH+'px;max-width:110px;width:auto;height:auto" src="'+esc(resolveAssetUrl(it.image))+'" alt="" referrerpolicy="no-referrer">' : '';
-      var packCls = /散装/.test(String(it.pack || "")) ? ' po-pack-red' : '';
-      return '<tr class="po-item-row">' + visibleCols.map(function(c){
-        if(c.key === "index") return '<td style="'+cellStyle+'">'+(i + 1)+'</td>';
-        if(c.key === "code") return '<td style="'+cellStyle+'">'+esc(it.code)+'</td>';
-        if(c.key === "name") return '<td style="'+cellStyle+'">'+esc(it.name)+'</td>';
-        if(c.key === "image") return '<td style="'+cellStyle+'">'+imgHtml+'</td>';
-        if(c.key === "sku") return '<td style="'+cellStyle+'">'+esc(it.sku)+'</td>';
-        if(c.key === "spec") return '<td style="'+cellStyle+'">'+esc(it.spec)+'</td>';
-        if(c.key === "pack") return '<td class="'+packCls.trim()+'" style="'+cellStyle+'">'+esc(it.pack)+'</td>';
-        if(c.key === "qty") return '<td class="tabular" style="'+cellStyle+'">'+esc(it.qty)+'</td>';
-        if(c.key === "unit") return '<td style="'+cellStyle+'">'+esc(it.unit)+'</td>';
-        if(c.key === "unitPrice") return '<td class="po-price" style="'+cellStyle+'">'+(price > 0 ? ('￥' + formatPrice(price)) : '')+'</td>';
-        if(c.key === "subtotal") return '<td class="po-price" style="'+cellStyle+'">￥'+formatPrice(sub)+'</td>';
-        return '<td style="'+cellStyle+'">'+esc(it.note)+'</td>';
+    var rh = Number(el.rowHeight) || 36;
+    var imgMax = Math.max(24, rh - 10);
+    var rowCount = Math.max(items.length, Number(el.minEmptyRows) || 0);
+    var rows = "";
+    for(var i = 0; i < rowCount; i++){
+      var it = items[i] || null;
+      var price = it ? (Number(it.unitPrice) || 0) : 0;
+      var sub = it ? ((Number(it.qty) || 0) * price) : 0;
+      rows += '<tr>' + cols.map(function(c){
+        var tdCss = 'height:' + rh + 'px;border:1px solid ' + bCol + ';text-align:' + (c.align || "center") + ';padding:4px 6px;';
+        if(!it) return '<td style="' + tdCss + '"></td>';
+        if(c.key === "index") return '<td style="' + tdCss + '">' + (i + 1) + '</td>';
+        if(c.key === "code") return '<td style="' + tdCss + '">' + esc(it.code) + '</td>';
+        if(c.key === "name") return '<td style="' + tdCss + '">' + esc(it.name) + '</td>';
+        if(c.key === "image"){
+          var im = it.image ? '<img class="po-item-img" style="max-height:' + imgMax + 'px;max-width:96%;width:auto;height:auto" src="' + esc(resolveAssetUrl(it.image)) + '" alt="">' : '';
+          return '<td style="' + tdCss + '">' + im + '</td>';
+        }
+        if(c.key === "sku") return '<td style="' + tdCss + '">' + esc(it.sku) + '</td>';
+        if(c.key === "spec") return '<td style="' + tdCss + '">' + esc(it.spec) + '</td>';
+        if(c.key === "pack") return '<td style="' + tdCss + '">' + esc(it.pack) + '</td>';
+        if(c.key === "qty") return '<td class="tabular" style="' + tdCss + '">' + esc(it.qty) + '</td>';
+        if(c.key === "unit") return '<td style="' + tdCss + '">' + esc(it.unit) + '</td>';
+        if(c.key === "unitPrice") return '<td class="tabular" style="' + tdCss + '">' + (price > 0 ? ('￥' + formatPrice(price)) : '') + '</td>';
+        if(c.key === "subtotal") return '<td class="tabular" style="' + tdCss + '">￥' + formatPrice(sub) + '</td>';
+        return '<td style="' + tdCss + '">' + esc(it.note) + '</td>';
       }).join("") + '</tr>';
+    }
+    var totalRow = "";
+    if(el.showTotalRow){
+      var totalStr = "￥" + total.toLocaleString("zh-CN", {minimumFractionDigits:2, maximumFractionDigits:2});
+      var upperPart = el.showUpperTotal ? ('　（大写：' + esc(toChineseRmb(total)) + '）') : '';
+      totalRow = '<tr><td colspan="' + cols.length + '" style="border:1px solid ' + bCol + ';padding:7px 10px;text-align:right;font-weight:700;background:#F8FAFC!important;">' +
+        esc(el.totalLabel || "合计金额") + '：<span class="tabular" style="font-size:' + ((Number(el.fontSize) || 11) + 1.5) + 'px">' + totalStr + '</span>' +
+        (upperPart ? '<span style="font-weight:500;margin-left:8px">' + upperPart + '</span>' : '') +
+      '</td></tr>';
+    }
+    var estH = 32 + rowCount * rh + (el.showTotalRow ? 34 : 0);
+    return {
+      html: '<table class="po-dyn-tbl" style="font-size:' + (Number(el.fontSize) || 11) + 'px">' + colgroup + thead + '<tbody>' + rows + totalRow + '</tbody></table>',
+      estH: estH
+    };
+  }
+  function renderPoGridTableHtml(el, o, co, opts){
+    var bCol = el.borderColor || "#94A3B8";
+    var bw = Number(el.borderWidth) || 1;
+    var mode = el.borderMode || "all";
+    var colgroup = "<colgroup>" + (el.colWidths || []).map(function(w){
+      return '<col style="width:' + Number(w) + '%">';
+    }).join("") + "</colgroup>";
+    var tblBorder = (mode === "all" || mode === "outer") ? ('border:' + bw + 'px solid ' + bCol + ';') : 'border:0;';
+    var rowsHtml = "";
+    for(var r = 0; r < el.rows; r++){
+      rowsHtml += "<tr>";
+      for(var c = 0; c < el.cols; c++){
+        var cell = (el.cells && el.cells[r] && el.cells[r][c]) ? el.cells[r][c] : { text:"" };
+        if(cell.hidden) continue;
+        var tdBorder = "";
+        if(mode === "all") tdBorder = 'border:' + bw + 'px solid ' + bCol + ';';
+        else if(mode === "horizontal") tdBorder = 'border:0;border-bottom:' + bw + 'px solid ' + bCol + ';';
+        else tdBorder = 'border:0;';
+        var rawTxt = String(cell.text || "");
+        var txt = opts.resolveVars ? resolvePoVars(rawTxt, o, co) : rawTxt;
+        var activeCls = (opts.designMode && opts.selectedElId === el.id && opts.selectedCell && opts.selectedCell.r === r && opts.selectedCell.c === c) ? " is-cell-active" : "";
+        var spanAttrs = (cell.colSpan > 1 ? ' colspan="' + cell.colSpan + '"' : '') + (cell.rowSpan > 1 ? ' rowspan="' + cell.rowSpan + '"' : '');
+        var cellStyle = tdBorder +
+          'text-align:' + (cell.align || "left") + ';' +
+          'font-weight:' + (cell.bold ? "700" : "400") + ';' +
+          'color:' + (cell.color || "#111111") + ';' +
+          (cell.bg ? ('background:' + cell.bg + '!important;') : '');
+        rowsHtml += '<td data-cell-r="' + r + '" data-cell-c="' + c + '" class="' + activeCls.trim() + '"' + spanAttrs + ' style="' + cellStyle + '">' + esc(txt).replace(/\n/g, "<br>") + '</td>';
+      }
+      rowsHtml += "</tr>";
+    }
+    return '<table class="po-grid-tbl" style="font-size:' + (Number(el.fontSize) || 11) + 'px;' + tblBorder + '">' + colgroup + '<tbody>' + rowsHtml + '</tbody></table>';
+  }
+  function buildOrderSheetHtml(o, tplOverride, opts){
+    opts = opts || {};
+    var designMode = !!opts.designMode;
+    var resolveVars = opts.resolveVars !== false;
+    var co = getCompanyProfile();
+    var tpl = normalizePoTemplateDoc(tplOverride || getActivePoTemplate());
+    var els = tpl.elements || [];
+    var itemsShiftAnchor = null, itemsShiftDelta = 0;
+    var itemsRenderCache = {};
+    els.forEach(function(el){
+      if(el.kind === "items_table"){
+        var res = renderPoItemsTableHtml(el, o, resolveVars);
+        itemsRenderCache[el.id] = res;
+        if(!designMode && res.estH > el.h){
+          itemsShiftAnchor = el.y + el.h;
+          itemsShiftDelta = res.estH - el.h;
+        }
+      }
+    });
+    var maxBottom = tpl.pageHeight || 1123;
+    var innerHtml = els.map(function(el){
+      var dy = (itemsShiftAnchor !== null && el.y >= itemsShiftAnchor - 4) ? itemsShiftDelta : 0;
+      var topY = el.y + dy;
+      var renderH = (el.kind === "items_table" && !designMode && itemsRenderCache[el.id]) ? Math.max(el.h, itemsRenderCache[el.id].estH) : el.h;
+      if(topY + renderH + 24 > maxBottom) maxBottom = topY + renderH + 24;
+      var sel = designMode && opts.selectedElId === el.id;
+      var cls = "po-el" + (designMode ? " is-editable" : "") + (sel ? " is-selected" : "");
+      var boxStyle = 'left:' + el.x + 'px;top:' + topY + 'px;width:' + el.w + 'px;height:' + (el.kind === "items_table" && !designMode ? 'auto' : (el.h + 'px')) + ';';
+      var content = "";
+      if(el.kind === "text"){
+        var txt = resolveVars ? resolvePoVars(el.text, o, co) : el.text;
+        var alignItems = el.valign === "middle" ? "center" : (el.valign === "bottom" ? "flex-end" : "flex-start");
+        var justMap = { left:"flex-start", center:"center", right:"flex-end" };
+        var tStyle = 'width:100%;height:100%;display:flex;align-items:' + alignItems + ';justify-content:' + (justMap[el.align || "left"] || "flex-start") + ';' +
+          'text-align:' + (el.align || "left") + ';font-size:' + el.fontSize + 'px;font-weight:' + (el.fontWeight === "bold" ? 700 : 400) + ';' +
+          'color:' + el.color + ';line-height:1.45;padding:' + el.padding + 'px;letter-spacing:' + el.letterSpacing + 'px;overflow:hidden;word-break:break-word;' +
+          (el.bgColor ? ('background:' + el.bgColor + '!important;') : '') +
+          (el.borderWidth > 0 && el.borderColor ? ('border:' + el.borderWidth + 'px solid ' + el.borderColor + ';') : '');
+        content = '<div style="' + tStyle + '"><span>' + esc(txt).replace(/\n/g, "<br>") + '</span></div>';
+      }else if(el.kind === "logo"){
+        var jMap = { left:"flex-start", center:"center", right:"flex-end" };
+        content = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:' + (jMap[el.fit || "left"] || "flex-start") + '">' +
+          '<img src="' + esc(resolveAssetUrl(getBrandLogos().print)) + '" alt="' + esc(co.name || "Logo") + '" style="max-width:100%;max-height:100%;object-fit:contain;display:block">' +
+        '</div>';
+      }else if(el.kind === "hline"){
+        var lStyle = el.lineStyle === "double" ? "double" : (el.lineStyle || "solid");
+        var lThick = el.lineStyle === "double" ? Math.max(3, el.thickness) : el.thickness;
+        boxStyle = 'left:' + el.x + 'px;top:' + topY + 'px;width:' + el.w + 'px;height:' + Math.max(designMode ? 10 : lThick, lThick) + 'px;';
+        content = '<div style="width:100%;height:0;border-top:' + lThick + 'px ' + lStyle + ' ' + el.color + ';margin-top:' + (designMode ? 3 : 0) + 'px"></div>';
+      }else if(el.kind === "vline"){
+        var vStyle = el.lineStyle === "double" ? "double" : (el.lineStyle || "solid");
+        var vThick = el.lineStyle === "double" ? Math.max(3, el.thickness) : el.thickness;
+        boxStyle = 'left:' + el.x + 'px;top:' + topY + 'px;width:' + Math.max(designMode ? 10 : vThick, vThick) + 'px;height:' + el.h + 'px;';
+        content = '<div style="height:100%;width:0;border-left:' + vThick + 'px ' + vStyle + ' ' + el.color + ';margin-left:' + (designMode ? 3 : 0) + 'px"></div>';
+      }else if(el.kind === "rect"){
+        content = '<div style="width:100%;height:100%;' +
+          (el.borderWidth > 0 ? ('border:' + el.borderWidth + 'px ' + (el.borderStyle || "solid") + ' ' + el.borderColor + ';') : '') +
+          (el.fillColor ? ('background:' + el.fillColor + '!important;') : '') +
+          (el.radius > 0 ? ('border-radius:' + el.radius + 'px;') : '') +
+        '"></div>';
+      }else if(el.kind === "barcode"){
+        var bcRaw = resolveVars ? resolvePoVars(el.value || "{{order.orderNo}}", o, co) : ((o && o.orderNo) || "PO-0001");
+        var bcClean = toAsciiBarcodeText(bcRaw) || "PO-0001";
+        content = '<div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden">' +
+          '<div style="width:100%;max-height:' + Math.max(20, el.h - (el.showText ? 16 : 4)) + 'px">' + renderBarcodeSvg(bcClean, Math.max(22, Math.round(el.h - (el.showText ? 20 : 6))), false) + '</div>' +
+          (el.showText ? '<div style="font-size:10px;font-weight:600;letter-spacing:.05em;margin-top:2px">' + esc(bcRaw) + '</div>' : '') +
+        '</div>';
+      }else if(el.kind === "table"){
+        content = renderPoGridTableHtml(el, o, co, Object.assign({}, opts, { resolveVars: resolveVars }));
+      }else if(el.kind === "items_table"){
+        content = itemsRenderCache[el.id] ? itemsRenderCache[el.id].html : renderPoItemsTableHtml(el, o, resolveVars).html;
+      }
+      var handles = "";
+      if(sel){
+        if(el.kind === "hline"){
+          handles = '<span class="po-rh w" data-rh="w"></span><span class="po-rh e" data-rh="e"></span>';
+        }else if(el.kind === "vline"){
+          handles = '<span class="po-rh n" data-rh="n"></span><span class="po-rh s" data-rh="s"></span>';
+        }else{
+          handles = ["nw","n","ne","e","se","s","sw","w"].map(function(d){ return '<span class="po-rh ' + d + '" data-rh="' + d + '"></span>'; }).join("");
+        }
+      }
+      return '<div class="' + cls + '" data-el-id="' + esc(el.id) + '" style="' + boxStyle + '">' + content + handles + '</div>';
     }).join("");
 
-    var upperPlain = toChineseRmb(total).replace(/^人民币/, "");
-    var upperHtml = '<div class="po-upper-dist">' + Array.from(upperPlain).map(function(ch){ return '<span>'+esc(ch)+'</span>'; }).join("") + '</div>';
-    var amtHtml = total > 0
-      ? '<div class="po-acct-amt"><span>￥</span><span>'+total.toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2})+'</span></div>'
-      : '<div class="po-acct-amt"><span>￥</span><span>-</span></div>';
-    var totBorder = 'border-bottom:2.5px solid ' + tpl.accentColor + '!important;';
-    var subIdx = visibleCols.findIndex(function(c){ return c.key === "subtotal"; });
-    var totalRowHtml = "";
-    if(visibleCols.length <= 2 || subIdx < 2){
-      var totalPlain = total > 0 ? ('￥' + total.toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2})) : '￥-';
-      totalRowHtml = '<tr class="po-total-row"><td colspan="'+visibleCols.length+'" style="text-align:right;padding:8px 12px;font-size:14px;'+totBorder+'">' +
-        (tpl.showUpperTotal ? ('合计金额（大写）：' + esc(toChineseRmb(total)) + '　　') : '合计金额：') + '<strong>' + totalPlain + '</strong></td></tr>';
-    }else{
-      var labelSpan = Math.min(3, Math.max(1, subIdx - 1));
-      var upperSpan = subIdx - labelSpan;
-      var afterSpan = visibleCols.length - subIdx - 1;
-      if(tpl.showUpperTotal && upperSpan >= 1){
-        totalRowHtml = '<tr class="po-total-row">' +
-          '<td colspan="'+labelSpan+'" class="tot-label" style="'+totBorder+'">合计金额（大写）：</td>' +
-          '<td colspan="'+upperSpan+'" class="tot-upper" style="'+totBorder+'">'+upperHtml+'</td>' +
-          '<td class="tot-num" style="'+totBorder+'">'+amtHtml+'</td>' +
-          (afterSpan > 0 ? '<td colspan="'+afterSpan+'" style="'+totBorder+'"></td>' : '') +
-        '</tr>';
-      }else{
-        totalRowHtml = '<tr class="po-total-row">' +
-          '<td colspan="'+subIdx+'" class="tot-label" style="'+totBorder+'">合计金额：</td>' +
-          '<td class="tot-num" style="'+totBorder+'">'+amtHtml+'</td>' +
-          (afterSpan > 0 ? '<td colspan="'+afterSpan+'" style="'+totBorder+'"></td>' : '') +
-        '</tr>';
-      }
-    }
+    var sheetFont = tpl.fontFamily === "classic"
+      ? '"Songti SC","SimSun","STSong","PingFang SC","Microsoft YaHei",serif'
+      : '"PingFang SC","Microsoft YaHei","Source Han Sans SC",sans-serif';
 
-    var hdrHtml = "";
-    if(tpl.showLogo || tpl.showCompanyInfo){
-      hdrHtml = '<div class="po-hdr" style="border-bottom-color:'+tpl.accentColor+'">' +
-        (tpl.showLogo ? '<div class="po-hdr-logo"><img src="'+esc(resolveAssetUrl(getBrandLogos().print))+'" alt="'+esc(co.name || "OpenProductDB")+'"></div>' : '<div style="flex:1"></div>') +
-        (tpl.showCompanyInfo ? (
-          '<div class="po-hdr-info"><table>' +
-            '<tr><td>名　称：</td><td><strong>'+esc(co.name || "OpenProductDB")+'</strong></td></tr>' +
-            '<tr><td>地　址：</td><td>'+esc(co.address || "（请在设置 → 企业信息中填写）")+'</td></tr>' +
-            '<tr><td>联系人：</td><td>'+esc(co.contact || "-")+'</td></tr>' +
-            '<tr><td>电　话：</td><td class="tabular">'+esc(co.phone || "-")+'</td></tr>' +
-            '<tr><td>E-mail：</td><td><span class="po-email">'+esc(co.email || "-")+'</span></td></tr>' +
-          '</table></div>'
-        ) : '') +
-      '</div>';
+    if(designMode){
+      return { html: innerHtml, fontFamily: sheetFont, height: tpl.pageHeight || 1123 };
     }
-
-    var noteLines = [];
-    var nIdx = 1;
-    if(tpl.showPayTerms){
-      noteLines.push('<div class="po-notes-line">'+(nIdx++)+'、付款方式：　　'+chk(pay==="现金")+' 现金　　'+chk(pay==="银行卡转账")+' 银行卡转账　　'+chk(pay==="微信/支付宝")+' 微信/支付宝　　'+chk(pay==="账期")+' 账期　　'+chk(pay==="其他")+' 其他付款方式（ '+esc(o.paymentOther || "　　　　　")+' ）</div>');
-    }
-    if(tpl.showInvoiceTerms){
-      noteLines.push('<div class="po-notes-line">'+(nIdx++)+'、所需发票：　　'+chk(inv==="不开发票")+' 不开发票　　　　'+chk(inv==="增值税普通发票")+' 增值税普通发票　　　'+chk(inv==="增值税专用发票")+' 增值税专用发票</div>');
-    }
-    if(tpl.showDeliveryTerms){
-      noteLines.push('<div class="po-notes-line">'+(nIdx++)+'、送　　货：　　'+chk(del==="自提")+' 自提（跑腿/货拉拉）</div>');
-      noteLines.push('<div class="po-notes-indent po-notes-red">'+chk(del==="托运快递")+' 供应商托运/快递：送货至 '+esc((co.warehouseText || "请在「设置 → 企业信息」中配置收货仓库地址"))+'<br><span style="padding-left:18px">仓库联系人：'+esc((co.warehouseContact || "请在「设置 → 企业信息」中配置仓库联系人"))+'</span></div>');
-    }
-    var packTxt = o.packReq || tpl.defaultPackReq;
-    var qualTxt = o.qualReq || tpl.defaultQualReq;
-    var shipTxt = o.shipDate || tpl.defaultShipDate;
-    if(packTxt) noteLines.push('<div class="po-notes-line po-notes-red">'+(nIdx++)+'、包装要求：'+esc(packTxt)+'</div>');
-    if(qualTxt) noteLines.push('<div class="po-notes-line po-notes-red">'+(nIdx++)+'、质量要求：'+esc(qualTxt)+'</div>');
-    if(shipTxt) noteLines.push('<div class="po-notes-line po-notes-red">'+(nIdx++)+'、发货日期：'+esc(shipTxt)+'</div>');
-    if(tpl.extraNotes){
-      tpl.extraNotes.split("\n").map(function(s){ return s.trim(); }).filter(Boolean).forEach(function(line){
-        noteLines.push('<div class="po-notes-line">'+esc(line)+'</div>');
-      });
-    }
-
-    var sigs = tpl.signatures || [];
-    var sigsHtml = sigs.length ? (
-      '<div class="po-sigs" style="grid-template-columns:repeat('+sigs.length+',minmax(0,1fr))">' +
-        sigs.map(function(label){
-          var val = "";
-          if(/制单/.test(label)) val = o.maker || "";
-          else if(/审核/.test(label)) val = o.reviewer || "";
-          return '<div class="po-sig-item"><span>'+esc(label)+'：</span><span class="po-sig-val">'+esc(val)+'</span></div>';
-        }).join("") +
-      '</div>'
-    ) : '';
-
-    var sheetFont = tpl.fontFamily === "sans"
-      ? '"PingFang SC","Microsoft YaHei","Source Han Sans SC",sans-serif'
-      : '"Songti SC","SimSun","STSong","PingFang SC","Microsoft YaHei",serif';
-
-    return '<div class="po-sheet" style="font-family:'+sheetFont+'">' +
-      hdrHtml +
-      '<div class="po-doc-title" style="color:'+tpl.accentColor+'">'+esc(tpl.docTitle)+'</div>' +
-      '<div class="po-meta-grid">' +
-        '<table>' +
-          '<tr><td class="mk">供应商名称：</td><td class="mv">'+esc(o.supplierName || "")+'</td></tr>' +
-          '<tr><td class="mk">联系人：</td><td class="mv">'+esc(o.supplierContact || "")+'</td></tr>' +
-          '<tr><td class="mk">联系方式：</td><td class="mv tabular">'+esc(o.supplierPhone || "")+'</td></tr>' +
-        '</table>' +
-        '<table>' +
-          '<tr><td class="mk-r">订 单 号：</td><td class="mv-orderno" style="color:'+tpl.accentColor+'">'+esc(o.orderNo || "")+'</td></tr>' +
-          '<tr><td class="mk-r">订货日期：</td><td class="mv-date">'+esc(formatOrderDateCn(o.orderDate || todayStr()))+'</td></tr>' +
-        '</table>' +
-      '</div>' +
-      '<table class="po-tbl">' +
-        colgroupHtml + theadHtml +
-        '<tbody>' + rowsHtml + totalRowHtml + '</tbody>' +
-      '</table>' +
-      (noteLines.length ? ('<div class="po-notes"><div class="po-notes-title">'+esc(tpl.notesTitle)+'</div>' + noteLines.join("") + '</div>') : '') +
-      sigsHtml +
-    '</div>';
+    return '<div class="po-canvas-sheet" style="width:794px;min-height:' + Math.round(maxBottom) + 'px;font-family:' + sheetFont + '">' + innerHtml + '</div>';
   }
 
+  function refreshOrderPreviewModal(){
+    var o = state.orders.find(function(x){ return x.id === state.previewOrderId; });
+    if(!o) return;
+    var allTpls = getAllPoTemplates();
+    var active = getActivePoTemplate();
+    if($("poPreviewTplSel")){
+      $("poPreviewTplSel").innerHTML = allTpls.map(function(t){
+        return '<option value="' + esc(t.id) + '">' + esc(t.name) + '</option>';
+      }).join("");
+      $("poPreviewTplSel").value = active.id;
+    }
+    $("poPreviewContent").innerHTML = buildOrderSheetHtml(o, active, { designMode: false, resolveVars: true });
+  }
   function openOrderPreview(orderId){
     var o = state.orders.find(function(x){ return x.id === orderId; });
     if(!o) return;
     state.previewOrderId = o.id;
     $("poPreviewTitle").textContent = "采购订货单 · " + (o.orderNo || o.id);
     $("poPreviewEdit").hidden = isReadOnly() || o.status === "received";
-    if($("poPreviewTplBtn")) $("poPreviewTplBtn").hidden = !hasPerm("po:manage");
-    $("poPreviewContent").innerHTML = buildOrderSheetHtml(o);
+    if($("poPreviewTplBtn")) $("poPreviewTplBtn").hidden = !hasPerm("po:manage") && !hasPerm("role:manage") && !hasPerm("tax:manage");
+    refreshOrderPreviewModal();
     openOverlay("poPreviewOverlay");
   }
   function buildPrintDocumentHtml(o){
-    var tpl = getPoTemplate();
     var docTitle = "采购订货单_" + String(o.orderNo || o.id).replace(/[^a-zA-Z0-9_-]/g, "");
-    var sheetHtml = buildOrderSheetHtml(o, tpl);
-    var sheetFont = tpl.fontFamily === "sans"
-      ? '"PingFang SC","Microsoft YaHei","Source Han Sans SC",sans-serif'
-      : '"Songti SC","SimSun","STSong","PingFang SC","Microsoft YaHei",serif';
-    var printRowH = Math.max(46, Math.round(tpl.rowHeight * 0.84));
-    var printImgMaxH = Math.max(36, printRowH - 10);
-    var sigCols = Math.max(1, (tpl.signatures || []).length || 4);
+    var sheetHtml = buildOrderSheetHtml(o, getActivePoTemplate(), { designMode: false, resolveVars: true });
     var printCss = [
       "@page{size:A4 portrait;margin:0}",
       "*,*::before,*::after{box-sizing:border-box}",
       "html,body{margin:0!important;padding:0!important;background:#FFFFFF!important;color:#111111;width:100%;height:auto!important;min-height:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}",
-      "body{padding:10mm 8mm!important}",
-      "body>*:not(.po-sheet){display:none!important;visibility:hidden!important}",
-      ".po-sheet{width:100%!important;margin:0!important;padding:0!important;background:#FFFFFF!important;color:#111111;font-family:"+sheetFont+";font-size:11px;line-height:1.45}",
-      ".po-hdr{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 2px 6px;border-bottom:3px solid "+tpl.accentColor+"}",
-      ".po-hdr-logo{flex:1;display:flex;justify-content:center;align-items:center;padding:0 8px}",
-      ".po-hdr-logo img{display:block;height:82px;width:auto;max-width:100%;object-fit:contain}",
-      ".po-hdr-info{font-size:11px;line-height:1.68;color:#111;width:230px;flex:none}",
-      ".po-hdr-info table{width:100%;border-collapse:collapse}",
-      ".po-hdr-info td{padding:1px 2px;vertical-align:top;border:0}",
-      ".po-hdr-info td:first-child{white-space:nowrap;text-align:right;width:54px;padding-right:4px}",
-      ".po-hdr-info .po-email{color:#800080;text-decoration:underline}",
-      ".po-doc-title{text-align:center;font-size:24px;font-weight:700;letter-spacing:.45em;color:"+tpl.accentColor+";padding:7px 0 4px;margin:0}",
-      ".po-meta-grid{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:0 2px 6px;font-size:11px}",
-      ".po-meta-grid table{border-collapse:collapse}",
-      ".po-meta-grid td{padding:2px 3px;border:0;vertical-align:middle}",
-      ".po-meta-grid td.mk{font-weight:700;white-space:nowrap;color:#111;text-align:center;width:74px}",
-      ".po-meta-grid td.mk-r{font-weight:700;white-space:nowrap;color:#111;text-align:right;width:68px}",
-      ".po-meta-grid td.mv{min-width:165px;color:#111;font-family:\"PingFang SC\",\"Microsoft YaHei\",sans-serif}",
-      ".po-meta-grid td.mv-orderno{min-width:165px;color:"+tpl.accentColor+";font-size:14px;font-weight:700;font-family:\"Songti SC\",\"SimSun\",\"PingFang SC\",serif;font-variant-numeric:tabular-nums}",
-      ".po-meta-grid td.mv-date{min-width:165px;color:#111;font-weight:700;font-family:\"PingFang SC\",\"Microsoft YaHei\",sans-serif}",
-      ".po-tbl{width:100%;border-collapse:collapse;font-size:10.5px;table-layout:fixed;font-family:\"PingFang SC\",\"Microsoft YaHei\",\"Source Han Sans SC\",sans-serif}",
-      ".po-tbl th,.po-tbl td{border:1px solid #A6A6A6;padding:4px 3px;text-align:center;vertical-align:middle;word-break:break-word;overflow-wrap:anywhere}",
-      ".po-tbl thead th{background:"+tpl.tableHeaderBg+"!important;color:"+tpl.tableHeaderText+"!important;font-weight:700;font-size:10.5px;padding:7px 2px;border-left:1px solid #FFFFFF;border-right:1px solid #FFFFFF;border-top:2px solid #9A9A9A;border-bottom:1px solid #A6A6A6;-webkit-print-color-adjust:exact;print-color-adjust:exact}",
-      ".po-tbl thead th:first-child{border-left:2px solid #9A9A9A}",
-      ".po-tbl thead th:last-child{border-right:2px solid #9A9A9A}",
-      ".po-tbl tbody tr.po-item-row{page-break-inside:avoid;break-inside:avoid}",
-      ".po-tbl tbody tr.po-item-row td{height:"+printRowH+"px}",
-      ".po-tbl tbody tr.po-item-row td:first-child{border-left:2px solid #9A9A9A}",
-      ".po-tbl tbody tr.po-item-row td:last-child{border-right:2px solid #9A9A9A}",
-      ".po-tbl img.po-item-img{max-width:88px;max-height:"+printImgMaxH+"px;width:auto;height:auto;object-fit:contain;display:block;margin:0 auto}",
-      ".po-tbl td.po-pack-red{color:#E01B24;font-weight:600}",
-      ".po-tbl td.po-price{font-variant-numeric:tabular-nums;white-space:nowrap}",
-      ".po-tbl tr.po-total-row td{height:38px;font-weight:700;background:#FFFFFF!important;color:#111;border:0!important;border-top:1px solid #A6A6A6!important;border-bottom:2.5px solid "+tpl.accentColor+"!important;padding:5px 3px}",
-      ".po-tbl tr.po-total-row td.tot-label{text-align:right;font-size:13.5px;padding-right:4px;white-space:nowrap}",
-      ".po-tbl tr.po-total-row td.tot-upper{text-align:center;font-size:14.5px;padding:5px 20px}",
-      ".po-upper-dist{display:flex;justify-content:space-between;align-items:center;max-width:300px;margin:0 auto;font-weight:700;letter-spacing:.1em}",
-      ".po-tbl tr.po-total-row td.tot-num{font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap;padding:5px 2px}",
-      ".po-acct-amt{display:flex;justify-content:space-between;align-items:center;padding:0 2px}",
-      ".po-notes{margin-top:8px;font-family:\"STZhongsong\",\"Songti SC\",\"SimSun\",\"PingFang SC\",serif;font-size:11px;line-height:1.85;color:#111;page-break-inside:avoid;break-inside:avoid}",
-      ".po-notes-title{font-family:\"PingFang SC\",\"Microsoft YaHei\",sans-serif;font-size:14px;font-weight:700;padding-left:16px;margin-bottom:2px}",
-      ".po-notes-line{padding-left:32px}",
-      ".po-notes-red{color:#DC1E1E!important}",
-      ".po-notes-indent{padding-left:114px;line-height:1.65;margin:2px 0 4px}",
-      ".po-sigs{margin-top:36px;padding:0 22px;display:grid;grid-template-columns:repeat("+sigCols+",minmax(0,1fr));gap:12px;font-family:\"PingFang SC\",\"Microsoft YaHei\",sans-serif;font-size:11.5px;font-weight:600;color:#111;page-break-inside:avoid;break-inside:avoid}",
-      ".po-sig-item{display:flex;align-items:baseline;gap:4px;white-space:nowrap}",
-      ".po-sig-val{font-weight:500}"
+      "body>*:not(.po-canvas-sheet){display:none!important;visibility:hidden!important}",
+      ".po-canvas-sheet{position:relative;width:794px!important;margin:0 auto!important;background:#FFFFFF!important;color:#111111;box-shadow:none!important;overflow:visible}",
+      ".po-el{position:absolute;box-sizing:border-box}",
+      ".po-grid-tbl{width:100%;height:100%;border-collapse:collapse;table-layout:fixed}",
+      ".po-grid-tbl td{padding:3px 6px;vertical-align:middle;word-break:break-word;line-height:1.35}",
+      ".po-dyn-tbl{width:100%;border-collapse:collapse;table-layout:fixed}",
+      ".po-dyn-tbl th,.po-dyn-tbl td{padding:5px 4px;vertical-align:middle;word-break:break-word;line-height:1.35}",
+      ".po-dyn-tbl tr{page-break-inside:avoid;break-inside:avoid}",
+      ".po-dyn-tbl img.po-item-img{object-fit:contain;display:block;margin:0 auto}",
+      ".tabular{font-variant-numeric:tabular-nums}"
     ].join("\n");
     return '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>' + esc(docTitle) + '</title><style>' + printCss + '</style></head><body>' + sheetHtml + '</body></html>';
   }
@@ -8220,39 +8459,35 @@ body.app-mobile .mobile-tabbar{
     var upperPlain = toChineseRmb(g.total).replace(/^人民币/, "");
     var upperHtml = '<div class="po-upper-dist">' + Array.from(upperPlain).map(function(ch){ return '<span>'+esc(ch)+'</span>'; }).join("") + '</div>';
     var co = getCompanyProfile();
-    var bTpl = getPoTemplate();
+    var bAccent = "#1E293B", bThBg = "#0071E3", bThTxt = "#FFFFFF";
     var html = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>'+esc(docTitle)+'</title><style>' +
       '@page{size:A4 portrait;margin:0}*,*::before,*::after{box-sizing:border-box}' +
       'html,body{margin:0!important;padding:0!important;background:#FFFFFF!important;color:#111111;width:100%;height:auto!important;min-height:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       'body{padding:10mm 8mm!important}body>*:not(.po-sheet){display:none!important;visibility:hidden!important}' +
-      '.po-sheet{width:100%!important;margin:0!important;padding:0!important;background:#FFFFFF!important;color:#111111;font-family:"Songti SC","SimSun","STSong","PingFang SC","Microsoft YaHei",serif;font-size:11px;line-height:1.45}' +
-      '.po-hdr{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 2px 6px;border-bottom:3px solid '+bTpl.accentColor+'}' +
-      '.po-hdr-logo{flex:1;display:flex;justify-content:center;align-items:center;padding:0 8px}' +
-      '.po-hdr-logo img{display:block;height:82px;width:auto;max-width:100%;object-fit:contain}' +
-      '.po-hdr-info{font-size:11px;line-height:1.68;color:#111;width:230px;flex:none}' +
+      '.po-sheet{width:100%!important;margin:0!important;padding:0!important;background:#FFFFFF!important;color:#111111;font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:11px;line-height:1.45}' +
+      '.po-hdr{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 2px 6px;border-bottom:3px solid '+bAccent+'}' +
+      '.po-hdr-logo{flex:1;display:flex;justify-content:flex-start;align-items:center;padding:0 8px}' +
+      '.po-hdr-logo img{display:block;height:68px;width:auto;max-width:100%;object-fit:contain}' +
+      '.po-hdr-info{font-size:11px;line-height:1.68;color:#111;width:240px;flex:none}' +
       '.po-hdr-info table{width:100%;border-collapse:collapse}' +
       '.po-hdr-info td{padding:1px 2px;vertical-align:top;border:0}' +
       '.po-hdr-info td:first-child{white-space:nowrap;text-align:right;width:54px;padding-right:4px}' +
-      '.po-hdr-info .po-email{color:#800080;text-decoration:underline}' +
-      '.po-doc-title{text-align:center;font-size:24px;font-weight:700;letter-spacing:.35em;color:'+bTpl.accentColor+';padding:7px 0 4px;margin:0}' +
+      '.po-hdr-info .po-email{color:#0071E3;text-decoration:none}' +
+      '.po-doc-title{text-align:center;font-size:22px;font-weight:700;letter-spacing:.25em;color:'+bAccent+';padding:8px 0 4px;margin:0}' +
       '.po-meta-grid{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:0 2px 6px;font-size:11px}' +
       '.po-meta-grid table{border-collapse:collapse}' +
       '.po-meta-grid td{padding:2px 3px;border:0;vertical-align:middle}' +
       '.po-meta-grid td.mk{font-weight:700;white-space:nowrap;color:#111;text-align:center;width:74px}' +
       '.po-meta-grid td.mk-r{font-weight:700;white-space:nowrap;color:#111;text-align:right;width:68px}' +
       '.po-meta-grid td.mv{min-width:165px;color:#111;font-family:"PingFang SC","Microsoft YaHei",sans-serif}' +
-      '.po-meta-grid td.mv-orderno{min-width:165px;color:'+bTpl.accentColor+';font-size:13.5px;font-weight:700;font-family:"Songti SC","SimSun","PingFang SC",serif;font-variant-numeric:tabular-nums}' +
-      '.po-meta-grid td.mv-date{min-width:165px;color:#111;font-weight:700;font-family:"PingFang SC","Microsoft YaHei",sans-serif}' +
+      '.po-meta-grid td.mv-orderno{min-width:165px;color:'+bAccent+';font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}' +
+      '.po-meta-grid td.mv-date{min-width:165px;color:#111;font-weight:700}' +
       '.tabular{font-variant-numeric:tabular-nums}' +
-      'table.bt{width:100%;border-collapse:collapse;font-family:"PingFang SC","Microsoft YaHei","Source Han Sans SC",sans-serif;font-size:11px;table-layout:fixed}' +
-      'table.bt th,table.bt td{border:1px solid #A6A6A6;padding:7px 5px;text-align:center;vertical-align:middle;word-break:break-word}' +
-      'table.bt thead th{background:'+bTpl.tableHeaderBg+'!important;color:'+bTpl.tableHeaderText+'!important;font-weight:700;padding:8px 4px;border-left:1px solid #FFFFFF;border-right:1px solid #FFFFFF;border-top:2px solid #9A9A9A;border-bottom:1px solid #A6A6A6;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-      'table.bt thead th:first-child{border-left:2px solid #9A9A9A}' +
-      'table.bt thead th:last-child{border-right:2px solid #9A9A9A}' +
+      'table.bt{width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed}' +
+      'table.bt th,table.bt td{border:1px solid #CBD5E1;padding:7px 5px;text-align:center;vertical-align:middle;word-break:break-word}' +
+      'table.bt thead th{background:'+bThBg+'!important;color:'+bThTxt+'!important;font-weight:700;padding:8px 4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       'table.bt tbody tr.bt-row{page-break-inside:avoid;break-inside:avoid}' +
-      'table.bt tbody tr.bt-row td:first-child{border-left:2px solid #9A9A9A}' +
-      'table.bt tbody tr.bt-row td:last-child{border-right:2px solid #9A9A9A}' +
-      'table.bt tr.po-total-row td{height:38px;font-weight:700;background:#FFFFFF!important;color:#111;border:0!important;border-top:1px solid #A6A6A6!important;border-bottom:2.5px solid '+bTpl.accentColor+'!important;padding:5px 4px}' +
+      'table.bt tr.po-total-row td{height:38px;font-weight:700;background:#F8FAFC!important;color:#111;border:1px solid #CBD5E1;padding:5px 4px}' +
       '.po-upper-dist{display:flex;justify-content:space-between;align-items:center;max-width:280px;margin:0 auto;font-weight:700;letter-spacing:.1em;font-size:13.5px}' +
       '.bill-settle-bar{margin-top:8px;padding:6px 10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:12px;font-weight:600;color:#111}' +
       '.bill-note{margin-top:4px;padding:0 10px;font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:11.5px;color:#333}' +
@@ -8376,7 +8611,7 @@ body.app-mobile .mobile-tabbar{
     var added = 0;
     demoOrders.forEach(function(d){
       if(!state.orders.some(function(x){ return x.id === d.id; })){
-        state.orders.unshift(Object.assign({ invoice:"不开发票", delivery:"自提", packReq:"默认包装，指定包装查看列表备注！", qualReq:"仔细检查是否有瑕疵品，数量核对准确！", shipDate:"越快越好！", createdAt:d.orderDate + " 10:00", updatedAt:d.orderDate + " 10:00" }, d));
+        state.orders.unshift(Object.assign({ invoice:"不开发票", delivery:"自提", packReq:"按约定包装方式", qualReq:"符合样品及质检标准", shipDate:"按双方约定交期", createdAt:d.orderDate + " 10:00", updatedAt:d.orderDate + " 10:00" }, d));
         added++;
       }
     });
@@ -10840,10 +11075,34 @@ body.app-mobile .mobile-tabbar{
   $("orderForm").addEventListener("submit", function(e){ e.preventDefault(); saveOrderFromComposer("ordered", true); });
   $("poPreviewEdit").addEventListener("click", function(){ var id = state.previewOrderId; closeOverlay("poPreviewOverlay"); openOrderComposer({ orderId: id }); });
   $("poPrintBtn").addEventListener("click", printOrderPdf);
+  if($("poPreviewTplSel")) $("poPreviewTplSel").addEventListener("change", function(e){
+    var nextId = e.target.value;
+    state.meta.activePoTemplateId = nextId;
+    refreshOrderPreviewModal();
+    if(SERVER_MODE){
+      api("/api/meta", {method:"PUT", body:{activePoTemplateId: nextId}}).then(function(res){
+        if(res && res.meta) state.meta = Object.assign({}, state.meta, res.meta);
+      }).catch(function(){});
+    }else{
+      saveMetaStore();
+    }
+    toast("已切换订货单模板");
+  });
 
-  /* 采购订货单模板可视化编辑器 */
-  var poTplDraft = null;
-  var poTplPreviewOrder = null;
+  /* 可视化画布订货单模板设计器（支持 7 套内置模板 + 画表格 / 画横线 / 画竖线 / 画框 / 拖拽缩放） */
+  var ptState = {
+    doc: null,
+    tool: "select",
+    selectedElId: null,
+    selectedCell: null,
+    zoom: 0.85,
+    grid: true,
+    livePreview: false,
+    previewOrderId: null,
+    undoStack: [],
+    redoStack: [],
+    drag: null
+  };
   function getSampleOrderForTpl(orderId){
     var real = orderId ? state.orders.find(function(x){ return x.id === orderId; }) : state.orders[0];
     if(real) return real;
@@ -10851,218 +11110,789 @@ body.app-mobile .mobile-tabbar{
     return {
       orderNo: generateOrderNo(),
       orderDate: todayStr(),
-      supplierName: "示例优质供应商有限公司",
+      supplierName: "示例供应商有限公司",
       supplierContact: "陈经理",
       supplierPhone: "138-0000-8888",
       payment: "账期",
       invoice: "增值税普通发票",
       delivery: "托运快递",
+      packReq: "按约定包装方式",
+      qualReq: "符合样品及质检标准",
+      shipDate: "按双方约定交期",
       maker: state.currentUser ? (state.currentUser.name || state.currentUser.account) : "张采购",
       reviewer: "李主管",
       items: [
         firstProd ? makeOrderItemFromRecord(firstProd, 100) : {
           code: "OP-SAMPLE-001", name: "示例商品名称", sku: "STD-01",
-          spec: "标准规格 / 原色", pack: "独立彩盒", qty: 100, unit: "个", unitPrice: 12.5, note: "样品演示"
+          spec: "标准规格 / 原色", pack: "常规包装", qty: 100, unit: "个", unitPrice: 12.5, note: "演示明细"
         }
       ]
     };
   }
-  function renderPoTplPreview(){
-    if(!poTplDraft || !$("poTplPreviewSheet")) return;
-    $("poTplPreviewSheet").innerHTML = buildOrderSheetHtml(poTplPreviewOrder || getSampleOrderForTpl(), poTplDraft);
+  function clonePoDoc(doc){ return JSON.parse(JSON.stringify(doc)); }
+  function pushPtUndo(){
+    if(!ptState.doc) return;
+    ptState.undoStack.push(JSON.stringify(ptState.doc));
+    if(ptState.undoStack.length > 35) ptState.undoStack.shift();
+    ptState.redoStack = [];
+    syncPtUndoBtns();
   }
-  function renderPoTplCols(){
-    var box = $("ptColsList");
-    if(!box || !poTplDraft) return;
-    box.innerHTML = poTplDraft.columns.map(function(c, i){
-      return '<div class="po-tpl-col-item">' +
-        '<input type="checkbox" class="chk" data-pt-col-vis="'+i+'"'+(c.visible ? ' checked' : '')+' aria-label="显示列">' +
-        '<input type="text" data-pt-col-lbl="'+i+'" value="'+esc(c.label.replace(/\n/g, " / "))+'" placeholder="列名">' +
-        '<input type="number" min="2" max="50" step="0.5" data-pt-col-w="'+i+'" value="'+esc(c.width)+'">' +
-        '<div class="po-tpl-col-moves">' +
-          '<button class="po-tpl-col-mv" type="button" data-pt-col-mv="-1" data-idx="'+i+'"'+(i === 0 ? ' disabled' : '')+' title="上移">↑</button>' +
-          '<button class="po-tpl-col-mv" type="button" data-pt-col-mv="1" data-idx="'+i+'"'+(i === poTplDraft.columns.length - 1 ? ' disabled' : '')+' title="下移">↓</button>' +
+  function syncPtUndoBtns(){
+    if($("ptUndoBtn")) $("ptUndoBtn").disabled = !ptState.undoStack.length;
+    if($("ptRedoBtn")) $("ptRedoBtn").disabled = !ptState.redoStack.length;
+  }
+  function setPtTool(tool){
+    ptState.tool = tool || "select";
+    document.querySelectorAll("[data-pt-tool]").forEach(function(b){
+      b.classList.toggle("active", b.getAttribute("data-pt-tool") === ptState.tool);
+    });
+    if($("ptStage")) $("ptStage").classList.toggle("is-drawing", ptState.tool !== "select");
+    var hints = {
+      select: "提示：点击元素拖拽移动或缩放；点击表格单元格可直接编辑内容、合并或增减行列",
+      table: "画表格模式：在白色纸张上按住鼠标左键拖动框出表格区域",
+      hline: "画横线模式：在白色纸张上按住鼠标左键水平拖动绘制横线",
+      vline: "画竖线模式：在白色纸张上按住鼠标左键垂直拖动绘制竖线",
+      rect: "画矩形框模式：在白色纸张上按住鼠标左键拖动绘制方框/印章区"
+    };
+    if($("ptToolHint")) $("ptToolHint").textContent = hints[ptState.tool] || hints.select;
+  }
+  function syncPtTplSelector(){
+    var sel = $("ptTplSelect");
+    if(!sel || !ptState.doc) return;
+    var all = getAllPoTemplates();
+    sel.innerHTML = all.map(function(t){
+      return '<option value="' + esc(t.id) + '">' + esc(t.name) + (t.builtin ? "" : "（自定义）") + '</option>';
+    }).join("");
+    if(!all.some(function(t){ return t.id === ptState.doc.id; })){
+      sel.innerHTML += '<option value="' + esc(ptState.doc.id) + '">' + esc(ptState.doc.name) + '</option>';
+    }
+    sel.value = ptState.doc.id;
+    if($("ptDelTplBtn")) $("ptDelTplBtn").hidden = !!ptState.doc.builtin;
+    if($("poTplResetBtn")) $("poTplResetBtn").hidden = !ptState.doc.builtin;
+  }
+  function renderPtCanvas(){
+    var cv = $("ptCanvas"), wrap = $("ptCanvasWrap");
+    if(!cv || !ptState.doc) return;
+    var res = buildOrderSheetHtml(
+      getSampleOrderForTpl(ptState.previewOrderId),
+      ptState.doc,
+      {
+        designMode: true,
+        resolveVars: ptState.livePreview,
+        selectedElId: ptState.selectedElId,
+        selectedCell: ptState.selectedCell
+      }
+    );
+    cv.classList.toggle("show-grid", !!ptState.grid);
+    cv.style.fontFamily = res.fontFamily;
+    cv.style.minHeight = (res.height || 1123) + "px";
+    cv.innerHTML = res.html;
+    if(wrap){
+      wrap.style.transform = "scale(" + ptState.zoom + ")";
+      wrap.style.height = Math.round((res.height || 1123) * ptState.zoom) + "px";
+      wrap.style.width = Math.round(794 * ptState.zoom) + "px";
+    }
+  }
+  function getSelectedPtEl(){
+    if(!ptState.doc || !ptState.selectedElId) return null;
+    return (ptState.doc.elements || []).find(function(e){ return e.id === ptState.selectedElId; }) || null;
+  }
+  function elKindLabel(k){
+    return ({ text:"文本框", logo:"企业 Logo", hline:"横线", vline:"竖线", rect:"矩形框", table:"自定义表格", items_table:"商品明细表", barcode:"条形码" })[k] || k;
+  }
+  function renderPtInspector(){
+    var box = $("ptInspector");
+    if(!box || !ptState.doc) return;
+    var el = getSelectedPtEl();
+    var varOptions = '<option value="">+ 插入动态字段…</option>' + PO_VAR_OPTIONS.map(function(v){
+      return '<option value="' + esc(v.token) + '">' + esc(v.label) + '</option>';
+    }).join("");
+    if(!el){
+      var layersHtml = (ptState.doc.elements || []).map(function(item, idx){
+        var sub = item.kind === "text" ? String(item.text || "").split("\n")[0].slice(0, 14) : (item.kind === "table" ? (item.rows + "×" + item.cols) : "");
+        return '<button class="po-layer-item" type="button" data-pt-sel-el="' + esc(item.id) + '"><span>' + (idx + 1) + '. ' + esc(elKindLabel(item.kind)) + '</span><span style="color:var(--ink-3);font-size:11px">' + esc(sub) + '</span></button>';
+      }).join("");
+      box.innerHTML =
+        '<div class="po-insp-sec">模板全局设置</div>' +
+        '<div class="po-insp-card">' +
+          '<div class="po-insp-mini"><label>模板名称</label><input id="pi_tplName" type="text" value="' + esc(ptState.doc.name) + '"></div>' +
+          '<div class="po-insp-mini"><label>默认字体</label><select id="pi_tplFont"><option value="sans"' + (ptState.doc.fontFamily === "sans" ? " selected" : "") + '>现代无衬线（苹方/黑体）</option><option value="classic"' + (ptState.doc.fontFamily === "classic" ? " selected" : "") + '>经典公文（宋体/衬线）</option></select></div>' +
+          '<div style="font-size:11.5px;color:var(--ink-3);line-height:1.5">' + esc(ptState.doc.desc || "A4 纵向 (794×1123 px) 可视化画布") + '</div>' +
+        '</div>' +
+        '<div class="po-insp-sec">画布图层 (' + (ptState.doc.elements || []).length + ')</div>' +
+        '<div style="display:flex;flex-direction:column;gap:5px">' + (layersHtml || '<div style="font-size:12px;color:var(--ink-3)">画布暂无元素</div>') + '</div>';
+      return;
+    }
+
+    var geomHtml =
+      '<div class="po-insp-card">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px">' +
+          '<strong style="font-size:12.5px">' + esc(elKindLabel(el.kind)) + '</strong>' +
+          '<div style="display:flex;gap:4px">' +
+            '<button class="co-logo-act" type="button" id="pi_dupEl">复制</button>' +
+            '<button class="co-logo-act danger" type="button" id="pi_delEl">删除</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="po-insp-grid4">' +
+          '<div class="po-insp-mini"><label>X</label><input id="pi_x" type="number" value="' + Math.round(el.x) + '"></div>' +
+          '<div class="po-insp-mini"><label>Y</label><input id="pi_y" type="number" value="' + Math.round(el.y) + '"></div>' +
+          '<div class="po-insp-mini"><label>宽 W</label><input id="pi_w" type="number" value="' + Math.round(el.w) + '"></div>' +
+          '<div class="po-insp-mini"><label>高 H</label><input id="pi_h" type="number" value="' + Math.round(el.h) + '"></div>' +
         '</div>' +
       '</div>';
-    }).join("");
+
+    var detailHtml = "";
+    if(el.kind === "text"){
+      detailHtml =
+        '<div class="po-insp-sec">文本与字段</div>' +
+        '<div class="po-insp-card">' +
+          '<div class="po-insp-mini"><label>快速插入字段变量</label><select id="pi_textVar">' + varOptions + '</select></div>' +
+          '<div class="po-insp-mini"><label>文本内容（支持换行与 {{变量}}）</label><textarea id="pi_textVal" style="width:100%;min-height:84px;padding:7px;border-radius:8px;border:1px solid var(--border-strong);font-size:12.5px">' + esc(el.text) + '</textarea></div>' +
+          '<div class="po-insp-grid2">' +
+            '<div class="po-insp-mini"><label>字号 (px)</label><input id="pi_fontSize" type="number" min="8" max="48" value="' + el.fontSize + '"></div>' +
+            '<div class="po-insp-mini"><label>字重</label><select id="pi_fontWeight"><option value="normal"' + (el.fontWeight === "normal" ? " selected" : "") + '>常规</option><option value="bold"' + (el.fontWeight === "bold" ? " selected" : "") + '>加粗</option></select></div>' +
+            '<div class="po-insp-mini"><label>水平对齐</label><select id="pi_align"><option value="left"' + (el.align === "left" ? " selected" : "") + '>左对齐</option><option value="center"' + (el.align === "center" ? " selected" : "") + '>居中</option><option value="right"' + (el.align === "right" ? " selected" : "") + '>右对齐</option></select></div>' +
+            '<div class="po-insp-mini"><label>垂直对齐</label><select id="pi_valign"><option value="top"' + (el.valign === "top" ? " selected" : "") + '>顶部</option><option value="middle"' + (el.valign === "middle" ? " selected" : "") + '>居中</option><option value="bottom"' + (el.valign === "bottom" ? " selected" : "") + '>底部</option></select></div>' +
+            '<div class="po-insp-mini"><label>文字颜色</label><input id="pi_color" type="color" value="' + el.color + '" style="padding:2px"></div>' +
+            '<div class="po-insp-mini"><label>字间距 / 内边距</label><div style="display:flex;gap:4px"><input id="pi_letterSpacing" type="number" min="0" max="20" value="' + el.letterSpacing + '" title="字间距"><input id="pi_padding" type="number" min="0" max="24" value="' + el.padding + '" title="内边距"></div></div>' +
+          '</div>' +
+          '<div class="po-insp-grid2">' +
+            '<div class="po-insp-mini"><label>边框粗细 (0=无)</label><input id="pi_borderWidth" type="number" min="0" max="4" value="' + el.borderWidth + '"></div>' +
+            '<div class="po-insp-mini"><label>边框颜色</label><input id="pi_borderColor" type="color" value="' + (el.borderColor || "#CBD5E1") + '" style="padding:2px"></div>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px">' +
+            '<label style="font-size:11.5px;color:var(--ink-2)">背景底色</label>' +
+            '<div style="display:flex;gap:6px;align-items:center"><input id="pi_bgColor" type="color" value="' + (el.bgColor || "#F8FAFC") + '" style="width:42px;height:26px;padding:1px"><button class="co-logo-act" type="button" id="pi_clearBg">透明</button></div>' +
+          '</div>' +
+        '</div>';
+    }else if(el.kind === "hline" || el.kind === "vline"){
+      detailHtml =
+        '<div class="po-insp-sec">线条样式</div>' +
+        '<div class="po-insp-card">' +
+          '<div class="po-insp-grid2">' +
+            '<div class="po-insp-mini"><label>线型</label><select id="pi_lineStyle"><option value="solid"' + (el.lineStyle === "solid" ? " selected" : "") + '>实线</option><option value="dashed"' + (el.lineStyle === "dashed" ? " selected" : "") + '>虚线</option><option value="dotted"' + (el.lineStyle === "dotted" ? " selected" : "") + '>点线</option><option value="double"' + (el.lineStyle === "double" ? " selected" : "") + '>双线</option></select></div>' +
+            '<div class="po-insp-mini"><label>粗细 (px)</label><input id="pi_thickness" type="number" min="1" max="8" value="' + el.thickness + '"></div>' +
+            '<div class="po-insp-mini"><label>线条颜色</label><input id="pi_lineColor" type="color" value="' + el.color + '" style="padding:2px"></div>' +
+          '</div>' +
+        '</div>';
+    }else if(el.kind === "rect"){
+      detailHtml =
+        '<div class="po-insp-sec">矩形框样式</div>' +
+        '<div class="po-insp-card">' +
+          '<div class="po-insp-grid2">' +
+            '<div class="po-insp-mini"><label>边框线型</label><select id="pi_rectStyle"><option value="solid"' + (el.borderStyle === "solid" ? " selected" : "") + '>实线</option><option value="dashed"' + (el.borderStyle === "dashed" ? " selected" : "") + '>虚线</option><option value="dotted"' + (el.borderStyle === "dotted" ? " selected" : "") + '>点线</option></select></div>' +
+            '<div class="po-insp-mini"><label>边框粗细</label><input id="pi_rectBw" type="number" min="0" max="6" value="' + el.borderWidth + '"></div>' +
+            '<div class="po-insp-mini"><label>边框颜色</label><input id="pi_rectBc" type="color" value="' + el.borderColor + '" style="padding:2px"></div>' +
+            '<div class="po-insp-mini"><label>圆角 (px)</label><input id="pi_rectRad" type="number" min="0" max="24" value="' + el.radius + '"></div>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px">' +
+            '<label style="font-size:11.5px;color:var(--ink-2)">填充背景</label>' +
+            '<div style="display:flex;gap:6px;align-items:center"><input id="pi_rectFill" type="color" value="' + (el.fillColor || "#F8FAFC") + '" style="width:42px;height:26px;padding:1px"><button class="co-logo-act" type="button" id="pi_rectClearFill">透明</button></div>' +
+          '</div>' +
+        '</div>';
+    }else if(el.kind === "logo"){
+      detailHtml =
+        '<div class="po-insp-sec">Logo 对齐</div>' +
+        '<div class="po-insp-card"><div class="po-insp-mini"><label>水平对齐</label><select id="pi_logoFit"><option value="left"' + (el.fit === "left" ? " selected" : "") + '>靠左</option><option value="center"' + (el.fit === "center" ? " selected" : "") + '>居中</option><option value="right"' + (el.fit === "right" ? " selected" : "") + '>靠右</option></select></div></div>';
+    }else if(el.kind === "barcode"){
+      detailHtml =
+        '<div class="po-insp-sec">条码设置</div>' +
+        '<div class="po-insp-card">' +
+          '<div class="po-insp-mini"><label>条码绑定内容</label><input id="pi_bcVal" type="text" value="' + esc(el.value || "{{order.orderNo}}") + '"></div>' +
+          '<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px"><span>下方显示单号文本</span><input id="pi_bcText" type="checkbox" class="chk"' + (el.showText ? " checked" : "") + '></label>' +
+        '</div>';
+    }else if(el.kind === "table"){
+      var cRow = ptState.selectedCell ? ptState.selectedCell.r : 0;
+      var cCol = ptState.selectedCell ? ptState.selectedCell.c : 0;
+      if(cRow >= el.rows) cRow = 0;
+      if(cCol >= el.cols) cCol = 0;
+      var cellObj = (el.cells && el.cells[cRow] && el.cells[cRow][cCol]) ? el.cells[cRow][cCol] : { text:"" };
+      detailHtml =
+        '<div class="po-insp-sec">自定义表格结构 (' + el.rows + '行 × ' + el.cols + '列)</div>' +
+        '<div class="po-insp-card">' +
+          '<div style="display:flex;gap:4px;flex-wrap:wrap">' +
+            '<button class="co-logo-act" type="button" id="pi_tblAddRow">+ 行</button>' +
+            '<button class="co-logo-act" type="button" id="pi_tblDelRow">- 行</button>' +
+            '<button class="co-logo-act" type="button" id="pi_tblAddCol">+ 列</button>' +
+            '<button class="co-logo-act" type="button" id="pi_tblDelCol">- 列</button>' +
+          '</div>' +
+          '<div class="po-insp-grid2">' +
+            '<div class="po-insp-mini"><label>边框模式</label><select id="pi_tblMode"><option value="all"' + (el.borderMode === "all" ? " selected" : "") + '>全网格线</option><option value="outer"' + (el.borderMode === "outer" ? " selected" : "") + '>仅外框线</option><option value="horizontal"' + (el.borderMode === "horizontal" ? " selected" : "") + '>仅水平线</option><option value="none"' + (el.borderMode === "none" ? " selected" : "") + '>无边框</option></select></div>' +
+            '<div class="po-insp-mini"><label>边框颜色</label><input id="pi_tblBc" type="color" value="' + el.borderColor + '" style="padding:2px"></div>' +
+            '<div class="po-insp-mini"><label>线宽 (px)</label><input id="pi_tblBw" type="number" min="1" max="3" value="' + el.borderWidth + '"></div>' +
+            '<div class="po-insp-mini"><label>字号 (px)</label><input id="pi_tblFs" type="number" min="8" max="20" value="' + el.fontSize + '"></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="po-insp-sec">单元格编辑（第 ' + (cRow + 1) + ' 行 · 第 ' + (cCol + 1) + ' 列）</div>' +
+        '<div class="po-insp-card">' +
+          '<div class="po-insp-mini"><label>插入字段到当前单元格</label><select id="pi_cellVar">' + varOptions + '</select></div>' +
+          '<div class="po-insp-mini"><label>单元格内容</label><textarea id="pi_cellText" style="width:100%;min-height:66px;padding:6px;border-radius:7px;border:1px solid var(--border-strong);font-size:12px">' + esc(cellObj.text || "") + '</textarea></div>' +
+          '<div class="po-insp-grid2">' +
+            '<div class="po-insp-mini"><label>对齐</label><select id="pi_cellAlign"><option value="left"' + (cellObj.align === "left" ? " selected" : "") + '>左对齐</option><option value="center"' + (cellObj.align === "center" ? " selected" : "") + '>居中</option><option value="right"' + (cellObj.align === "right" ? " selected" : "") + '>右对齐</option></select></div>' +
+            '<div class="po-insp-mini"><label>第 ' + (cCol + 1) + ' 列宽 (%)</label><input id="pi_cellColW" type="number" min="5" max="80" value="' + ((el.colWidths && el.colWidths[cCol]) || 25) + '"></div>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px">' +
+            '<label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer"><input id="pi_cellBold" type="checkbox" class="chk"' + (cellObj.bold ? " checked" : "") + '><span>加粗</span></label>' +
+            '<div style="display:flex;gap:4px;align-items:center"><span style="font-size:11px;color:var(--ink-3)">底色</span><input id="pi_cellBg" type="color" value="' + (cellObj.bg || "#F8FAFC") + '" style="width:36px;height:24px;padding:1px"><button class="co-logo-act" type="button" id="pi_cellClearBg">无</button></div>' +
+          '</div>' +
+          '<div style="display:flex;gap:4px;flex-wrap:wrap">' +
+            '<button class="co-logo-act" type="button" id="pi_cellMergeR">向右合并</button>' +
+            '<button class="co-logo-act" type="button" id="pi_cellMergeD">向下合并</button>' +
+            '<button class="co-logo-act" type="button" id="pi_cellSplit">拆分单元格</button>' +
+          '</div>' +
+        '</div>';
+    }else if(el.kind === "items_table"){
+      var colsHtml = (el.columns || []).map(function(c, i){
+        return '<div class="po-tpl-col-item">' +
+          '<input type="checkbox" class="chk" data-pi-col-vis="' + i + '"' + (c.visible ? " checked" : "") + '>' +
+          '<input type="text" data-pi-col-lbl="' + i + '" value="' + esc(c.label.replace(/\n/g, " / ")) + '">' +
+          '<input type="number" min="2" max="60" value="' + esc(c.width) + '" data-pi-col-w="' + i + '">' +
+          '<div class="po-tpl-col-moves">' +
+            '<button class="po-tpl-col-mv" type="button" data-pi-col-mv="-1" data-idx="' + i + '"' + (i === 0 ? " disabled" : "") + '>↑</button>' +
+            '<button class="po-tpl-col-mv" type="button" data-pi-col-mv="1" data-idx="' + i + '"' + (i === el.columns.length - 1 ? " disabled" : "") + '>↓</button>' +
+          '</div>' +
+        '</div>';
+      }).join("");
+      detailHtml =
+        '<div class="po-insp-sec">商品明细表样式</div>' +
+        '<div class="po-insp-card">' +
+          '<div class="po-insp-grid2">' +
+            '<div class="po-insp-mini"><label>表头背景</label><input id="pi_itThBg" type="color" value="' + el.headerBg + '" style="padding:2px"></div>' +
+            '<div class="po-insp-mini"><label>表头文字</label><input id="pi_itThTxt" type="color" value="' + el.headerColor + '" style="padding:2px"></div>' +
+            '<div class="po-insp-mini"><label>边框颜色</label><input id="pi_itBc" type="color" value="' + el.borderColor + '" style="padding:2px"></div>' +
+            '<div class="po-insp-mini"><label>字号 / 行高</label><div style="display:flex;gap:4px"><input id="pi_itFs" type="number" min="8" max="16" value="' + el.fontSize + '"><input id="pi_itRh" type="number" min="26" max="140" value="' + el.rowHeight + '"></div></div>' +
+          '</div>' +
+          '<div class="po-insp-grid2">' +
+            '<div class="po-insp-mini"><label>补齐空行数</label><input id="pi_itMinRows" type="number" min="0" max="15" value="' + (el.minEmptyRows || 0) + '"></div>' +
+            '<div class="po-insp-mini"><label>合计行标题</label><input id="pi_itTotLbl" type="text" value="' + esc(el.totalLabel || "合计金额") + '"></div>' +
+          '</div>' +
+          '<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px"><span>显示合计金额行</span><input id="pi_itShowTot" type="checkbox" class="chk"' + (el.showTotalRow ? " checked" : "") + '></label>' +
+          '<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px"><span>显示人民币大写</span><input id="pi_itShowUp" type="checkbox" class="chk"' + (el.showUpperTotal ? " checked" : "") + '></label>' +
+        '</div>' +
+        '<div class="po-insp-sec">明细列显示与排序</div>' +
+        '<div class="po-tpl-col-list">' + colsHtml + '</div>';
+    }
+    box.innerHTML = geomHtml + detailHtml;
   }
-  function renderPoTplSigs(){
-    var box = $("ptSigsList");
-    if(!box || !poTplDraft) return;
-    var sigs = poTplDraft.signatures || [];
-    if($("ptAddSigBtn")) $("ptAddSigBtn").disabled = sigs.length >= 6;
-    box.innerHTML = sigs.length ? sigs.map(function(s, i){
-      return '<div class="po-tpl-sig-item">' +
-        '<input type="text" data-pt-sig-inp="'+i+'" value="'+esc(s)+'" placeholder="如：制单人">' +
-        '<button class="op-btn danger" type="button" data-pt-sig-del="'+i+'" title="删除">×</button>' +
-      '</div>';
-    }).join("") : '<div style="font-size:12px;color:var(--ink-3)">当前无签字栏（点击右上角添加）</div>';
-  }
-  function syncPoTplControls(){
-    if(!poTplDraft) return;
-    $("pt_docTitle").value = poTplDraft.docTitle;
-    $("pt_accentColor").value = poTplDraft.accentColor;
-    $("pt_thBg").value = poTplDraft.tableHeaderBg;
-    $("pt_thText").value = poTplDraft.tableHeaderText;
-    $("pt_fontFamily").value = poTplDraft.fontFamily;
-    $("pt_rowHeight").value = String(poTplDraft.rowHeight);
-    $("pt_rowHeightVal").textContent = String(poTplDraft.rowHeight);
-    $("pt_showLogo").checked = !!poTplDraft.showLogo;
-    $("pt_showCompanyInfo").checked = !!poTplDraft.showCompanyInfo;
-    $("pt_showUpperTotal").checked = !!poTplDraft.showUpperTotal;
-    $("pt_notesTitle").value = poTplDraft.notesTitle;
-    $("pt_showPayTerms").checked = !!poTplDraft.showPayTerms;
-    $("pt_showInvoiceTerms").checked = !!poTplDraft.showInvoiceTerms;
-    $("pt_showDeliveryTerms").checked = !!poTplDraft.showDeliveryTerms;
-    $("pt_defaultPackReq").value = poTplDraft.defaultPackReq;
-    $("pt_defaultQualReq").value = poTplDraft.defaultQualReq;
-    $("pt_defaultShipDate").value = poTplDraft.defaultShipDate;
-    $("pt_extraNotes").value = poTplDraft.extraNotes || "";
-    renderPoTplCols();
-    renderPoTplSigs();
-    renderPoTplPreview();
-  }
-  function switchPoTplTab(tab){
-    document.querySelectorAll("[data-potpl-tab]").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-potpl-tab") === tab); });
-    document.querySelectorAll("[data-potpl-pane]").forEach(function(p){ p.hidden = p.getAttribute("data-potpl-pane") !== tab; });
-  }
+
   function openPoTemplateEditor(previewOrderId){
     if(!hasPerm("po:manage") && !hasPerm("role:manage") && !hasPerm("tax:manage")){
       toast("当前岗位无权编辑订货单模板", "error"); return;
     }
-    poTplDraft = normalizePoTemplate(getPoTemplate());
-    poTplPreviewOrder = getSampleOrderForTpl(previewOrderId);
-    switchPoTplTab("style");
-    syncPoTplControls();
+    ptState.doc = clonePoDoc(getActivePoTemplate());
+    ptState.previewOrderId = previewOrderId || null;
+    ptState.selectedElId = null;
+    ptState.selectedCell = null;
+    ptState.undoStack = [];
+    ptState.redoStack = [];
+    setPtTool("select");
+    syncPtUndoBtns();
+    syncPtTplSelector();
+    renderPtCanvas();
+    renderPtInspector();
     openOverlay("poTplOverlay");
   }
   if($("poTemplateBtn")) $("poTemplateBtn").addEventListener("click", function(){ openPoTemplateEditor(null); });
   if($("poPreviewTplBtn")) $("poPreviewTplBtn").addEventListener("click", function(){ openPoTemplateEditor(state.previewOrderId); });
-  document.querySelectorAll("[data-potpl-tab]").forEach(function(b){
-    b.addEventListener("click", function(){ switchPoTplTab(b.getAttribute("data-potpl-tab")); });
+
+  if($("ptTplSelect")) $("ptTplSelect").addEventListener("change", function(e){
+    var all = getAllPoTemplates();
+    var target = all.find(function(t){ return t.id === e.target.value; });
+    if(!target) return;
+    pushPtUndo();
+    ptState.doc = clonePoDoc(target);
+    ptState.selectedElId = null;
+    ptState.selectedCell = null;
+    syncPtTplSelector();
+    renderPtCanvas();
+    renderPtInspector();
   });
-  if($("ptColorPresets")) $("ptColorPresets").addEventListener("click", function(e){
-    var btn = e.target.closest("button[data-pt-accent]");
-    if(!btn || !poTplDraft) return;
-    poTplDraft.accentColor = btn.getAttribute("data-pt-accent");
-    poTplDraft.tableHeaderBg = btn.getAttribute("data-pt-thbg");
-    poTplDraft.tableHeaderText = btn.getAttribute("data-pt-thtxt");
-    $("pt_accentColor").value = poTplDraft.accentColor;
-    $("pt_thBg").value = poTplDraft.tableHeaderBg;
-    $("pt_thText").value = poTplDraft.tableHeaderText;
-    renderPoTplPreview();
+  if($("ptSaveAsBtn")) $("ptSaveAsBtn").addEventListener("click", function(){
+    if(!ptState.doc) return;
+    var name = window.prompt("请输入新模板名称：", ptState.doc.name + "（副本）");
+    if(!name || !name.trim()) return;
+    var copy = clonePoDoc(ptState.doc);
+    copy.id = "tpl_custom_" + Date.now();
+    copy.name = name.trim().slice(0, 60);
+    copy.builtin = false;
+    state.meta.poTemplates = (state.meta.poTemplates || []).filter(function(t){ return t.id !== copy.id; });
+    state.meta.poTemplates.push(copy);
+    state.meta.activePoTemplateId = copy.id;
+    ptState.doc = clonePoDoc(copy);
+    syncPtTplSelector();
+    renderPtInspector();
+    toast("已另存为新模板「" + copy.name + "」（点击右下角保存同步到服务端）");
   });
-  [
-    ["pt_docTitle", "input", function(v){ poTplDraft.docTitle = v; }],
-    ["pt_accentColor", "input", function(v){ poTplDraft.accentColor = v; }],
-    ["pt_thBg", "input", function(v){ poTplDraft.tableHeaderBg = v; }],
-    ["pt_thText", "input", function(v){ poTplDraft.tableHeaderText = v; }],
-    ["pt_fontFamily", "change", function(v){ poTplDraft.fontFamily = v; }],
-    ["pt_rowHeight", "input", function(v){ poTplDraft.rowHeight = Number(v) || 112; $("pt_rowHeightVal").textContent = String(poTplDraft.rowHeight); }],
-    ["pt_showLogo", "change", function(_, el){ poTplDraft.showLogo = !!el.checked; }],
-    ["pt_showCompanyInfo", "change", function(_, el){ poTplDraft.showCompanyInfo = !!el.checked; }],
-    ["pt_showUpperTotal", "change", function(_, el){ poTplDraft.showUpperTotal = !!el.checked; }],
-    ["pt_notesTitle", "input", function(v){ poTplDraft.notesTitle = v; }],
-    ["pt_showPayTerms", "change", function(_, el){ poTplDraft.showPayTerms = !!el.checked; }],
-    ["pt_showInvoiceTerms", "change", function(_, el){ poTplDraft.showInvoiceTerms = !!el.checked; }],
-    ["pt_showDeliveryTerms", "change", function(_, el){ poTplDraft.showDeliveryTerms = !!el.checked; }],
-    ["pt_defaultPackReq", "input", function(v){ poTplDraft.defaultPackReq = v; }],
-    ["pt_defaultQualReq", "input", function(v){ poTplDraft.defaultQualReq = v; }],
-    ["pt_defaultShipDate", "input", function(v){ poTplDraft.defaultShipDate = v; }],
-    ["pt_extraNotes", "input", function(v){ poTplDraft.extraNotes = v; }]
-  ].forEach(function(cfg){
-    var el = $(cfg[0]);
-    if(!el) return;
-    el.addEventListener(cfg[1], function(){
-      if(!poTplDraft) return;
-      cfg[2](el.value, el);
-      renderPoTplPreview();
-    });
+  if($("ptDelTplBtn")) $("ptDelTplBtn").addEventListener("click", function(){
+    if(!ptState.doc || ptState.doc.builtin) return;
+    if(!window.confirm("确定删除自定义模板「" + ptState.doc.name + "」？")) return;
+    var delId = ptState.doc.id;
+    state.meta.poTemplates = (state.meta.poTemplates || []).filter(function(t){ return t.id !== delId; });
+    state.meta.activePoTemplateId = "tpl_classic_cn";
+    ptState.doc = clonePoDoc(getActivePoTemplate());
+    ptState.selectedElId = null;
+    ptState.selectedCell = null;
+    syncPtTplSelector();
+    renderPtCanvas();
+    renderPtInspector();
+    toast("已删除自定义模板");
   });
-  if($("ptColsList")){
-    $("ptColsList").addEventListener("input", function(e){
-      if(!poTplDraft) return;
-      var li = e.target.getAttribute("data-pt-col-lbl");
-      if(li != null && poTplDraft.columns[Number(li)]){
-        poTplDraft.columns[Number(li)].label = e.target.value.replace(/\s*\/\s*/g, "\n");
-        renderPoTplPreview(); return;
-      }
-      var wi = e.target.getAttribute("data-pt-col-w");
-      if(wi != null && poTplDraft.columns[Number(wi)]){
-        var num = Number(e.target.value);
-        if(isFinite(num) && num >= 2) poTplDraft.columns[Number(wi)].width = Math.min(50, num);
-        renderPoTplPreview();
-      }
-    });
-    $("ptColsList").addEventListener("change", function(e){
-      if(!poTplDraft) return;
-      var vi = e.target.getAttribute("data-pt-col-vis");
-      if(vi != null && poTplDraft.columns[Number(vi)]){
-        var nextVis = !!e.target.checked;
-        if(!nextVis && poTplDraft.columns.filter(function(c){ return c.visible; }).length <= 1){
-          e.target.checked = true;
-          toast("至少保留 1 个显示列", "error"); return;
-        }
-        poTplDraft.columns[Number(vi)].visible = nextVis;
-        renderPoTplPreview();
-      }
-    });
-    $("ptColsList").addEventListener("click", function(e){
-      var mv = e.target.closest("button[data-pt-col-mv]");
-      if(!mv || !poTplDraft) return;
-      var idx = Number(mv.getAttribute("data-idx")), dir = Number(mv.getAttribute("data-pt-col-mv"));
-      var targetIdx = idx + dir;
-      if(targetIdx < 0 || targetIdx >= poTplDraft.columns.length) return;
-      var tmp = poTplDraft.columns[idx]; poTplDraft.columns[idx] = poTplDraft.columns[targetIdx]; poTplDraft.columns[targetIdx] = tmp;
-      renderPoTplCols();
-      renderPoTplPreview();
-    });
-  }
-  if($("ptAddSigBtn")) $("ptAddSigBtn").addEventListener("click", function(){
-    if(!poTplDraft) return;
-    poTplDraft.signatures = poTplDraft.signatures || [];
-    if(poTplDraft.signatures.length >= 6){ toast("最多添加 6 个签字项", "error"); return; }
-    poTplDraft.signatures.push("签字确认");
-    renderPoTplSigs();
-    renderPoTplPreview();
-  });
-  if($("ptSigsList")){
-    $("ptSigsList").addEventListener("input", function(e){
-      var si = e.target.getAttribute("data-pt-sig-inp");
-      if(si != null && poTplDraft){
-        poTplDraft.signatures[Number(si)] = e.target.value;
-        renderPoTplPreview();
-      }
-    });
-    $("ptSigsList").addEventListener("click", function(e){
-      var del = e.target.closest("button[data-pt-sig-del]");
-      if(!del || !poTplDraft) return;
-      poTplDraft.signatures.splice(Number(del.getAttribute("data-pt-sig-del")), 1);
-      renderPoTplSigs();
-      renderPoTplPreview();
-    });
-  }
   if($("poTplResetBtn")) $("poTplResetBtn").addEventListener("click", function(){
-    poTplDraft = normalizePoTemplate(null);
-    syncPoTplControls();
-    toast("已恢复默认标准模板（点击「保存模板并生效」后应用）");
+    if(!ptState.doc || !ptState.doc.builtin) return;
+    var orig = BUILTIN_PO_TEMPLATES.find(function(b){ return b.id === ptState.doc.id; });
+    if(!orig) return;
+    pushPtUndo();
+    ptState.doc = clonePoDoc(orig);
+    ptState.selectedElId = null;
+    ptState.selectedCell = null;
+    renderPtCanvas();
+    renderPtInspector();
+    toast("已恢复该预设模板的初始布局");
   });
+
+  if($("ptDrawTools")) $("ptDrawTools").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-pt-tool]");
+    if(btn) setPtTool(btn.getAttribute("data-pt-tool"));
+  });
+  document.querySelectorAll("[data-pt-add]").forEach(function(b){
+    b.addEventListener("click", function(){
+      if(!ptState.doc) return;
+      var kind = b.getAttribute("data-pt-add");
+      pushPtUndo();
+      var nid = "el_" + Date.now() + "_" + Math.random().toString(16).slice(2, 5);
+      var off = ((ptState.doc.elements || []).length % 6) * 14;
+      var el = null;
+      if(kind === "text"){
+        el = { id:nid, kind:"text", x:48 + off, y:100 + off, w:220, h:38, text:"双击或右侧编辑文本", fontSize:12, fontWeight:"normal", color:"#111111", bgColor:"", borderColor:"", borderWidth:0, align:"left", valign:"middle", padding:4, letterSpacing:0 };
+      }else if(kind === "logo"){
+        el = { id:nid, kind:"logo", x:48 + off, y:36 + off, w:160, h:50, fit:"left" };
+      }else if(kind === "barcode"){
+        el = { id:nid, kind:"barcode", x:520, y:36 + off, w:210, h:56, value:"{{order.orderNo}}", showText:true };
+      }else if(kind === "items_table"){
+        el = { id:nid, kind:"items_table", x:36, y:220 + off, w:722, h:300, headerBg:"#1E293B", headerColor:"#FFFFFF", borderColor:"#CBD5E1", fontSize:11, rowHeight:36, showTotalRow:true, totalLabel:"合计金额", showUpperTotal:true, minEmptyRows:0, columns:pickCols(null) };
+      }
+      if(!el) return;
+      ptState.doc.elements.push(el);
+      ptState.selectedElId = el.id;
+      ptState.selectedCell = null;
+      setPtTool("select");
+      renderPtCanvas();
+      renderPtInspector();
+    });
+  });
+  if($("ptUndoBtn")) $("ptUndoBtn").addEventListener("click", function(){
+    if(!ptState.undoStack.length) return;
+    ptState.redoStack.push(JSON.stringify(ptState.doc));
+    ptState.doc = JSON.parse(ptState.undoStack.pop());
+    syncPtUndoBtns(); renderPtCanvas(); renderPtInspector();
+  });
+  if($("ptRedoBtn")) $("ptRedoBtn").addEventListener("click", function(){
+    if(!ptState.redoStack.length) return;
+    ptState.undoStack.push(JSON.stringify(ptState.doc));
+    ptState.doc = JSON.parse(ptState.redoStack.pop());
+    syncPtUndoBtns(); renderPtCanvas(); renderPtInspector();
+  });
+  if($("ptGridChk")) $("ptGridChk").addEventListener("change", function(e){ ptState.grid = !!e.target.checked; renderPtCanvas(); });
+  if($("ptLivePreviewChk")) $("ptLivePreviewChk").addEventListener("change", function(e){ ptState.livePreview = !!e.target.checked; renderPtCanvas(); });
+  if($("ptZoomSel")) $("ptZoomSel").addEventListener("change", function(e){ ptState.zoom = Number(e.target.value) || 0.85; renderPtCanvas(); });
+
+  /* 画布拖拽移动、8 向缩放、鼠标拖动画表格 & 划线 */
+  function snapPt(v){ return ptState.grid ? Math.round(v / 8) * 8 : Math.round(v); }
+  function canvasPtFromEvt(ev){
+    var rect = $("ptCanvas").getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(794, (ev.clientX - rect.left) / (ptState.zoom || 1))),
+      y: Math.max(0, Math.min(1123, (ev.clientY - rect.top) / (ptState.zoom || 1)))
+    };
+  }
+  if($("ptCanvas")){
+    $("ptCanvas").addEventListener("mousedown", function(e){
+      if(!ptState.doc || e.button !== 0) return;
+      var pt = canvasPtFromEvt(e);
+      if(ptState.tool !== "select"){
+        e.preventDefault();
+        var sx = snapPt(pt.x), sy = snapPt(pt.y);
+        var mq = document.createElement("div");
+        mq.className = "po-draw-marquee";
+        mq.style.cssText = "left:" + sx + "px;top:" + sy + "px;width:2px;height:2px;";
+        $("ptCanvas").appendChild(mq);
+        ptState.drag = { mode:"draw", tool:ptState.tool, sx:sx, sy:sy, cx:sx, cy:sy, mq:mq };
+        return;
+      }
+      var rhEl = e.target.closest(".po-rh");
+      if(rhEl && ptState.selectedElId){
+        var selObj = getSelectedPtEl();
+        if(!selObj) return;
+        e.preventDefault();
+        pushPtUndo();
+        ptState.drag = { mode:"resize", dir:rhEl.getAttribute("data-rh"), el:selObj, sx:pt.x, sy:pt.y, orig:{ x:selObj.x, y:selObj.y, w:selObj.w, h:selObj.h } };
+        return;
+      }
+      var elNode = e.target.closest(".po-el");
+      if(elNode){
+        var eid = elNode.getAttribute("data-el-id");
+        var hit = (ptState.doc.elements || []).find(function(x){ return x.id === eid; });
+        if(!hit) return;
+        var cellTd = e.target.closest("td[data-cell-r]");
+        var nextCell = (hit.kind === "table" && cellTd) ? { r:Number(cellTd.getAttribute("data-cell-r")), c:Number(cellTd.getAttribute("data-cell-c")) } : null;
+        var changed = ptState.selectedElId !== hit.id || (nextCell && (!ptState.selectedCell || ptState.selectedCell.r !== nextCell.r || ptState.selectedCell.c !== nextCell.c));
+        ptState.selectedElId = hit.id;
+        ptState.selectedCell = nextCell;
+        e.preventDefault();
+        ptState.drag = { mode:"move", el:hit, sx:pt.x, sy:pt.y, orig:{ x:hit.x, y:hit.y }, moved:false };
+        renderPtCanvas();
+        if(changed) renderPtInspector();
+        return;
+      }
+      if(ptState.selectedElId || ptState.selectedCell){
+        ptState.selectedElId = null;
+        ptState.selectedCell = null;
+        renderPtCanvas();
+        renderPtInspector();
+      }
+    });
+    $("ptCanvas").addEventListener("dblclick", function(e){
+      var elNode = e.target.closest(".po-el");
+      if(!elNode) return;
+      var eid = elNode.getAttribute("data-el-id");
+      var hit = (ptState.doc.elements || []).find(function(x){ return x.id === eid; });
+      if(!hit) return;
+      if(hit.kind === "text" && $("pi_textVal")){ $("pi_textVal").focus(); $("pi_textVal").select(); }
+      else if(hit.kind === "table" && $("pi_cellText")){ $("pi_cellText").focus(); $("pi_cellText").select(); }
+    });
+  }
+  document.addEventListener("mousemove", function(e){
+    var d = ptState.drag;
+    if(!d || !ptState.doc) return;
+    var pt = canvasPtFromEvt(e);
+    if(d.mode === "move"){
+      var dx = pt.x - d.sx, dy = pt.y - d.sy;
+      if(!d.moved && (Math.abs(dx) > 3 || Math.abs(dy) > 3)){ pushPtUndo(); d.moved = true; }
+      if(d.moved){
+        d.el.x = Math.max(0, Math.min(794 - d.el.w, snapPt(d.orig.x + dx)));
+        d.el.y = Math.max(0, Math.min(1123 - d.el.h, snapPt(d.orig.y + dy)));
+        var domEl = $("ptCanvas").querySelector('.po-el[data-el-id="' + d.el.id + '"]');
+        if(domEl){ domEl.style.left = d.el.x + "px"; domEl.style.top = d.el.y + "px"; }
+      }
+    }else if(d.mode === "resize"){
+      var dx2 = pt.x - d.sx, dy2 = pt.y - d.sy, o = d.orig, dir = d.dir;
+      var nx = o.x, ny = o.y, nw = o.w, nh = o.h;
+      if(dir.indexOf("e") >= 0) nw = Math.max(16, snapPt(o.w + dx2));
+      if(dir.indexOf("s") >= 0) nh = Math.max(12, snapPt(o.h + dy2));
+      if(dir.indexOf("w") >= 0){ var rw = Math.max(16, snapPt(o.w - dx2)); nx = o.x + (o.w - rw); nw = rw; }
+      if(dir.indexOf("n") >= 0){ var rh = Math.max(12, snapPt(o.h - dy2)); ny = o.y + (o.h - rh); nh = rh; }
+      d.el.x = Math.max(0, nx); d.el.y = Math.max(0, ny); d.el.w = Math.min(794 - d.el.x, nw); d.el.h = Math.min(1123 - d.el.y, nh);
+      var domR = $("ptCanvas").querySelector('.po-el[data-el-id="' + d.el.id + '"]');
+      if(domR){
+        domR.style.left = d.el.x + "px"; domR.style.top = d.el.y + "px";
+        domR.style.width = d.el.w + "px";
+        if(d.el.kind !== "hline") domR.style.height = d.el.h + "px";
+      }
+    }else if(d.mode === "draw"){
+      d.cx = snapPt(pt.x); d.cy = snapPt(pt.y);
+      var x1 = Math.min(d.sx, d.cx), y1 = Math.min(d.sy, d.cy);
+      var w1 = Math.abs(d.cx - d.sx), h1 = Math.abs(d.cy - d.sy);
+      if(d.tool === "hline"){
+        d.mq.style.left = x1 + "px"; d.mq.style.top = (d.sy - 2) + "px"; d.mq.style.width = Math.max(8, w1) + "px"; d.mq.style.height = "4px";
+        d.mq.textContent = "横线 " + Math.round(w1) + "px";
+      }else if(d.tool === "vline"){
+        d.mq.style.left = (d.sx - 2) + "px"; d.mq.style.top = y1 + "px"; d.mq.style.width = "4px"; d.mq.style.height = Math.max(8, h1) + "px";
+        d.mq.textContent = "竖线 " + Math.round(h1) + "px";
+      }else{
+        d.mq.style.left = x1 + "px"; d.mq.style.top = y1 + "px"; d.mq.style.width = Math.max(8, w1) + "px"; d.mq.style.height = Math.max(8, h1) + "px";
+        d.mq.textContent = Math.round(w1) + " × " + Math.round(h1);
+      }
+    }
+  });
+  document.addEventListener("mouseup", function(){
+    var d = ptState.drag;
+    if(!d) return;
+    ptState.drag = null;
+    if(d.mode === "move" || d.mode === "resize"){
+      if(d.moved || d.mode === "resize"){
+        if($("pi_x")) $("pi_x").value = String(Math.round(d.el.x));
+        if($("pi_y")) $("pi_y").value = String(Math.round(d.el.y));
+        if($("pi_w")) $("pi_w").value = String(Math.round(d.el.w));
+        if($("pi_h")) $("pi_h").value = String(Math.round(d.el.h));
+      }
+      return;
+    }
+    if(d.mode === "draw"){
+      if(d.mq && d.mq.parentNode) d.mq.parentNode.removeChild(d.mq);
+      var x = Math.min(d.sx, d.cx), y = Math.min(d.sy, d.cy);
+      var w = Math.abs(d.cx - d.sx), h = Math.abs(d.cy - d.sy);
+      var nid = "el_" + Date.now() + "_" + Math.random().toString(16).slice(2, 5);
+      var newEl = null;
+      if(d.tool === "hline"){
+        newEl = { id:nid, kind:"hline", x:x, y:d.sy, w:Math.max(64, w), h:2, color:"#1F2937", thickness:1.5, lineStyle:"solid" };
+      }else if(d.tool === "vline"){
+        newEl = { id:nid, kind:"vline", x:d.sx, y:y, w:2, h:Math.max(64, h), color:"#1F2937", thickness:1.5, lineStyle:"solid" };
+      }else if(d.tool === "rect"){
+        newEl = { id:nid, kind:"rect", x:x, y:y, w:Math.max(80, w), h:Math.max(40, h), borderColor:"#334155", borderWidth:1, borderStyle:"solid", fillColor:"", radius:0 };
+      }else if(d.tool === "table"){
+        var tw = Math.max(220, w), th = Math.max(72, h);
+        var cCnt = w < 24 ? 4 : Math.min(8, Math.max(2, Math.round(tw / 130)));
+        var rCnt = h < 24 ? 3 : Math.min(8, Math.max(2, Math.round(th / 32)));
+        var cw = Array.from({ length:cCnt }, function(){ return Math.round(1000 / cCnt) / 10; });
+        newEl = { id:nid, kind:"table", x:x, y:y, w:Math.min(794 - x, tw), h:th, rows:rCnt, cols:cCnt, colWidths:cw, borderColor:"#94A3B8", borderWidth:1, borderMode:"all", fontSize:11, cells:makeGridCells(rCnt, cCnt) };
+      }
+      if(newEl){
+        pushPtUndo();
+        ptState.doc.elements.push(newEl);
+        ptState.selectedElId = newEl.id;
+        ptState.selectedCell = newEl.kind === "table" ? { r:0, c:0 } : null;
+        setPtTool("select");
+        renderPtCanvas();
+        renderPtInspector();
+      }
+    }
+  });
+
+  /* 右侧属性检查器事件委托（输入时仅刷画布，不销毁输入框焦点） */
+  if($("ptInspector")){
+    var inspBox = $("ptInspector");
+    inspBox.addEventListener("input", function(e){
+      if(!ptState.doc) return;
+      var id = e.target.id;
+      var val = e.target.value;
+      if(id === "pi_tplName"){ ptState.doc.name = val; syncPtTplSelector(); return; }
+      var el = getSelectedPtEl();
+      if(!el) return;
+      if(id === "pi_x"){ el.x = clampPoNum(val, 0, 780, el.x); renderPtCanvas(); return; }
+      if(id === "pi_y"){ el.y = clampPoNum(val, 0, 1110, el.y); renderPtCanvas(); return; }
+      if(id === "pi_w"){ el.w = clampPoNum(val, 8, 794, el.w); renderPtCanvas(); return; }
+      if(id === "pi_h"){ el.h = clampPoNum(val, 2, 1100, el.h); renderPtCanvas(); return; }
+      if(el.kind === "text"){
+        if(id === "pi_textVal") el.text = val;
+        else if(id === "pi_fontSize") el.fontSize = clampPoNum(val, 8, 48, 12);
+        else if(id === "pi_color") el.color = val;
+        else if(id === "pi_letterSpacing") el.letterSpacing = clampPoNum(val, 0, 20, 0);
+        else if(id === "pi_padding") el.padding = clampPoNum(val, 0, 24, 2);
+        else if(id === "pi_borderWidth"){ el.borderWidth = clampPoNum(val, 0, 4, 0); if(el.borderWidth > 0 && !el.borderColor) el.borderColor = "#CBD5E1"; }
+        else if(id === "pi_borderColor") el.borderColor = val;
+        else if(id === "pi_bgColor") el.bgColor = val;
+        renderPtCanvas(); return;
+      }
+      if(el.kind === "hline" || el.kind === "vline"){
+        if(id === "pi_thickness") el.thickness = clampPoNum(val, 1, 8, 1);
+        else if(id === "pi_lineColor") el.color = val;
+        renderPtCanvas(); return;
+      }
+      if(el.kind === "rect"){
+        if(id === "pi_rectBw") el.borderWidth = clampPoNum(val, 0, 6, 1);
+        else if(id === "pi_rectBc") el.borderColor = val;
+        else if(id === "pi_rectRad") el.radius = clampPoNum(val, 0, 24, 0);
+        else if(id === "pi_rectFill") el.fillColor = val;
+        renderPtCanvas(); return;
+      }
+      if(el.kind === "barcode" && id === "pi_bcVal"){ el.value = val; renderPtCanvas(); return; }
+      if(el.kind === "table"){
+        var r = ptState.selectedCell ? ptState.selectedCell.r : 0;
+        var c = ptState.selectedCell ? ptState.selectedCell.c : 0;
+        var cell = (el.cells && el.cells[r] && el.cells[r][c]) ? el.cells[r][c] : null;
+        if(id === "pi_tblBc") el.borderColor = val;
+        else if(id === "pi_tblBw") el.borderWidth = clampPoNum(val, 1, 3, 1);
+        else if(id === "pi_tblFs") el.fontSize = clampPoNum(val, 8, 20, 11);
+        else if(id === "pi_cellText" && cell) cell.text = val;
+        else if(id === "pi_cellBg" && cell) cell.bg = val;
+        else if(id === "pi_cellColW" && el.colWidths) el.colWidths[c] = clampPoNum(val, 5, 80, 20);
+        renderPtCanvas(); return;
+      }
+      if(el.kind === "items_table"){
+        if(id === "pi_itThBg") el.headerBg = val;
+        else if(id === "pi_itThTxt") el.headerColor = val;
+        else if(id === "pi_itBc") el.borderColor = val;
+        else if(id === "pi_itFs") el.fontSize = clampPoNum(val, 8, 16, 11);
+        else if(id === "pi_itRh") el.rowHeight = clampPoNum(val, 26, 140, 36);
+        else if(id === "pi_itMinRows") el.minEmptyRows = Math.min(15, Math.max(0, Math.round(Number(val) || 0)));
+        else if(id === "pi_itTotLbl") el.totalLabel = val;
+        else if(e.target.hasAttribute("data-pi-col-lbl")){
+          var li = Number(e.target.getAttribute("data-pi-col-lbl"));
+          if(el.columns[li]) el.columns[li].label = val.replace(/\s*\/\s*/g, "\n");
+        }else if(e.target.hasAttribute("data-pi-col-w")){
+          var wi = Number(e.target.getAttribute("data-pi-col-w"));
+          if(el.columns[wi]) el.columns[wi].width = clampPoNum(val, 2, 60, 10);
+        }
+        renderPtCanvas();
+      }
+    });
+    inspBox.addEventListener("change", function(e){
+      if(!ptState.doc) return;
+      var id = e.target.id;
+      if(id === "pi_tplFont"){ pushPtUndo(); ptState.doc.fontFamily = e.target.value; renderPtCanvas(); return; }
+      var el = getSelectedPtEl();
+      if(!el) return;
+      if(el.kind === "text"){
+        if(id === "pi_textVar" && e.target.value){
+          pushPtUndo(); el.text = (el.text || "") + e.target.value;
+          e.target.value = "";
+          if($("pi_textVal")) $("pi_textVal").value = el.text;
+          renderPtCanvas(); return;
+        }
+        if(id === "pi_fontWeight") el.fontWeight = e.target.value;
+        else if(id === "pi_align") el.align = e.target.value;
+        else if(id === "pi_valign") el.valign = e.target.value;
+        renderPtCanvas(); return;
+      }
+      if((el.kind === "hline" || el.kind === "vline") && id === "pi_lineStyle"){ el.lineStyle = e.target.value; renderPtCanvas(); return; }
+      if(el.kind === "rect" && id === "pi_rectStyle"){ el.borderStyle = e.target.value; renderPtCanvas(); return; }
+      if(el.kind === "logo" && id === "pi_logoFit"){ el.fit = e.target.value; renderPtCanvas(); return; }
+      if(el.kind === "barcode" && id === "pi_bcText"){ el.showText = !!e.target.checked; renderPtCanvas(); return; }
+      if(el.kind === "table"){
+        var r = ptState.selectedCell ? ptState.selectedCell.r : 0;
+        var c = ptState.selectedCell ? ptState.selectedCell.c : 0;
+        var cell = (el.cells && el.cells[r] && el.cells[r][c]) ? el.cells[r][c] : null;
+        if(id === "pi_tblMode") el.borderMode = e.target.value;
+        else if(id === "pi_cellVar" && e.target.value && cell){
+          pushPtUndo(); cell.text = (cell.text || "") + e.target.value;
+          e.target.value = "";
+          if($("pi_cellText")) $("pi_cellText").value = cell.text;
+        }else if(id === "pi_cellAlign" && cell) cell.align = e.target.value;
+        else if(id === "pi_cellBold" && cell) cell.bold = !!e.target.checked;
+        renderPtCanvas(); return;
+      }
+      if(el.kind === "items_table"){
+        if(id === "pi_itShowTot") el.showTotalRow = !!e.target.checked;
+        else if(id === "pi_itShowUp") el.showUpperTotal = !!e.target.checked;
+        else if(e.target.hasAttribute("data-pi-col-vis")){
+          var vi = Number(e.target.getAttribute("data-pi-col-vis"));
+          if(el.columns[vi]){
+            if(!e.target.checked && el.columns.filter(function(x){ return x.visible; }).length <= 1){
+              e.target.checked = true; toast("至少保留 1 个显示列", "error"); return;
+            }
+            el.columns[vi].visible = !!e.target.checked;
+          }
+        }
+        renderPtCanvas();
+      }
+    });
+    inspBox.addEventListener("click", function(e){
+      if(!ptState.doc) return;
+      var selBtn = e.target.closest("[data-pt-sel-el]");
+      if(selBtn){
+        ptState.selectedElId = selBtn.getAttribute("data-pt-sel-el");
+        var hit = getSelectedPtEl();
+        ptState.selectedCell = (hit && hit.kind === "table") ? { r:0, c:0 } : null;
+        renderPtCanvas(); renderPtInspector(); return;
+      }
+      var el = getSelectedPtEl();
+      if(!el) return;
+      var id = e.target.id;
+      if(id === "pi_delEl"){
+        pushPtUndo();
+        ptState.doc.elements = ptState.doc.elements.filter(function(x){ return x.id !== el.id; });
+        ptState.selectedElId = null; ptState.selectedCell = null;
+        renderPtCanvas(); renderPtInspector(); return;
+      }
+      if(id === "pi_dupEl"){
+        pushPtUndo();
+        var cp = clonePoDoc(el);
+        cp.id = "el_" + Date.now() + "_" + Math.random().toString(16).slice(2, 5);
+        cp.x = Math.min(760, cp.x + 16); cp.y = Math.min(1080, cp.y + 16);
+        ptState.doc.elements.push(cp);
+        ptState.selectedElId = cp.id;
+        renderPtCanvas(); renderPtInspector(); return;
+      }
+      if(id === "pi_clearBg" && el.kind === "text"){ el.bgColor = ""; renderPtCanvas(); return; }
+      if(id === "pi_rectClearFill" && el.kind === "rect"){ el.fillColor = ""; renderPtCanvas(); return; }
+      if(el.kind === "table"){
+        var r = ptState.selectedCell ? ptState.selectedCell.r : 0;
+        var c = ptState.selectedCell ? ptState.selectedCell.c : 0;
+        var cell = (el.cells && el.cells[r] && el.cells[r][c]) ? el.cells[r][c] : null;
+        if(id === "pi_cellClearBg" && cell){ cell.bg = ""; renderPtCanvas(); return; }
+        if(id === "pi_tblAddRow" && el.rows < 15){
+          pushPtUndo(); el.rows++;
+          el.cells.push(makeGridCells(1, el.cols)[0]);
+          el.h = Math.min(1000, el.h + 28);
+          renderPtCanvas(); renderPtInspector(); return;
+        }
+        if(id === "pi_tblDelRow" && el.rows > 1){
+          pushPtUndo(); el.rows--; el.cells.pop();
+          if(ptState.selectedCell && ptState.selectedCell.r >= el.rows) ptState.selectedCell.r = el.rows - 1;
+          renderPtCanvas(); renderPtInspector(); return;
+        }
+        if(id === "pi_tblAddCol" && el.cols < 10){
+          pushPtUndo(); el.cols++;
+          el.colWidths.push(15);
+          el.cells.forEach(function(row){ row.push(makeGridCells(1, 1)[0][0]); });
+          renderPtCanvas(); renderPtInspector(); return;
+        }
+        if(id === "pi_tblDelCol" && el.cols > 1){
+          pushPtUndo(); el.cols--; el.colWidths.pop();
+          el.cells.forEach(function(row){ row.pop(); });
+          if(ptState.selectedCell && ptState.selectedCell.c >= el.cols) ptState.selectedCell.c = el.cols - 1;
+          renderPtCanvas(); renderPtInspector(); return;
+        }
+        if(id === "pi_cellMergeR" && cell){
+          var nextC = c + (cell.colSpan || 1);
+          if(nextC >= el.cols){ toast("右侧已无列可合并", "error"); return; }
+          var rightCell = el.cells[r][nextC];
+          if(!rightCell || rightCell.hidden || (rightCell.rowSpan || 1) !== (cell.rowSpan || 1)){ toast("跨行尺寸不一致，无法直接合并", "error"); return; }
+          pushPtUndo();
+          var addSpan = rightCell.colSpan || 1;
+          for(var rr = r; rr < r + (cell.rowSpan || 1); rr++){
+            for(var cc = nextC; cc < nextC + addSpan; cc++) el.cells[rr][cc].hidden = true;
+          }
+          cell.colSpan = (cell.colSpan || 1) + addSpan;
+          renderPtCanvas(); renderPtInspector(); return;
+        }
+        if(id === "pi_cellMergeD" && cell){
+          var nextR = r + (cell.rowSpan || 1);
+          if(nextR >= el.rows){ toast("下方已无行可合并", "error"); return; }
+          var downCell = el.cells[nextR][c];
+          if(!downCell || downCell.hidden || (downCell.colSpan || 1) !== (cell.colSpan || 1)){ toast("跨列尺寸不一致，无法直接合并", "error"); return; }
+          pushPtUndo();
+          var addRSpan = downCell.rowSpan || 1;
+          for(var rr2 = nextR; rr2 < nextR + addRSpan; rr2++){
+            for(var cc2 = c; cc2 < c + (cell.colSpan || 1); cc2++) el.cells[rr2][cc2].hidden = true;
+          }
+          cell.rowSpan = (cell.rowSpan || 1) + addRSpan;
+          renderPtCanvas(); renderPtInspector(); return;
+        }
+        if(id === "pi_cellSplit" && cell && ((cell.colSpan || 1) > 1 || (cell.rowSpan || 1) > 1)){
+          pushPtUndo();
+          for(var sr = r; sr < r + (cell.rowSpan || 1); sr++){
+            for(var sc = c; sc < c + (cell.colSpan || 1); sc++){
+              el.cells[sr][sc].hidden = false;
+              el.cells[sr][sc].colSpan = 1;
+              el.cells[sr][sc].rowSpan = 1;
+            }
+          }
+          renderPtCanvas(); renderPtInspector(); return;
+        }
+      }
+      if(el.kind === "items_table"){
+        var mv = e.target.closest("button[data-pi-col-mv]");
+        if(mv){
+          var idx = Number(mv.getAttribute("data-idx")), dir = Number(mv.getAttribute("data-pi-col-mv"));
+          var tidx = idx + dir;
+          if(tidx < 0 || tidx >= el.columns.length) return;
+          pushPtUndo();
+          var tmp = el.columns[idx]; el.columns[idx] = el.columns[tidx]; el.columns[tidx] = tmp;
+          renderPtCanvas(); renderPtInspector();
+        }
+      }
+    });
+  }
   if($("poTplSaveBtn")) $("poTplSaveBtn").addEventListener("click", function(){
-    if(!poTplDraft) return;
-    var normalized = normalizePoTemplate(poTplDraft);
-    state.meta.poTemplate = normalized;
+    if(!ptState.doc) return;
+    var norm = normalizePoTemplateDoc(ptState.doc);
+    var list = (state.meta.poTemplates || []).slice();
+    var idx = list.findIndex(function(t){ return t.id === norm.id; });
+    if(idx >= 0) list[idx] = norm; else list.push(norm);
+    state.meta.poTemplates = list;
+    state.meta.activePoTemplateId = norm.id;
     var savePromise = SERVER_MODE
-      ? api("/api/meta", {method:"PUT", body:{poTemplate: normalized}}).then(function(res){
+      ? api("/api/meta", {method:"PUT", body:{poTemplates: list, activePoTemplateId: norm.id}}).then(function(res){
           if(res && res.meta) state.meta = Object.assign({}, state.meta, res.meta);
         })
       : saveMetaStore();
     savePromise.then(function(){
       closeOverlay("poTplOverlay");
       if($("poPreviewOverlay").classList.contains("show") && state.previewOrderId){
-        var curOrd = state.orders.find(function(x){ return x.id === state.previewOrderId; });
-        if(curOrd) $("poPreviewContent").innerHTML = buildOrderSheetHtml(curOrd);
+        refreshOrderPreviewModal();
       }
-      toast("采购订货单模板已保存并同步");
+      toast("订货单模板「" + norm.name + "」已保存并生效");
     }).catch(function(err){ toast((err && err.message) || "保存模板失败", "error"); });
   });
 
