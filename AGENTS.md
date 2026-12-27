@@ -16,8 +16,8 @@ OpenProductDB is a local-first, zero-runtime-dependency enterprise Product Infor
    `scripts/assemble.py` injects brand data URIs into `index.html` and runs `node --check` on both the compiled inline `<script>` and `server.js`.
 3. **Scope & cleanliness**: Keep all edits, builds, and tests inside `OpenProductDB/`. Never modify sibling projects, and never commit or leave test artifacts in `data/`, `backups/`, or `storage-config.json`.
 4. **Open-source privacy**: Never hardcode real company names, addresses, phone numbers, internal LAN IPs, API keys, or employee credentials in source code, defaults, or docs.
-5. **Commit on every modification**: Every time this project is modified, make a `git commit` after verifying the build/tests pass (and before committing, check `git status` to ensure no runtime `data/`, `backups/`, or `storage-config.json` files are staged).
-6. **Versioning (`V0.0.1` upward)**: The project version starts at `0.0.1` (stored in root `VERSION` as the single source of truth for `server.js` and `scripts/assemble.py`). Every development iteration must bump the version (`0.0.1` -> `0.0.2` -> `0.0.3`, etc.): update `VERSION` (and keep `desktop-app/package.json`, `desktop-app/main.js`, `mobile-app/package.json`, `mobile-app/www/index.html`, and Android manifests/Gradle in sync when client wrappers change), rebuild `index.html` via `python3 scripts/assemble.py`, and include the version bump in the `git commit`.
+5. **Atomic commit per logical change**: Every time a logical feature or fix is completed, make one atomic `git commit` after verifying the build/tests pass (related files together; do not split one change into many tiny commits, do not batch unrelated changes, do not leave uncommitted work piling up). Before committing, check `git status` to ensure no runtime `data/`, `backups/`, or `storage-config.json` files are staged. A commit is local only — never `git push`, bump the version, or create a tag automatically.
+6. **Versioning (release-only)**: `VERSION` is the single source of truth for `server.js` and `scripts/assemble.py`. **Do NOT bump the version during normal development or on every modification.** Only bump it when preparing an official release (tag / Release / customer delivery): sync all version files in one commit (`VERSION`, `desktop-app/package.json`, `desktop-app/main.js`, `mobile-app/package.json`, `mobile-app/www/index.html`, `mobile-app/android/app/build.gradle`, `mobile-app/android/app/src/main/res/xml/config.xml`, `mobile-app/android/app/src/main/assets/public/index.html`, `docs/DEPLOYMENT.md`), rebuild `index.html` via `python3 scripts/assemble.py`, then create the `vX.Y.Z` tag only after all platforms pass CI and real-machine acceptance. Never reuse or rewrite an existing tag.
 
 ---
 
@@ -28,6 +28,7 @@ OpenProductDB is a local-first, zero-runtime-dependency enterprise Product Infor
 - `scripts/assemble.py` — Compiles `src/index_template.html` -> `index.html`, injects `VERSION` (`{{APP_VERSION}}`) and brand data URIs, and checks JS syntax.
 - `VERSION` — Single source of truth for the current `OpenProductDB` semantic version (starting at `0.0.1`).
 - `logo-mark.png`, `logo-full.png`, `app-icon.png` — Default OpenProductDB brand assets embedded at build time.
+- `fonts/` — Bundled SIL OFL 1.1 font subsets (`NotoSansSC-subset.woff2`, `NotoSerifSC-subset.woff2`, `NotoSansMono-subset.woff2`) and `OFL.txt`. Served via whitelisted `/fonts/*` route; also included in `desktop-app/package.json` `extraResources` as `server/fonts`.
 - `desktop-app/` — Electron wrapper (`main.js`, `preload.js`, `mode-dialog.html`, `package.json`) with UDP host discovery.
 - `mobile-app/` — Capacitor Android app & iOS PWA entry (`capacitor.config.json`, `www/`, `android/`, `package.json`).
 - `docs/DEPLOYMENT.md`, `Dockerfile`, `docker-compose.yml`, `start.sh`, `start.bat`, `install-*.sh/.bat` — Deployment & autostart scripts.
@@ -79,7 +80,7 @@ Clean up `/tmp/opdb_test_*` immediately after tests finish.
 - When `user._viaAi` is true, `actorLabel(user)` tags audit entries with `· AI[<label>]`.
 
 ### Authentication, Permissions & Public Routes
-- Public routes before `authFromReq` are strictly minimal: `/`, `/index.html`, `/manifest.webmanifest`, `/favicon.ico`, `/logo-*.png`, `/app-icon.png`, `/uploads/*`, `/data/uploads/*`, `/api/health`, `/api/brand`, `/api/auth/has-admin`, `/api/auth/register-admin`, `/api/login`, `/api/login/token`, `/api/openapi.json`, `/api/ai/skill.md`, `/api/ai/bridge.js`.
+- Public routes before `authFromReq` are strictly minimal: `/`, `/index.html`, `/manifest.webmanifest`, `/favicon.ico`, `/logo-*.png`, `/app-icon.png`, `/fonts/*` (whitelist only, path traversal blocked), `/uploads/*`, `/data/uploads/*`, `/api/health`, `/api/brand`, `/api/auth/has-admin`, `/api/auth/register-admin`, `/api/login`, `/api/login/token`, `/api/openapi.json`, `/api/ai/skill.md`, `/api/ai/bridge.js`.
 - Never expose `data/*.json`, `backups/`, `storage-config.json`, or `scripts/` via HTTP.
 - All protected endpoints must validate `authFromReq(req, url)` and appropriate `hasPerm(...)` / `normalizeRoleId(user.role) === "admin"` checks.
 - Employee AI keys (`sk_opdb_...`) resolve permissions dynamically from the bound account's current role.
@@ -102,7 +103,17 @@ Clean up `/tmp/opdb_test_*` immediately after tests finish.
 
 ## 5. Verification Checklist Before Finishing
 
-1. Bump `VERSION` (if performing a development change) and run `python3 scripts/assemble.py` to confirm `Built index.html`, `PASS: inline script`, and `PASS: server.js`.
-2. If `server.js` routes or persistence changed, run an isolated Node smoke test against a temporary `DATA_DIR`/`PORT` and clean up `/tmp` artifacts afterwards.
+1. Do NOT bump `VERSION` during development. Run `python3 scripts/assemble.py` to confirm `Built index.html`, `PASS: inline script`, and `PASS: server.js`.
+2. If `server.js` routes, persistence, or data migration changed, run isolated Node smoke tests against a temporary `HOME`/`DATA_DIR`/`PORT` covering: fresh install, legacy `data/` migration, existing valid data never overwritten, empty-skeleton JSON (`[]`/`{}`) not blocking migration, external storage config (NAS), offline NAS, lost `.migrated` marker, and legacy standalone server path discovery. Clean up `/tmp` artifacts afterwards. Syntax checks alone are NOT sufficient.
 3. Verify no unintended runtime files (`data/`, `backups/`, `storage-config.json`) were created in the repository root.
-4. Run `git status` and create a clear `git commit` covering the changes made in this modification.
+4. Run `git status` and create one clear atomic `git commit` covering the completed logical change. Do not push or tag.
+
+---
+
+## 6. Delivery, Compliance & Repository Hard Rules
+
+- **Local-first customer trust**: All customer data stays on the customer's own computer/NAS (`~/Documents/OpenProductDB Data` by default, externalized from the app install dir). Never host, upload, or transmit customer data. Never design an upgrade that requires the customer to manually back up/copy `data/`.
+- **One update = all features**: `server.js` + `index.html` + `fonts/` are bundled into the desktop installer via `extraResources` and launched by the desktop app with `ELECTRON_RUN_AS_NODE=1` (do NOT hardcode `DATA_DIR` in `main.js`). Overwrite installs replace only the program directory and never touch the externalized data directory. Do not split server and client into two separate customer downloads.
+- **Open-source fonts only**: Only SIL OFL 1.1 fonts (`Noto Sans SC`, `Noto Serif SC`, `Noto Sans Mono`, with `Source Han Sans SC` / `DejaVu Sans Mono` fallback). NEVER add proprietary system font names (`PingFang SC`, `SF Pro Text`, `Hiragino Sans GB`, `Microsoft YaHei`, `Songti SC`, `SimSun`, `STSong`, `Menlo`, `SFMono-Regular`, `-apple-system`, `BlinkMacSystemFont`, `Avenir`, `Helvetica`, `Arial`) to CSS, print templates, or Canvas `ctx.font`. Keep `fonts/OFL.txt` and README license section in sync.
+- **CI before release**: Run GitHub Actions (`Build Multi-OS Installers`) on the development branch until all 5 platforms pass. Release tag is created only after CI + real-machine acceptance (old data -> overwrite install -> new layout + data intact).
+- **No unilateral external actions**: Do not switch repository visibility to Public, do not push, do not create tags or Releases, and do not write unconfirmed visual assets (Logo / palette / avatar) into project docs or memory without explicit user approval. One-time tokens must never be written to any config, script, or log.
