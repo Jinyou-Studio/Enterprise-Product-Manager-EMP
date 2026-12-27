@@ -12064,6 +12064,7 @@ body.app-mobile .mobile-tabbar{
       var box = $("wxAddrTabs"); if(!box) return;
       var c = wxPicker.iso ? getCountryEntry(wxPicker.iso) : null;
       var isCn = wxPicker.iso === "CN";
+      var isMuni = isCn && wxPicker.prov && (wxPicker.prov === "北京市" || wxPicker.prov === "天津市" || wxPicker.prov === "上海市" || wxPicker.prov === "重庆市");
       var defs = [
         { lv:0, val:c ? c[1] : "", ph:"国家 / 地区" },
         { lv:1, val:wxPicker.prov, ph:isCn ? "省份" : "省 / 州" },
@@ -12072,7 +12073,8 @@ body.app-mobile .mobile-tabbar{
       ];
       var maxVis = !wxPicker.iso ? 0 : (!wxPicker.prov ? 1 : (!wxPicker.city ? 2 : (isCn ? 3 : 2)));
       if(wxPicker.level > maxVis) maxVis = wxPicker.level;
-      box.innerHTML = defs.slice(0, maxVis + 1).map(function(d){
+      var visibleDefs = defs.slice(0, maxVis + 1).filter(function(d){ return !(isMuni && d.lv === 2); });
+      box.innerHTML = visibleDefs.map(function(d){
         var filled = !!d.val;
         var cls = "wx-tab" + (d.lv === wxPicker.level ? " active" : (filled ? " filled" : " future"));
         return '<button class="' + cls + '" type="button" data-wx-tab="' + d.lv + '">' + esc(filled ? d.val : d.ph) + '</button>';
@@ -12160,6 +12162,11 @@ body.app-mobile .mobile-tabbar{
           loadCnGeoTree().then(function(tree){
             var pObj = tree && tree[wxPicker.prov];
             var cList = pObj ? Object.keys(pObj) : ((GEO_LOCAL_REGIONS.CN && GEO_LOCAL_REGIONS.CN[wxPicker.prov]) || [wxPicker.prov]);
+            if(cList.length === 1 && cList[0] === wxPicker.prov){
+              wxPicker.city = cList[0];
+              loadWxLevel(3);
+              return;
+            }
             wxPicker.loading = false;
             wxPicker.options = cList.map(function(c){ return { val:c, label:c }; });
             renderWxGrid();
