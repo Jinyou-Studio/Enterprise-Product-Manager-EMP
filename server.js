@@ -730,11 +730,22 @@ function fetchJsonHttps(targetUrl, timeoutMs) {
     req.setTimeout(timeoutMs || 5500, () => { req.destroy(new Error("timeout")); });
   });
 }
+async function fetchOpenMeteoPoint(lat, lon) {
+  const wx = await fetchJsonHttps(
+    "https://api.open-meteo.com/v1/forecast?latitude=" + encodeURIComponent(lat) +
+    "&longitude=" + encodeURIComponent(lon) +
+    "&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,is_day" +
+    "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1",
+    5000
+  );
+  return wx || null;
+}
 async function resolveWeatherInfo(opts) {
   let city = String((opts && opts.city) || "").trim();
   const province = String((opts && opts.province) || "").trim();
   const district = String((opts && opts.district) || "").trim();
   const country = String((opts && opts.country) || "").trim().toUpperCase();
+  const force = !!(opts && opts.force);
   let lat = Number(opts && opts.lat);
   let lon = Number(opts && opts.lon);
   const hasCoords = Number.isFinite(lat) && Number.isFinite(lon);
@@ -743,16 +754,54 @@ async function resolveWeatherInfo(opts) {
   const cacheKey = hasCoords
     ? (lat.toFixed(2) + "," + lon.toFixed(2) + "|" + province + "|" + city + "|" + district)
     : ("city:" + country + ":" + province + ":" + city + ":" + district);
-  const cached = weatherCache.get(cacheKey);
-  if (cached && (Date.now() - cached.ts) < 10 * 60 * 1000) return cached.data;
+  const cached = !force ? weatherCache.get(cacheKey) : null;
+  if (cached && (Date.now() - cached.ts) < 3 * 60 * 1000) return cached.data;
 
   try {
-    /* 中国大陆地区优先走中国气象局 (nmc.cn) 官方实时气象站数据 */
+    /* 中国大陆地区：并行获取中国气象局 (nmc.cn) 实况与 Open-Meteo 15 分钟实况，互补校验 */
     const isChina = country === "CN" || (!country && /[\u4e00-\u9fa5]/.test(province + city + district));
     if (isChina && (province || city || district)) {
       try {
-        const nmcData = await fetchNmcChinaWeather(province, city, district);
+        const geoQuery = [district, city !== "市辖区" ? city : "", province].filter(Boolean)[0] || "";
+        const omPromise = (async () => {
+          try {
+            let gLat = lat, gLon = lon;
+            if (!Number.isFinite(gLat) || !Number.isFinite(gLon)) {
+              const qList = [geoQuery, city !== "市辖区" ? city : "", province].map(s => String(s || "").replace(/(省|市|自治区|特别行政区|区|县)$/g, "").trim()).filter(Boolean);
+              for (let i = 0; i < qList.length; i++) {
+                const g = await fetchJsonHttps("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(qList[i]) + "&count=1&language=zh&format=json&countryCode=CN", 4000);
+                if (g && Array.isArray(g.results) && g.results[0]) {
+                  gLat = Number(g.results[0].latitude);
+                  gLon = Number(g.results[0].longitude);
+                  break;
+                }
+              }
+            }
+            if (Number.isFinite(gLat) && Number.isFinite(gLon)) return await fetchOpenMeteoPoint(gLat, gLon);
+          } catch (e) {}
+          return null;
+        })();
+
+        const [nmcData, omData] = await Promise.all([
+          fetchNmcChinaWeather(province, city, district).catch(() => null),
+          omPromise
+        ]);
+
         if (nmcData && nmcData.ok) {
+          if (omData && omData.current) {
+            const omCur = omData.current;
+            if (Number.isFinite(Number(omCur.temperature_2m))) {
+              nmcData.temp = Math.round(Number(omCur.temperature_2m));
+            }
+            if (Number.isFinite(Number(omCur.weather_code))) {
+              nmcData.code = Number(omCur.weather_code);
+              nmcData.isDay = omCur.is_day !== 0;
+              if (!nmcData.descText || nmcData.descText === "-") delete nmcData.descText;
+              const wmoMap = { 0: nmcData.isDay ? "晴天" : "晴夜", 1:"晴间多云", 2:"多云", 3:"阴天", 45:"大雾", 48:"冻雾", 51:"小毛毛雨", 53:"毛毛雨", 55:"浓毛毛雨", 61:"小雨", 63:"中雨", 65:"大雨", 71:"小雪", 73:"中雪", 75:"大雪", 80:"阵雨", 81:"强阵雨", 95:"雷阵雨" };
+              nmcData.descText = wmoMap[nmcData.code] || nmcData.descText || "多云";
+            }
+            if (omCur.time) nmcData.updatedAt = String(omCur.time).replace("T", " ");
+          }
           weatherCache.set(cacheKey, { ts: Date.now(), data: nmcData });
           return nmcData;
         }
@@ -2596,11 +2645,13 @@ const server = http.createServer(async (req, res) => {
       const qCountry = String(url.searchParams.get("country") || "").trim();
       const qLat = url.searchParams.get("lat");
       const qLon = url.searchParams.get("lon");
+      const qForce = url.searchParams.get("force") === "1";
       const info = await resolveWeatherInfo({
         city: qCity,
         province: qProvince,
         district: qDistrict,
         country: qCountry,
+        force: qForce,
         lat: qLat !== null && qLat !== "" ? Number(qLat) : NaN,
         lon: qLon !== null && qLon !== "" ? Number(qLon) : NaN
       });

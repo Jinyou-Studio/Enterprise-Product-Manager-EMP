@@ -1890,31 +1890,34 @@ body.theme-dark .flat-dd-opt.active{background:#363B48;color:#fff}
 .flat-dd-opt .chk-svg{width:14px;height:14px;stroke:#3B5BDB;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:0}
 .flat-dd-opt.active .chk-svg{opacity:1}
 .wx-addr-menu{
-  width:280px;padding:8px;top:auto;bottom:calc(100% + 6px);transform-origin:bottom right;z-index:60;
+  width:min(540px,82vw);padding:10px;top:auto;bottom:calc(100% + 6px);transform-origin:bottom right;z-index:60;
 }
-.wx-addr-crumbs{
-  display:flex;align-items:center;gap:4px;flex-wrap:wrap;
-  padding:2px 4px 8px;margin-bottom:6px;border-bottom:1px solid var(--border);
+.wx-cascader-head{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
+  padding:0 4px 8px;margin-bottom:6px;border-bottom:1px solid var(--border);
+  font-size:11.5px;font-weight:600;color:var(--ink-3);
 }
-.wx-addr-crumb{
-  padding:3px 7px;border:0;border-radius:6px;background:transparent;
-  font-size:12px;font-weight:500;color:var(--ink-2);cursor:pointer;
-  transition:background-color 120ms ease,color 120ms ease;
+.wx-cascader-cols{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
 }
-.wx-addr-crumb:hover{background:#F4F6FA;color:var(--ink)}
-.wx-addr-crumb.active{background:#EEF3FF;color:#3B5BDB;font-weight:600}
-body.theme-dark .wx-addr-crumb:hover{background:#34343A;color:#fff}
-body.theme-dark .wx-addr-crumb.active{background:#2D374E;color:#93C5FD}
-.wx-addr-crumb-sep{font-size:11px;color:var(--ink-3);user-select:none}
-.wx-addr-search-wrap{margin-bottom:6px}
-.wx-addr-search-wrap input{
-  width:100%;height:30px;padding:0 10px;border-radius:8px;
-  border:1px solid #E3E7EF;background:#F7F9FC;color:var(--ink);font-size:12.5px;outline:none;
+.wx-cascader-col{
+  height:210px;overflow-y:auto;padding-right:2px;
+  border-right:1px solid var(--border);display:flex;flex-direction:column;gap:2px;
 }
-.wx-addr-search-wrap input:focus{border-color:#3B5BDB;background:#FFFFFF}
-body.theme-dark .wx-addr-search-wrap input{background:#1F1F23;border-color:rgba(255,255,255,.12);color:#fff}
-.wx-addr-list{max-height:216px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
-.wx-addr-empty{padding:18px 8px;text-align:center;font-size:12.5px;color:var(--ink-3)}
+.wx-cascader-col:last-child{border-right:0;padding-right:0}
+.wx-cascader-col .flat-dd-opt{padding:6px 8px;font-size:12.5px}
+.wx-cascader-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding-top:8px;margin-top:8px;border-top:1px solid var(--border);
+}
+.wx-cascader-preview{
+  font-size:12px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;
+}
+@media (max-width:680px){
+  .wx-addr-menu{width:min(92vw,360px)}
+  .wx-cascader-head,.wx-cascader-cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wx-cascader-col{height:125px;border-right:0;border-bottom:1px solid var(--border);padding-bottom:4px}
+}
 /* 扁平细轨刻度字体滑块 */
 .font-slider-wrap{width:220px;flex:none}
 .font-slider-wrap input[type="range"]{
@@ -2368,11 +2371,22 @@ body.app-mobile .mobile-tabbar{
                 <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
               </button>
               <div class="flat-dd-menu wx-addr-menu" id="wxAddrMenu">
-                <div class="wx-addr-crumbs" id="wxAddrCrumbs"></div>
-                <div class="wx-addr-search-wrap">
-                  <input id="wxAddrSearch" type="search" placeholder="搜索当前层级…" autocomplete="off">
+                <div class="wx-cascader-head">
+                  <span>国家</span><span>省 / 州</span><span>市</span><span>区 / 县</span>
                 </div>
-                <div class="wx-addr-list" id="wxAddrList"></div>
+                <div class="wx-cascader-cols">
+                  <div class="wx-cascader-col" id="wxColCountry"></div>
+                  <div class="wx-cascader-col" id="wxColState"></div>
+                  <div class="wx-cascader-col" id="wxColCity"></div>
+                  <div class="wx-cascader-col" id="wxColDist"></div>
+                </div>
+                <div class="wx-cascader-foot">
+                  <span class="wx-cascader-preview" id="wxCascaderPreview">中国 &gt; 北京市</span>
+                  <div style="display:flex;gap:6px;flex:none">
+                    <button class="flat-dd-btn" id="wxAddrCancelBtn" type="button" style="min-width:auto;height:30px;padding:0 12px;font-size:12px">取消</button>
+                    <button class="flat-dd-btn" id="wxAddrConfirmBtn" type="button" style="min-width:auto;height:30px;padding:0 14px;font-size:12px;background:var(--accent);border-color:var(--accent);color:#fff">确定</button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -6944,6 +6958,7 @@ body.app-mobile .mobile-tabbar{
       if(cfg.stateName) qs.push("province=" + encodeURIComponent(cfg.stateName));
       if(cfg.districtName) qs.push("district=" + encodeURIComponent(cfg.districtName));
       if(cfg.countryIso) qs.push("country=" + encodeURIComponent(cfg.countryIso));
+      if(force) qs.push("force=1");
       if(isFinite(Number(cfg.lat)) && isFinite(Number(cfg.lon))){
         qs.push("lat=" + encodeURIComponent(cfg.lat));
         qs.push("lon=" + encodeURIComponent(cfg.lon));
@@ -11973,7 +11988,7 @@ body.app-mobile .mobile-tabbar{
     ["feedbackClose","feedbackCancel"].forEach(function(id){ if($(id)) $(id).addEventListener("click", function(){ closeOverlay("feedbackOverlay"); }); });
     if($("feedbackOverlay")) $("feedbackOverlay").addEventListener("click", function(e){ if(e.target === $("feedbackOverlay")) closeOverlay("feedbackOverlay"); });
 
-    var wxPickerState = { step: 0, iso: "CN", prov: "", city: "", dist: "", items: [], loading: false };
+    var wxPickerState = { iso: "CN", prov: "北京市", city: "北京市", dist: "" };
     function formatWxAddrSummary(loc){
       var c = getCountryEntry(loc.countryIso);
       var parts = [c[1]];
@@ -11981,131 +11996,109 @@ body.app-mobile .mobile-tabbar{
       if(loc.cityName && loc.cityName !== "市辖区" && loc.cityName !== loc.stateName) parts.push(loc.cityName);
       if(loc.districtName && loc.districtName !== loc.cityName) parts.push(loc.districtName);
       if(parts.length === 1 && loc.city) parts.push(loc.city);
-      return parts.join(" / ");
+      return parts.join(" > ");
     }
     function syncWeatherSelectorsUI(){
       var wxLoc = readWeatherLoc();
       if($("setWxLocateSwitch")) $("setWxLocateSwitch").checked = wxLoc.mode === "auto" && !!wxLoc.enabled;
       if($("wxAddrLabel")) $("wxAddrLabel").textContent = formatWxAddrSummary(wxLoc);
     }
-    function renderWxPickerCrumbs(){
-      var box = $("wxAddrCrumbs"); if(!box) return;
+    var wxChkSvg = '<svg class="chk-svg" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>';
+    function updateWxCascaderPreview(){
+      if(!$("wxCascaderPreview")) return;
       var c = getCountryEntry(wxPickerState.iso);
-      var crumbs = [{ step:0, label: wxPickerState.step === 0 ? "选择国家" : c[1] }];
-      if(wxPickerState.step >= 1){
-        crumbs.push({ step:1, label: wxPickerState.step === 1 ? (wxPickerState.iso === "CN" ? "选择省/市" : "选择省/州") : wxPickerState.prov });
-      }
-      if(wxPickerState.step >= 2){
-        crumbs.push({ step:2, label: wxPickerState.step === 2 ? "选择城市" : (wxPickerState.city === "市辖区" ? wxPickerState.prov : wxPickerState.city) });
-      }
-      if(wxPickerState.step >= 3){
-        crumbs.push({ step:3, label: "选择区/县" });
-      }
-      box.innerHTML = crumbs.map(function(cr, i){
-        return (i > 0 ? '<span class="wx-addr-crumb-sep">›</span>' : '') +
-          '<button class="wx-addr-crumb' + (cr.step === wxPickerState.step ? ' active' : '') + '" type="button" data-wx-step="' + cr.step + '">' + esc(cr.label) + '</button>';
+      var parts = [c[1]];
+      if(wxPickerState.prov && wxPickerState.prov !== c[1]) parts.push(wxPickerState.prov);
+      if(wxPickerState.city && wxPickerState.city !== "市辖区" && wxPickerState.city !== wxPickerState.prov) parts.push(wxPickerState.city);
+      if(wxPickerState.dist) parts.push(wxPickerState.dist);
+      $("wxCascaderPreview").textContent = parts.join(" > ");
+    }
+    function renderWxCol(elId, items, activeVal, attrName){
+      var el = $(elId); if(!el) return;
+      el.innerHTML = items.map(function(it){
+        var act = it.val === activeVal;
+        return '<button class="flat-dd-opt' + (act ? ' active' : '') + '" type="button" ' + attrName + '="' + esc(it.val) + '">' +
+          '<span style="overflow:hidden;text-overflow:ellipsis">' + esc(it.label) + '</span>' + wxChkSvg + '</button>';
       }).join("");
     }
-    function renderWxPickerList(){
-      var box = $("wxAddrList"); if(!box) return;
-      if(wxPickerState.loading){
-        box.innerHTML = '<div class="wx-addr-empty">加载行政区划中…</div>';
-        return;
-      }
-      var q = ($("wxAddrSearch") && $("wxAddrSearch").value || "").trim().toLowerCase();
-      var list = wxPickerState.items.filter(function(it){
-        return !q || it.label.toLowerCase().indexOf(q) >= 0 || (it.sub && it.sub.toLowerCase().indexOf(q) >= 0);
-      });
-      if(!list.length){
-        box.innerHTML = '<div class="wx-addr-empty">未找到匹配地址</div>';
-        return;
-      }
-      var loc = readWeatherLoc();
-      var chkSvg = '<svg class="chk-svg" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>';
-      box.innerHTML = list.map(function(it){
-        var isAct = (wxPickerState.step === 0 && it.val === loc.countryIso) ||
-                    (wxPickerState.step === 1 && it.val === loc.stateName) ||
-                    (wxPickerState.step === 2 && (it.val === loc.cityName || it.val === loc.city)) ||
-                    (wxPickerState.step === 3 && it.val === loc.districtName);
-        return '<button class="flat-dd-opt' + (isAct ? ' active' : '') + '" type="button" data-wx-pick="' + esc(it.val) + '">' +
-          '<span>' + esc(it.label) + '</span>' + chkSvg + '</button>';
-      }).join("");
-    }
-    function loadWxPickerStep(step){
-      wxPickerState.step = step;
-      if($("wxAddrSearch")) $("wxAddrSearch").value = "";
-      renderWxPickerCrumbs();
-      if(step === 0){
-        wxPickerState.loading = false;
-        wxPickerState.items = GEO_COUNTRIES.map(function(c){ return { val:c[0], label:c[1], sub:c[2] }; });
-        renderWxPickerList();
-        return;
-      }
-      if(step === 1){
-        wxPickerState.loading = true; renderWxPickerList();
-        if(wxPickerState.iso === "CN"){
-          loadCnGeoTree().then(function(tree){
-            var provs = tree ? Object.keys(tree) : Object.keys(GEO_LOCAL_REGIONS.CN);
-            wxPickerState.loading = false;
-            wxPickerState.items = provs.map(function(p){ return { val:p, label:p }; });
-            renderWxPickerList();
-          });
-        }else{
-          loadStatesForCountry(wxPickerState.iso).then(function(states){
-            wxPickerState.loading = false;
-            wxPickerState.items = states.map(function(s){ return { val:s, label:s }; });
-            renderWxPickerList();
-          });
-        }
-        return;
-      }
-      if(step === 2){
-        wxPickerState.loading = true; renderWxPickerList();
-        if(wxPickerState.iso === "CN"){
-          loadCnGeoTree().then(function(tree){
-            var pObj = tree && tree[wxPickerState.prov];
-            if(pObj){
-              var cKeys = Object.keys(pObj);
-              if(cKeys.length === 1 && (cKeys[0] === "市辖区" || cKeys[0] === wxPickerState.prov)){
-                wxPickerState.city = cKeys[0];
-                loadWxPickerStep(3);
-                return;
-              }
-              wxPickerState.loading = false;
-              wxPickerState.items = cKeys.map(function(ck){ return { val:ck, label:ck }; });
-              renderWxPickerList();
-            }else{
-              var fallback = (GEO_LOCAL_REGIONS.CN && GEO_LOCAL_REGIONS.CN[wxPickerState.prov]) || [wxPickerState.prov];
-              wxPickerState.loading = false;
-              wxPickerState.items = fallback.map(function(ck){ return { val:ck, label:ck }; });
-              renderWxPickerList();
-            }
-          });
-        }else{
-          loadCitiesForState(wxPickerState.iso, wxPickerState.prov).then(function(cities){
-            wxPickerState.loading = false;
-            wxPickerState.items = cities.map(function(ci){ return { val:ci, label:ci }; });
-            renderWxPickerList();
-          });
-        }
-        return;
-      }
-      if(step === 3){
-        wxPickerState.loading = true; renderWxPickerList();
+    function refreshWxCascaderDists(){
+      var col = $("wxColDist"); if(!col) return;
+      if(wxPickerState.iso === "CN"){
         loadCnGeoTree().then(function(tree){
-          var dists = (tree && tree[wxPickerState.prov] && tree[wxPickerState.prov][wxPickerState.city]) || [];
-          wxPickerState.loading = false;
-          var baseLabel = (wxPickerState.city && wxPickerState.city !== "市辖区") ? wxPickerState.city : wxPickerState.prov;
-          var items = [{ val:"__ALL__", label:"全市（" + baseLabel + "）" }];
+          var pObj = tree && tree[wxPickerState.prov];
+          var rawKey = (pObj && pObj[wxPickerState.city]) ? wxPickerState.city : ((pObj && pObj["市辖区"]) ? "市辖区" : "");
+          var dists = (rawKey && pObj[rawKey]) ? pObj[rawKey] : [];
+          if(wxPickerState.dist && dists.indexOf(wxPickerState.dist) < 0) wxPickerState.dist = "";
+          var items = [{ val:"", label:"不限（全市）" }];
           dists.forEach(function(d){ items.push({ val:d, label:d }); });
-          wxPickerState.items = items;
-          renderWxPickerList();
+          renderWxCol("wxColDist", items, wxPickerState.dist, "data-wx-dist");
+          updateWxCascaderPreview();
+        });
+      }else{
+        wxPickerState.dist = "";
+        renderWxCol("wxColDist", [{ val:"", label:"全城（不限）" }], "", "data-wx-dist");
+        updateWxCascaderPreview();
+      }
+    }
+    function refreshWxCascaderCities(){
+      var col = $("wxColCity"); if(!col) return;
+      col.innerHTML = '<div class="wx-addr-empty" style="padding:12px 4px;font-size:12px;color:var(--ink-3)">加载中…</div>';
+      if(wxPickerState.iso === "CN"){
+        loadCnGeoTree().then(function(tree){
+          var pObj = tree && tree[wxPickerState.prov];
+          var cList;
+          if(pObj){
+            var rawKeys = Object.keys(pObj);
+            cList = (rawKeys.length === 1 && rawKeys[0] === "市辖区") ? [wxPickerState.prov] : rawKeys;
+          }else{
+            cList = (GEO_LOCAL_REGIONS.CN && GEO_LOCAL_REGIONS.CN[wxPickerState.prov]) || [wxPickerState.prov];
+          }
+          if(!wxPickerState.city || cList.indexOf(wxPickerState.city) < 0) wxPickerState.city = cList[0] || wxPickerState.prov;
+          renderWxCol("wxColCity", cList.map(function(c){ return { val:c, label:c }; }), wxPickerState.city, "data-wx-city");
+          refreshWxCascaderDists();
+        });
+      }else{
+        loadCitiesForState(wxPickerState.iso, wxPickerState.prov).then(function(cities){
+          if(!wxPickerState.city || cities.indexOf(wxPickerState.city) < 0) wxPickerState.city = cities[0] || "";
+          renderWxCol("wxColCity", cities.map(function(c){ return { val:c, label:c }; }), wxPickerState.city, "data-wx-city");
+          refreshWxCascaderDists();
         });
       }
     }
+    function refreshWxCascaderStates(){
+      var col = $("wxColState"); if(!col) return;
+      col.innerHTML = '<div class="wx-addr-empty" style="padding:12px 4px;font-size:12px;color:var(--ink-3)">加载中…</div>';
+      if(wxPickerState.iso === "CN"){
+        loadCnGeoTree().then(function(tree){
+          var provs = tree ? Object.keys(tree) : Object.keys(GEO_LOCAL_REGIONS.CN);
+          if(!wxPickerState.prov || provs.indexOf(wxPickerState.prov) < 0) wxPickerState.prov = provs[0] || "北京市";
+          renderWxCol("wxColState", provs.map(function(p){ return { val:p, label:p }; }), wxPickerState.prov, "data-wx-state");
+          refreshWxCascaderCities();
+        });
+      }else{
+        loadStatesForCountry(wxPickerState.iso).then(function(states){
+          if(!wxPickerState.prov || states.indexOf(wxPickerState.prov) < 0) wxPickerState.prov = states[0] || "";
+          renderWxCol("wxColState", states.map(function(s){ return { val:s, label:s }; }), wxPickerState.prov, "data-wx-state");
+          refreshWxCascaderCities();
+        });
+      }
+    }
+    function openWxCascader(){
+      var loc = readWeatherLoc();
+      wxPickerState.iso = getCountryEntry(loc.countryIso)[0];
+      wxPickerState.prov = loc.stateName || (wxPickerState.iso === "CN" ? "北京市" : "");
+      wxPickerState.city = (loc.cityName && loc.cityName !== "市辖区") ? loc.cityName : wxPickerState.prov;
+      wxPickerState.dist = loc.districtName || "";
+      renderWxCol("wxColCountry", GEO_COUNTRIES.map(function(c){ return { val:c[0], label:c[1] }; }), wxPickerState.iso, "data-wx-country");
+      refreshWxCascaderStates();
+      setTimeout(function(){
+        var actC = $("wxColCountry") && $("wxColCountry").querySelector(".active");
+        if(actC && actC.scrollIntoView) actC.scrollIntoView({ block:"nearest" });
+      }, 40);
+    }
     function commitSelectedWxAddress(iso, prov, city, dist){
       var dd = $("wxAddrDd"); if(dd) dd.classList.remove("open");
-      var realDist = (dist === "__ALL__") ? "" : (dist || "");
+      var realDist = dist || "";
       var baseCity = (city && city !== "市辖区") ? city : prov;
       var displayCity = realDist ? (baseCity === realDist ? baseCity : (baseCity + realDist)) : baseCity;
       var loc = {
@@ -12115,12 +12108,6 @@ body.app-mobile .mobile-tabbar{
       };
       saveWeatherLoc(loc);
       syncWeatherSelectorsUI();
-      var cu = state.currentUser;
-      if($("profAccountInp")) $("profAccountInp").value = (cu && cu.account) || "";
-      if($("profNoInp")) $("profNoInp").value = (cu && cu.no) || "";
-      if($("profRoleInp")) $("profRoleInp").value = cu ? roleLabel(cu.role) : "";
-      if($("profNameInp")) $("profNameInp").value = (cu && cu.name) || "";
-      if($("profPhoneInp")) $("profPhoneInp").value = (cu && cu.phone) || "";
       fetchWeatherForLoc(loc, true).then(function(res){
         if(res && res.ok){
           loc.lat = res.lat; loc.lon = res.lon;
@@ -12175,36 +12162,47 @@ body.app-mobile .mobile-tabbar{
       document.querySelectorAll(".flat-dd.open").forEach(function(x){ x.classList.remove("open"); });
       if(willOpen){
         dd.classList.add("open");
-        loadWxPickerStep(0);
-        setTimeout(function(){ if($("wxAddrSearch")) $("wxAddrSearch").focus(); }, 60);
+        openWxCascader();
       }
     });
-    if($("wxAddrMenu")) $("wxAddrMenu").addEventListener("click", function(e){ e.stopPropagation(); });
-    if($("wxAddrSearch")) $("wxAddrSearch").addEventListener("input", renderWxPickerList);
-    if($("wxAddrCrumbs")) $("wxAddrCrumbs").addEventListener("click", function(e){
-      var b = e.target.closest("[data-wx-step]");
-      if(b) loadWxPickerStep(Number(b.getAttribute("data-wx-step")) || 0);
-    });
-    if($("wxAddrList")) $("wxAddrList").addEventListener("click", function(e){
-      var b = e.target.closest("[data-wx-pick]"); if(!b) return;
-      var val = b.getAttribute("data-wx-pick");
-      if(wxPickerState.step === 0){
-        wxPickerState.iso = val; wxPickerState.prov = ""; wxPickerState.city = ""; wxPickerState.dist = "";
-        loadWxPickerStep(1);
-      }else if(wxPickerState.step === 1){
-        wxPickerState.prov = val; wxPickerState.city = ""; wxPickerState.dist = "";
-        loadWxPickerStep(2);
-      }else if(wxPickerState.step === 2){
-        wxPickerState.city = val; wxPickerState.dist = "";
-        if(wxPickerState.iso === "CN" && cnGeoTreeCache && cnGeoTreeCache[wxPickerState.prov] && cnGeoTreeCache[wxPickerState.prov][val] && cnGeoTreeCache[wxPickerState.prov][val].length){
-          loadWxPickerStep(3);
-        }else{
-          commitSelectedWxAddress(wxPickerState.iso, wxPickerState.prov, val, "");
-        }
-      }else if(wxPickerState.step === 3){
-        wxPickerState.dist = val;
-        commitSelectedWxAddress(wxPickerState.iso, wxPickerState.prov, wxPickerState.city, val);
+    if($("wxAddrMenu")) $("wxAddrMenu").addEventListener("click", function(e){
+      e.stopPropagation();
+      var bC = e.target.closest("[data-wx-country]");
+      if(bC){
+        wxPickerState.iso = bC.getAttribute("data-wx-country");
+        wxPickerState.prov = ""; wxPickerState.city = ""; wxPickerState.dist = "";
+        renderWxCol("wxColCountry", GEO_COUNTRIES.map(function(c){ return { val:c[0], label:c[1] }; }), wxPickerState.iso, "data-wx-country");
+        refreshWxCascaderStates();
+        return;
       }
+      var bS = e.target.closest("[data-wx-state]");
+      if(bS){
+        wxPickerState.prov = bS.getAttribute("data-wx-state");
+        wxPickerState.city = ""; wxPickerState.dist = "";
+        $("wxColState").querySelectorAll(".flat-dd-opt").forEach(function(x){ x.classList.toggle("active", x === bS); });
+        refreshWxCascaderCities();
+        return;
+      }
+      var bT = e.target.closest("[data-wx-city]");
+      if(bT){
+        wxPickerState.city = bT.getAttribute("data-wx-city");
+        wxPickerState.dist = "";
+        $("wxColCity").querySelectorAll(".flat-dd-opt").forEach(function(x){ x.classList.toggle("active", x === bT); });
+        refreshWxCascaderDists();
+        return;
+      }
+      var bD = e.target.closest("[data-wx-dist]");
+      if(bD){
+        wxPickerState.dist = bD.getAttribute("data-wx-dist");
+        $("wxColDist").querySelectorAll(".flat-dd-opt").forEach(function(x){ x.classList.toggle("active", x === bD); });
+        updateWxCascaderPreview();
+      }
+    });
+    if($("wxAddrCancelBtn")) $("wxAddrCancelBtn").addEventListener("click", function(){
+      var dd = $("wxAddrDd"); if(dd) dd.classList.remove("open");
+    });
+    if($("wxAddrConfirmBtn")) $("wxAddrConfirmBtn").addEventListener("click", function(){
+      commitSelectedWxAddress(wxPickerState.iso, wxPickerState.prov, wxPickerState.city, wxPickerState.dist);
     });
     if($("setWxLocateSwitch")) $("setWxLocateSwitch").addEventListener("change", function(e){
       var sw = e.target;
