@@ -6647,7 +6647,7 @@ body.app-mobile .mobile-tabbar{
         enabled: !!d.enabled
       };
     }
-    return { mode:"manual", countryIso:"CN", stateName:"北京市", cityName:"市辖区", districtName:"朝阳区", city:"北京市朝阳区", lat:null, lon:null, enabled:false };
+    return { mode:"manual", countryIso:"CN", stateName:"北京市", cityName:"北京市", districtName:"朝阳区", city:"北京市朝阳区", lat:null, lon:null, enabled:false };
   }
   function saveWeatherLoc(loc){
     writeLocal(WEATHER_LOC_KEY, loc);
@@ -12026,11 +12026,11 @@ body.app-mobile .mobile-tabbar{
       if(wxPickerState.iso === "CN"){
         loadCnGeoTree().then(function(tree){
           var pObj = tree && tree[wxPickerState.prov];
-          var rawKey = (pObj && pObj[wxPickerState.city]) ? wxPickerState.city : ((pObj && pObj["市辖区"]) ? "市辖区" : "");
+          var rawKey = (pObj && pObj[wxPickerState.city]) ? wxPickerState.city : "";
           var dists = (rawKey && pObj[rawKey]) ? pObj[rawKey] : [];
           if(wxPickerState.dist && dists.indexOf(wxPickerState.dist) < 0) wxPickerState.dist = "";
           var items = [{ val:"", label:"不限（全市）" }];
-          dists.forEach(function(d){ items.push({ val:d, label:d }); });
+          dists.forEach(function(d){ if(d !== wxPickerState.city) items.push({ val:d, label:d }); });
           renderWxCol("wxColDist", items, wxPickerState.dist, "data-wx-dist");
           updateWxCascaderPreview();
         });
@@ -12046,13 +12046,7 @@ body.app-mobile .mobile-tabbar{
       if(wxPickerState.iso === "CN"){
         loadCnGeoTree().then(function(tree){
           var pObj = tree && tree[wxPickerState.prov];
-          var cList;
-          if(pObj){
-            var rawKeys = Object.keys(pObj);
-            cList = (rawKeys.length === 1 && rawKeys[0] === "市辖区") ? [wxPickerState.prov] : rawKeys;
-          }else{
-            cList = (GEO_LOCAL_REGIONS.CN && GEO_LOCAL_REGIONS.CN[wxPickerState.prov]) || [wxPickerState.prov];
-          }
+          var cList = pObj ? Object.keys(pObj) : ((GEO_LOCAL_REGIONS.CN && GEO_LOCAL_REGIONS.CN[wxPickerState.prov]) || [wxPickerState.prov]);
           if(!wxPickerState.city || cList.indexOf(wxPickerState.city) < 0) wxPickerState.city = cList[0] || wxPickerState.prov;
           renderWxCol("wxColCity", cList.map(function(c){ return { val:c, label:c }; }), wxPickerState.city, "data-wx-city");
           refreshWxCascaderDists();
