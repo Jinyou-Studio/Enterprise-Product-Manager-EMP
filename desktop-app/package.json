@@ -1,7 +1,7 @@
 {
   "name": "openproductdb-desktop",
-  "version": "0.0.25",
-  "description": "OpenProductDB · 开源企业产品数据库管理系统（macOS / Windows 桌面客户端）",
+  "version": "0.0.26",
+  "description": "OpenProductDB · 开源企业产品数据库管理系统（macOS / Windows / Linux 桌面客户端）",
   "author": "OpenProductDB Contributors",
   "license": "MIT",
   "main": "main.js",
@@ -9,6 +9,7 @@
     "start": "electron .",
     "dist:mac": "electron-builder --mac",
     "dist:win": "electron-builder --win",
+    "dist:linux": "electron-builder --linux",
     "dist:all": "electron-builder -mwl"
   },
   "devDependencies": {
@@ -19,6 +20,7 @@
     "appId": "com.openproductdb.desktop",
     "productName": "OpenProductDB",
     "copyright": "Copyright © 2026 OpenProductDB Contributors",
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
     "directories": {
       "output": "dist"
     },
@@ -31,12 +33,23 @@
     "mac": {
       "category": "public.app-category.business",
       "icon": "icon.png",
-      "target": ["dmg"]
+      "target": [
+        { "target": "dmg", "arch": ["x64", "arm64"] }
+      ]
     },
     "win": {
       "icon": "icon.png",
       "target": [
-        { "target": "nsis", "arch": ["x64"] }
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "linux": {
+      "icon": "icon.png",
+      "category": "Office",
+      "target": [
+        { "target": "AppImage", "arch": ["x64"] },
+        { "target": "deb", "arch": ["x64"] }
       ]
     },
     "nsis": {

@@ -42,17 +42,30 @@ OpenProductDB 采用「单中心服务端 + 多终端客户端」模式：
 
 ---
 
-## 场景 3：客户端打包（桌面端 & 手机端）
+## 场景 3：多系统客户端打包（电脑端 & 手机端）
 
-### 桌面端（Electron · macOS / Windows）
+### 方式 A：GitHub Actions 全平台自动出包（推荐）
+项目已内置 [`.github/workflows/build-packages.yml`](../.github/workflows/build-packages.yml)，支持在 **Private（私有）或 Public（公开）仓库** 中一键构建全部桌面端与移动端安装包：
+- **手动触发**：在 GitHub 仓库进入 **Actions → Build Multi-OS Installers → Run workflow**，构建完成后在产物列表下载：
+  - **Windows**：`OpenProductDB-<版本>-win-x64.exe`（NSIS 安装包 & 绿色便携版）
+  - **macOS**：`OpenProductDB-<版本>-mac-arm64.dmg`（Apple Silicon）、`OpenProductDB-<版本>-mac-x64.dmg`（Intel）
+  - **Linux**：`OpenProductDB-<版本>-linux-x64.AppImage`、`OpenProductDB-<版本>-linux-x64.deb`
+  - **Android**：`OpenProductDB-<版本>-android.apk`（可直接安装）
+  - **iOS**：`OpenProductDB-<版本>-ios-unsigned.ipa`（未签名包，可通过 AltStore/Sideloadly 签名安装或使用 Xcode 签名）
+- **标签自动发布**：执行 `git tag v0.0.26 && git push origin v0.0.26` 后自动创建 GitHub Release 并附带上述全部安装包。
+
+### 方式 B：本地手动打包
+#### 桌面端（Electron · macOS / Windows / Linux）
 ```bash
 cd desktop-app
 npm install
 npm start           # 本地调试预览
 npm run dist:mac    # 输出 macOS .dmg（dist/ 目录）
-npm run dist:win    # 在 Windows 下运行打包 .exe 安装包
+npm run dist:win    # 输出 Windows .exe 安装包与便携版
+npm run dist:linux  # 输出 Linux .AppImage 与 .deb
 ```
 
-### 手机端（Capacitor Android / iPhone PWA）
-- **Android `.apk`**：进入 `mobile-app/` 执行 `npm install && npm run sync`，随后在 Android Studio 中打开 `mobile-app/android/` 构建 APK（或命令行运行 `./gradlew assembleDebug`）。
-- **iPhone 独立应用**：iPhone Safari 打开 `http://<主机IP>:8080` → 底部分享按钮 →「添加到主屏幕」，打开后即进入全屏移动端工作台。
+#### 手机端（Capacitor Android / iOS）
+- **Android `.apk`**：进入 `mobile-app/` 执行 `npm install && npm run sync:android`，随后在 `mobile-app/android/` 运行 `./gradlew assembleDebug`（或在 Android Studio 中构建）。
+- **iOS `.ipa` / Xcode 工程**：在装有 Xcode 的 macOS 上进入 `mobile-app/` 执行 `npm install && npm run add:ios && npm run sync:ios`，再用 Xcode 打开 `mobile-app/ios/App` 签名打包。
+- **iPhone 免签名快捷安装（PWA）**：iPhone Safari 打开 `http://<主机IP>:8080` → 底部分享按钮 →「添加到主屏幕」，即可进入全屏移动端工作台。

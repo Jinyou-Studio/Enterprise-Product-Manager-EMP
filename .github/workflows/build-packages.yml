@@ -1,0 +1,160 @@
+name: Build Multi-OS Installers
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  desktop-mac:
+    name: Desktop (macOS DMG)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install & build macOS installers (x64 + arm64)
+        working-directory: desktop-app
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --mac --x64 --arm64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-macos
+          path: desktop-app/dist/*.dmg
+
+  desktop-win:
+    name: Desktop (Windows EXE)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install & build Windows installers (NSIS + Portable)
+        working-directory: desktop-app
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --win --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-windows
+          path: desktop-app/dist/*.exe
+
+  desktop-linux:
+    name: Desktop (Linux AppImage + DEB)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install & build Linux installers (AppImage + DEB)
+        working-directory: desktop-app
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --linux --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-linux
+          path: |
+            desktop-app/dist/*.AppImage
+            desktop-app/dist/*.deb
+
+  mobile-android:
+    name: Mobile (Android APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Sync Capacitor & build Android APK
+        run: |
+          VER=$(cat VERSION | tr -d '[:space:]')
+          cd mobile-app
+          npm install --no-audit --no-fund
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          mkdir -p ../dist
+          cp app/build/outputs/apk/debug/app-debug.apk "../dist/OpenProductDB-${VER}-android.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mobile-android
+          path: mobile-app/dist/*.apk
+
+  mobile-ios:
+    name: Mobile (iOS Unsigned IPA)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Generate iOS project & build unsigned IPA
+        run: |
+          VER=$(cat VERSION | tr -d '[:space:]')
+          cd mobile-app
+          npm install --no-audit --no-fund
+          if [ ! -d ios ]; then
+            npx cap add ios
+          fi
+          npx cap sync ios
+          cd ios/App
+          if [ -d App.xcworkspace ]; then
+            xcodebuild \
+              -workspace App.xcworkspace \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              build
+          else
+            xcodebuild \
+              -project App.xcodeproj \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              build
+          fi
+          mkdir -p Payload ../../dist
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/App.app
+          zip -qry "../../dist/OpenProductDB-${VER}-ios-unsigned.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mobile-ios
+          path: mobile-app/dist/*.ipa
+
+  release:
+    name: Publish GitHub Release
+    needs: [desktop-mac, desktop-win, desktop-linux, mobile-android, mobile-ios]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+          merge-multiple: true
+      - name: Create Release & upload all platform installers
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-artifacts/*
