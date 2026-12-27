@@ -477,81 +477,106 @@ body.theme-dark .top-logo{background:var(--surface-subtle)}
    VIEW 1: OVERVIEW DASHBOARD
    ========================================================= */
 .ov-hero{
-  position:relative;overflow:hidden;border-radius:20px;padding:20px 24px;margin-bottom:16px;
-  color:#FFFFFF;box-shadow:0 12px 32px rgba(15,23,42,.12),0 2px 6px rgba(15,23,42,.06);
-  background:linear-gradient(125deg,#164E63 0%,#0E7490 48%,#0284C7 100%);
+  position:relative;overflow:hidden;border-radius:20px;padding:20px 26px;margin-bottom:16px;
+  color:#FFFFFF;box-shadow:0 12px 32px rgba(15,23,42,.14),0 2px 6px rgba(15,23,42,.06);
+  background:linear-gradient(125deg,#1A5CB8 0%,#2B7CE0 52%,#5EA5F5 100%);
   transition:background 450ms ease;
 }
-.ov-hero[data-wx-theme="sunny"]{background:linear-gradient(125deg,#1E5AA8 0%,#2E7CD6 48%,#5EA5F5 100%)}
-.ov-hero[data-wx-theme="cloudy"]{background:linear-gradient(125deg,#155E75 0%,#0E7490 50%,#0284C7 100%)}
-.ov-hero[data-wx-theme="rain"]{background:linear-gradient(125deg,#1E293B 0%,#334155 52%,#475569 100%)}
-.ov-hero[data-wx-theme="thunder"]{background:linear-gradient(125deg,#1B2340 0%,#2F3B66 52%,#46588C 100%)}
-.ov-hero[data-wx-theme="fog"]{background:linear-gradient(125deg,#334155 0%,#4B5C6B 52%,#6B7C8C 100%)}
-.ov-hero[data-wx-theme="sand"]{background:linear-gradient(125deg,#6B3410 0%,#8C4A19 52%,#B46B2B 100%)}
-.ov-hero[data-wx-theme="snow"]{background:linear-gradient(125deg,#1D3557 0%,#2B4C7E 52%,#457B9D 100%)}
-.ov-hero[data-wx-theme="night"]{background:linear-gradient(125deg,#0F172A 0%,#1E293B 52%,#312E81 100%)}
-.ov-hero-bg{position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.9}
+.ov-hero[data-wx-theme="sunny"]{background:linear-gradient(125deg,#1456B0 0%,#2575DC 52%,#60A8FA 100%)}
+.ov-hero[data-wx-theme="cloudy"]{background:linear-gradient(125deg,#1D4E89 0%,#2E6BA8 50%,#6B9AC4 100%)}
+.ov-hero[data-wx-theme="rain"]{background:linear-gradient(125deg,#0F1C24 0%,#1B2F38 52%,#2A444F 100%)}
+.ov-hero[data-wx-theme="thunder"]{background:linear-gradient(125deg,#141E38 0%,#25365C 52%,#3E578A 100%)}
+.ov-hero[data-wx-theme="fog"]{background:linear-gradient(125deg,#2B3945 0%,#445565 52%,#6B7C8C 100%)}
+.ov-hero[data-wx-theme="sand"]{background:linear-gradient(125deg,#5C2E0E 0%,#8A4A1C 52%,#B87333 100%)}
+.ov-hero[data-wx-theme="snow"]{background:linear-gradient(125deg,#243447 0%,#3E5469 52%,#6B8299 100%)}
+.ov-hero[data-wx-theme="night"]{background:linear-gradient(125deg,#071429 0%,#102A4C 52%,#1D4573 100%)}
+.ov-hero::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:linear-gradient(90deg,rgba(8,15,32,.34) 0%,rgba(8,15,32,.18) 55%,rgba(8,15,32,.26) 100%);
+}
+.ov-hero-bg{position:absolute;inset:0;pointer-events:none;z-index:0}
 .ov-hero-bg svg{width:100%;height:100%;display:block}
 .ov-hero-inner{
   position:relative;z-index:1;
-  display:grid;grid-template-columns:minmax(210px,1.05fr) minmax(340px,1.95fr) minmax(220px,1.05fr);
-  align-items:center;gap:18px;
+  display:grid;grid-template-columns:minmax(185px,1fr) minmax(320px,1.95fr) minmax(248px,1.15fr);
+  align-items:center;gap:20px;
 }
 .ov-hero-user{display:flex;align-items:center;gap:14px;min-width:0}
 .ov-hero-avatar{
-  width:52px;height:52px;border-radius:50%;flex:none;
+  width:50px;height:50px;border-radius:50%;flex:none;
   display:grid;place-items:center;font-size:20px;font-weight:700;color:#FFFFFF;
-  background:rgba(255,255,255,.22);border:1.5px solid rgba(255,255,255,.42);
-  box-shadow:0 6px 18px rgba(0,0,0,.14);backdrop-filter:blur(10px);
+  background:rgba(255,255,255,.22);border:1.5px solid rgba(255,255,255,.45);
+  box-shadow:0 4px 14px rgba(0,0,0,.16);backdrop-filter:blur(8px);
 }
 .ov-hero-uinfo{min-width:0;display:flex;flex-direction:column;gap:4px}
 .ov-hero-greet{
-  margin:0;font-size:19px;font-weight:700;letter-spacing:-.015em;color:#FFFFFF;
+  margin:0;font-size:20px;font-weight:700;letter-spacing:-.015em;color:#FFFFFF;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  text-shadow:0 1px 2px rgba(0,0,0,.14);
+  text-shadow:0 1px 3px rgba(0,0,0,.22);
 }
 .ov-hero-sub{
-  font-size:12px;color:rgba(255,255,255,.86);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  font-variant-numeric:tabular-nums;
+  font-size:12.5px;color:rgba(255,255,255,.86);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  text-shadow:0 1px 2px rgba(0,0,0,.18);
 }
 .ov-hero-todos{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
-  padding:8px;border-radius:15px;
-  background:rgba(15,23,42,.20);border:1px solid rgba(255,255,255,.16);
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;
+  padding:0;background:transparent;border:0;
 }
 .ov-hero-todo{
-  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;
-  padding:9px 11px;border-radius:11px;border:1px solid transparent;
-  background:rgba(255,255,255,.08);color:#FFFFFF;text-align:left;cursor:pointer;
-  transition:background-color 150ms ease,border-color 150ms ease,transform 140ms var(--ease-out);
+  position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;
+  padding:4px 14px;border:0;border-radius:10px;
+  background:transparent;color:#FFFFFF;text-align:left;cursor:pointer;
+  transition:opacity 140ms ease,transform 140ms var(--ease-out);
 }
-.ov-hero-todo:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.28);transform:translateY(-1px)}
+.ov-hero-todo + .ov-hero-todo::before{
+  content:"";position:absolute;left:0;top:18%;bottom:18%;width:1px;
+  background:rgba(255,255,255,.22);pointer-events:none;
+}
+.ov-hero-todo:hover{opacity:.88;transform:translateY(-1px)}
 .ov-hero-todo:active{transform:scale(0.98)}
-.ov-hero-todo-lbl{font-size:11.5px;color:rgba(255,255,255,.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.ov-hero-todo-val{font-size:22px;font-weight:750;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#FFFFFF}
+.ov-hero-todo-lbl{
+  font-size:12px;color:rgba(255,255,255,.84);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;
+  text-shadow:0 1px 2px rgba(0,0,0,.18);
+}
+.ov-hero-todo-val{
+  font-size:26px;font-weight:750;line-height:1.12;letter-spacing:-.025em;font-variant-numeric:tabular-nums;color:#FFFFFF;
+  text-shadow:0 1px 4px rgba(0,0,0,.24);
+}
 .ov-hero-todo.has-alert .ov-hero-todo-val{color:#FDE68A}
 .ov-hero-weather{
-  display:flex;align-items:center;justify-content:flex-end;gap:14px;min-width:0;
-  padding-left:14px;border-left:1px solid rgba(255,255,255,.18);
+  display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:0;
 }
-.ov-wx-icon{width:46px;height:46px;flex:none;color:#FFFFFF;filter:drop-shadow(0 2px 6px rgba(0,0,0,.18))}
-.ov-wx-icon svg{width:100%;height:100%;display:block;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
-.ov-wx-main{display:flex;flex-direction:column;gap:2px;min-width:0}
-.ov-wx-top{display:flex;align-items:baseline;gap:7px}
-.ov-wx-temp{font-size:28px;font-weight:700;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:#FFFFFF}
-.ov-wx-desc{font-size:13px;font-weight:600;color:rgba(255,255,255,.94);white-space:nowrap}
-.ov-wx-meta{font-size:11.5px;color:rgba(255,255,255,.8);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ov-wx-head{
+  display:flex;align-items:center;gap:10px;font-size:13px;color:rgba(255,255,255,.92);
+  text-shadow:0 1px 2px rgba(0,0,0,.22);
+}
 .ov-wx-loc{
-  display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-  min-width:56px;max-width:86px;padding:7px 9px;border-radius:11px;border:0;
-  background:linear-gradient(180deg,#F59E0B,#EA580C);color:#FFFFFF;
-  box-shadow:0 6px 16px rgba(234,88,12,.34);cursor:pointer;flex:none;
-  transition:transform 140ms var(--ease-out),filter 140ms ease;
+  display:inline-flex;align-items:center;gap:4px;padding:0;border:0;
+  background:transparent;color:rgba(255,255,255,.94);font-size:13px;font-weight:500;cursor:pointer;
+  transition:opacity 140ms ease;
 }
-.ov-wx-loc:hover{transform:translateY(-1px);filter:brightness(1.06)}
-.ov-wx-loc svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ov-wx-loc span{font-size:11px;font-weight:600;max-width:74px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov-wx-loc:hover{opacity:.8;text-decoration:underline}
+.ov-wx-loc svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ov-wx-loc span{max-width:128px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov-wx-clock{font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em;color:#FFFFFF}
+.ov-wx-mid{display:flex;align-items:center;gap:10px}
+.ov-wx-icon{width:38px;height:38px;flex:none;color:#FFFFFF;filter:drop-shadow(0 2px 6px rgba(0,0,0,.22))}
+.ov-wx-icon svg{width:100%;height:100%;display:block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ov-wx-icon.is-sun{color:#FBBF24}
+.ov-wx-temp{
+  font-size:32px;font-weight:700;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:#FFFFFF;
+  text-shadow:0 1px 4px rgba(0,0,0,.24);
+}
+.ov-wx-desc{font-size:15px;font-weight:500;color:rgba(255,255,255,.95);white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.2)}
+.ov-wx-tag{
+  display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;
+  font-size:11.5px;font-weight:600;color:#FEF3C7;background:rgba(251,191,36,.22);
+  white-space:nowrap;
+}
+.ov-wx-foot{
+  display:flex;align-items:center;gap:10px;font-size:12px;color:rgba(255,255,255,.84);
+  font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.2);
+}
 
 .kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .kpi-card{
@@ -1521,7 +1546,7 @@ body.theme-dark .po-studio-stage{background:#111113}
 @media (pointer:coarse){.kbd-hint{display:none}}
 @media (max-width:1180px){
   .ov-hero-inner{grid-template-columns:1fr;gap:14px}
-  .ov-hero-weather{justify-content:flex-start;padding-left:0;padding-top:12px;border-left:0;border-top:1px solid rgba(255,255,255,.18)}
+  .ov-hero-weather{align-items:flex-start}
   .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .dash-two,.dash-three{grid-template-columns:1fr}
 }
@@ -3025,18 +3050,23 @@ body.app-mobile .mobile-tabbar{
             </div>
 
             <div class="ov-hero-weather" aria-label="实时天气">
-              <div class="ov-wx-icon" id="ovWxIcon" aria-hidden="true"></div>
-              <div class="ov-wx-main">
-                <div class="ov-wx-top">
-                  <span class="ov-wx-temp" id="ovWxTemp">--°</span>
-                  <span class="ov-wx-desc" id="ovWxDesc">加载天气…</span>
-                </div>
-                <div class="ov-wx-meta" id="ovWxMeta">点击右侧地址设置定位</div>
+              <div class="ov-wx-head">
+                <button class="ov-wx-loc" id="ovWxCityBtn" type="button" title="前往设置修改定位或自定义天气地址">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/></svg>
+                  <span id="ovWxCityName">北京市</span>
+                </button>
+                <span class="ov-wx-clock" id="ovWxClock">--:--:--</span>
               </div>
-              <button class="ov-wx-loc" id="ovWxCityBtn" type="button" title="前往设置修改定位或自定义天气地址">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/></svg>
-                <span id="ovWxCityName">北京市</span>
-              </button>
+              <div class="ov-wx-mid">
+                <div class="ov-wx-icon" id="ovWxIcon" aria-hidden="true"></div>
+                <span class="ov-wx-temp" id="ovWxTemp">--°</span>
+                <span class="ov-wx-desc" id="ovWxDesc">加载中…</span>
+                <span class="ov-wx-tag" id="ovWxTag" hidden></span>
+              </div>
+              <div class="ov-wx-foot">
+                <span id="ovWxDate">----年--月--日</span>
+                <span id="ovWxRange"></span>
+              </div>
             </div>
           </div>
         </div>
@@ -6564,25 +6594,120 @@ body.app-mobile .mobile-tabbar{
     return d + " " + lv + "级";
   }
   function weatherIconSvg(kind){
-    if(kind === "sunny") return '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="6.5"/><path d="M18 4.5v3M18 28.5v3M4.5 18h3M28.5 18h3M8.5 8.5l2.2 2.2M25.3 25.3l2.2 2.2M27.5 8.5l-2.2 2.2M10.7 25.3l-2.2 2.2"/></svg>';
-    if(kind === "night") return '<svg viewBox="0 0 36 36"><path d="M25.5 22.8A10.2 10.2 0 0 1 13.2 10.5a10.2 10.2 0 1 0 12.3 12.3Z"/><path d="M24 8v3M22.5 9.5h3"/></svg>';
-    if(kind === "thunder") return '<svg viewBox="0 0 36 36"><path d="M10.5 23h16a5 5 0 0 0 .8-9.9 7.2 7.2 0 0 0-13.9-1.7A5.6 5.6 0 0 0 10.5 23Z"/><path d="M18.5 23l-2.5 5h3.5l-2 5"/></svg>';
-    if(kind === "rain") return '<svg viewBox="0 0 36 36"><path d="M10.5 22h16a5 5 0 0 0 .8-9.9 7.2 7.2 0 0 0-13.9-1.7A5.6 5.6 0 0 0 10.5 22Z"/><path d="M13 26l-1.5 4M18.5 26l-1.5 4M24 26l-1.5 4"/></svg>';
-    if(kind === "snow") return '<svg viewBox="0 0 36 36"><path d="M10.5 22h16a5 5 0 0 0 .8-9.9 7.2 7.2 0 0 0-13.9-1.7A5.6 5.6 0 0 0 10.5 22Z"/><circle cx="13" cy="27.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="18.5" cy="29.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="24" cy="27.5" r="1.2" fill="currentColor" stroke="none"/></svg>';
+    if(kind === "sunny") return '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="6.8" fill="currentColor" stroke="none"/><path d="M18 4v3.4M18 28.6V32M4 18h3.4M28.6 18H32M8.1 8.1l2.4 2.4M25.5 25.5l2.4 2.4M27.9 8.1l-2.4 2.4M10.5 25.5l-2.4 2.4" stroke-width="2.2"/></svg>';
+    if(kind === "night") return '<svg viewBox="0 0 36 36"><path d="M25.5 22.8A10.2 10.2 0 0 1 13.2 10.5a10.2 10.2 0 1 0 12.3 12.3Z" fill="rgba(254,243,199,.25)"/><path d="M24 8v3M22.5 9.5h3"/></svg>';
+    if(kind === "thunder") return '<svg viewBox="0 0 36 36"><path d="M10.5 23h16a5 5 0 0 0 .8-9.9 7.2 7.2 0 0 0-13.9-1.7A5.6 5.6 0 0 0 10.5 23Z"/><path d="M18.5 23l-2.5 5h3.5l-2 5" stroke="#FDE047"/></svg>';
+    if(kind === "rain") return '<svg viewBox="0 0 36 36"><path d="M10.5 22h16a5 5 0 0 0 .8-9.9 7.2 7.2 0 0 0-13.9-1.7A5.6 5.6 0 0 0 10.5 22Z"/><path d="M13 26l-1.5 4M18.5 26l-1.5 4M24 26l-1.5 4" stroke="#93C5FD"/></svg>';
+    if(kind === "snow") return '<svg viewBox="0 0 36 36"><path d="M10.5 22h16a5 5 0 0 0 .8-9.9 7.2 7.2 0 0 0-13.9-1.7A5.6 5.6 0 0 0 10.5 22Z"/><circle cx="13" cy="27.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="18.5" cy="29.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="24" cy="27.5" r="1.4" fill="currentColor" stroke="none"/></svg>';
     if(kind === "fog") return '<svg viewBox="0 0 36 36"><path d="M10.5 19h15a4.5 4.5 0 0 0 .5-9 6.5 6.5 0 0 0-12.5-1.5A5 5 0 0 0 10.5 19Z"/><path d="M8 23.5h20M10 27.5h16"/></svg>';
-    return '<svg viewBox="0 0 36 36"><path d="M10.5 25h16a5 5 0 0 0 .8-9.9 7.2 7.2 0 0 0-13.9-1.7A5.6 5.6 0 0 0 10.5 25Z"/></svg>';
+    return '<svg viewBox="0 0 36 36"><path d="M10.5 25h16a5 5 0 0 0 .8-9.9 7.2 7.2 0 0 0-13.9-1.7A5.6 5.6 0 0 0 10.5 25Z" fill="rgba(255,255,255,.16)"/></svg>';
   }
   function weatherBgSvg(theme){
     if(theme === "sunny"){
-      return '<svg viewBox="0 0 1200 180" preserveAspectRatio="none"><defs><radialGradient id="ovSunG" cx="84%" cy="18%" r="48%"><stop offset="0%" stop-color="#FDE047" stop-opacity="0.48"/><stop offset="55%" stop-color="#FBBF24" stop-opacity="0.14"/><stop offset="100%" stop-color="#FBBF24" stop-opacity="0"/></radialGradient></defs><rect width="1200" height="180" fill="url(#ovSunG)"/><circle cx="1010" cy="36" r="68" fill="#FEF08A" opacity="0.16"/><circle cx="1010" cy="36" r="118" fill="#FEF08A" opacity="0.08"/></svg>';
+      return '<svg viewBox="0 0 1200 180" preserveAspectRatio="xMidYMid slice">' +
+        '<defs>' +
+          '<radialGradient id="wxSunGlow" cx="78%" cy="18%" r="48%"><stop offset="0%" stop-color="#FFFBEB" stop-opacity="0.72"/><stop offset="35%" stop-color="#FDE68A" stop-opacity="0.34"/><stop offset="100%" stop-color="#60A5FA" stop-opacity="0"/></radialGradient>' +
+          '<filter id="wxBlurS"><feGaussianBlur stdDeviation="14"/></filter>' +
+          '<filter id="wxBlurL"><feGaussianBlur stdDeviation="24"/></filter>' +
+        '</defs>' +
+        '<rect width="1200" height="180" fill="url(#wxSunGlow)"/>' +
+        '<g filter="url(#wxBlurL)" fill="#FFFFFF" opacity="0.46">' +
+          '<ellipse cx="890" cy="48" rx="180" ry="62"/><ellipse cx="1060" cy="76" rx="190" ry="74"/><ellipse cx="760" cy="112" rx="140" ry="52"/>' +
+        '</g>' +
+        '<g filter="url(#wxBlurS)" fill="#FFFFFF" opacity="0.52">' +
+          '<circle cx="845" cy="60" r="46"/><circle cx="915" cy="44" r="58"/><circle cx="995" cy="58" r="54"/><circle cx="1080" cy="48" r="64"/><circle cx="1145" cy="84" r="52"/>' +
+        '</g>' +
+      '</svg>';
     }
-    if(theme === "thunder" || theme === "rain"){
-      return '<svg viewBox="0 0 1200 180" preserveAspectRatio="none"><g stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5"><line x1="880" y1="12" x2="862" y2="62"/><line x1="940" y1="22" x2="922" y2="72"/><line x1="1020" y1="10" x2="1002" y2="64"/><line x1="1100" y1="28" x2="1082" y2="78"/><line x1="760" y1="24" x2="742" y2="74"/></g><ellipse cx="960" cy="24" rx="220" ry="62" fill="#FFFFFF" opacity="0.07"/></svg>';
+    if(theme === "cloudy"){
+      return '<svg viewBox="0 0 1200 180" preserveAspectRatio="xMidYMid slice">' +
+        '<defs>' +
+          '<radialGradient id="wxCldSun" cx="68%" cy="22%" r="36%"><stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.58"/><stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>' +
+          '<filter id="wxCldB"><feGaussianBlur stdDeviation="18"/></filter>' +
+        '</defs>' +
+        '<rect width="1200" height="180" fill="url(#wxCldSun)"/>' +
+        '<g filter="url(#wxCldB)" fill="#E2EEFA">' +
+          '<ellipse cx="640" cy="34" rx="220" ry="60" opacity="0.38"/>' +
+          '<ellipse cx="880" cy="54" rx="240" ry="72" opacity="0.48"/>' +
+          '<ellipse cx="1100" cy="40" rx="210" ry="68" opacity="0.54"/>' +
+          '<ellipse cx="980" cy="128" rx="260" ry="56" opacity="0.30"/>' +
+          '<ellipse cx="260" cy="154" rx="240" ry="50" opacity="0.16"/>' +
+        '</g>' +
+      '</svg>';
     }
-    if(theme === "snow" || theme === "night"){
-      return '<svg viewBox="0 0 1200 180" preserveAspectRatio="none"><g fill="#FFFFFF" opacity="0.28"><circle cx="820" cy="36" r="2.2"/><circle cx="910" cy="24" r="1.8"/><circle cx="980" cy="54" r="2.4"/><circle cx="1065" cy="30" r="1.6"/><circle cx="1120" cy="64" r="2"/><circle cx="740" cy="48" r="1.5"/></g><ellipse cx="1020" cy="170" rx="260" ry="52" fill="#FFFFFF" opacity="0.08"/></svg>';
+    if(theme === "thunder"){
+      return '<svg viewBox="0 0 1200 180" preserveAspectRatio="xMidYMid slice">' +
+        '<defs>' +
+          '<radialGradient id="wxThGlow" cx="64%" cy="32%" r="34%"><stop offset="0%" stop-color="#FFFBEB" stop-opacity="0.72"/><stop offset="35%" stop-color="#93C5FD" stop-opacity="0.28"/><stop offset="100%" stop-color="#1E293B" stop-opacity="0"/></radialGradient>' +
+          '<filter id="wxThB"><feGaussianBlur stdDeviation="16"/></filter>' +
+        '</defs>' +
+        '<rect width="1200" height="180" fill="url(#wxThGlow)"/>' +
+        '<g filter="url(#wxThB)" fill="#CBD5E1">' +
+          '<ellipse cx="610" cy="52" rx="190" ry="44" opacity="0.34"/><ellipse cx="770" cy="44" rx="170" ry="42" opacity="0.28"/><ellipse cx="980" cy="60" rx="210" ry="48" opacity="0.24"/>' +
+        '</g>' +
+        '<g stroke="#93C5FD" stroke-opacity="0.35" stroke-width="1.6">' +
+          '<line x1="650" y1="68" x2="650" y2="176"/><line x1="668" y1="74" x2="668" y2="176"/><line x1="690" y1="66" x2="690" y2="176"/>' +
+          '<line x1="726" y1="72" x2="726" y2="176"/><line x1="748" y1="68" x2="748" y2="176"/><line x1="774" y1="78" x2="774" y2="176"/>' +
+        '</g>' +
+        '<path d="M840 16 L818 68 L836 68 L814 128 L854 60 L834 60 Z" fill="#FEF08A" opacity="0.52"/>' +
+      '</svg>';
     }
-    return '<svg viewBox="0 0 1200 180" preserveAspectRatio="none"><ellipse cx="930" cy="34" rx="210" ry="58" fill="#FFFFFF" opacity="0.10"/><ellipse cx="1080" cy="70" rx="180" ry="50" fill="#FFFFFF" opacity="0.07"/><ellipse cx="180" cy="165" rx="200" ry="48" fill="#FFFFFF" opacity="0.06"/></svg>';
+    if(theme === "rain"){
+      return '<svg viewBox="0 0 1200 180" preserveAspectRatio="xMidYMid slice">' +
+        '<defs><filter id="wxRainB"><feGaussianBlur stdDeviation="5"/></filter><filter id="wxRainB2"><feGaussianBlur stdDeviation="12"/></filter></defs>' +
+        '<g filter="url(#wxRainB2)" fill="#E2E8F0">' +
+          '<circle cx="680" cy="112" r="24" opacity="0.20"/><circle cx="742" cy="136" r="18" opacity="0.24"/><circle cx="815" cy="96" r="30" opacity="0.14"/>' +
+          '<circle cx="960" cy="128" r="22" opacity="0.22"/><circle cx="1040" cy="76" r="28" opacity="0.16"/><circle cx="1120" cy="132" r="20" opacity="0.24"/>' +
+        '</g>' +
+        '<g filter="url(#wxRainB)" fill="#FFFFFF">' +
+          '<circle cx="712" cy="84" r="7" opacity="0.45"/><circle cx="778" cy="118" r="9" opacity="0.38"/><circle cx="860" cy="64" r="6" opacity="0.48"/>' +
+          '<circle cx="920" cy="104" r="10" opacity="0.32"/><circle cx="1010" cy="140" r="8" opacity="0.42"/><circle cx="1088" cy="96" r="7" opacity="0.46"/>' +
+        '</g>' +
+        '<g stroke="#CBD5E1" stroke-opacity="0.28" stroke-width="1.4" stroke-linecap="round">' +
+          '<line x1="640" y1="8" x2="622" y2="74"/><line x1="720" y1="18" x2="702" y2="88"/><line x1="810" y1="4" x2="790" y2="78"/>' +
+          '<line x1="895" y1="22" x2="876" y2="94"/><line x1="985" y1="10" x2="966" y2="86"/><line x1="1075" y1="16" x2="1056" y2="90"/><line x1="1150" y1="26" x2="1132" y2="98"/>' +
+        '</g>' +
+      '</svg>';
+    }
+    if(theme === "night"){
+      return '<svg viewBox="0 0 1200 180" preserveAspectRatio="xMidYMid slice">' +
+        '<defs>' +
+          '<radialGradient id="wxMoonHalo" cx="74%" cy="38%" r="32%"><stop offset="0%" stop-color="#E0F2FE" stop-opacity="0.42"/><stop offset="55%" stop-color="#38BDF8" stop-opacity="0.12"/><stop offset="100%" stop-color="#0F172A" stop-opacity="0"/></radialGradient>' +
+          '<radialGradient id="wxMoonDisk" cx="42%" cy="38%" r="60%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="70%" stop-color="#E2E8F0"/><stop offset="100%" stop-color="#94A3B8"/></radialGradient>' +
+          '<filter id="wxNightMist"><feGaussianBlur stdDeviation="14"/></filter>' +
+        '</defs>' +
+        '<rect width="1200" height="180" fill="url(#wxMoonHalo)"/>' +
+        '<circle cx="888" cy="68" r="38" fill="url(#wxMoonDisk)" opacity="0.92"/>' +
+        '<circle cx="876" cy="58" r="9" fill="#94A3B8" opacity="0.28"/><circle cx="898" cy="76" r="12" fill="#94A3B8" opacity="0.22"/><circle cx="872" cy="80" r="6" fill="#94A3B8" opacity="0.24"/>' +
+        '<g fill="#FFFFFF" opacity="0.65"><circle cx="620" cy="28" r="1.4"/><circle cx="710" cy="42" r="1.2"/><circle cx="790" cy="22" r="1.6"/><circle cx="990" cy="30" r="1.5"/><circle cx="1080" cy="46" r="1.2"/><circle cx="1140" cy="24" r="1.6"/></g>' +
+        '<path d="M560 180 Q690 108 820 144 T1060 112 L1200 142 L1200 180 Z" fill="#071A2F" opacity="0.72"/>' +
+        '<ellipse cx="860" cy="148" rx="280" ry="26" fill="#7DD3FC" opacity="0.16" filter="url(#wxNightMist)"/>' +
+      '</svg>';
+    }
+    if(theme === "snow"){
+      return '<svg viewBox="0 0 1200 180" preserveAspectRatio="xMidYMid slice">' +
+        '<defs><filter id="wxSnowB"><feGaussianBlur stdDeviation="3.5"/></filter><filter id="wxSnowMist"><feGaussianBlur stdDeviation="18"/></filter></defs>' +
+        '<ellipse cx="920" cy="168" rx="340" ry="44" fill="#FFFFFF" opacity="0.24" filter="url(#wxSnowMist)"/>' +
+        '<g filter="url(#wxSnowB)" fill="#FFFFFF" opacity="0.52">' +
+          '<circle cx="650" cy="44" r="5.5"/><circle cx="745" cy="96" r="7"/><circle cx="840" cy="36" r="6"/><circle cx="930" cy="112" r="8"/><circle cx="1030" cy="54" r="6.5"/><circle cx="1125" cy="92" r="7.5"/>' +
+        '</g>' +
+        '<g fill="#FFFFFF" opacity="0.82">' +
+          '<circle cx="610" cy="28" r="2.2"/><circle cx="688" cy="76" r="2.8"/><circle cx="720" cy="142" r="2.4"/><circle cx="795" cy="62" r="3.2"/><circle cx="825" cy="128" r="2.2"/>' +
+          '<circle cx="885" cy="88" r="3"/><circle cx="965" cy="34" r="2.5"/><circle cx="998" cy="138" r="2.8"/><circle cx="1070" cy="82" r="3.2"/><circle cx="1110" cy="28" r="2.2"/><circle cx="1158" cy="126" r="2.6"/>' +
+        '</g>' +
+      '</svg>';
+    }
+    if(theme === "fog"){
+      return '<svg viewBox="0 0 1200 180" preserveAspectRatio="xMidYMid slice">' +
+        '<defs><filter id="wxFogB"><feGaussianBlur stdDeviation="20"/></filter></defs>' +
+        '<g filter="url(#wxFogB)" fill="#E2E8F0">' +
+          '<ellipse cx="780" cy="52" rx="340" ry="42" opacity="0.26"/>' +
+          '<ellipse cx="960" cy="108" rx="380" ry="48" opacity="0.34"/>' +
+          '<ellipse cx="640" cy="148" rx="320" ry="38" opacity="0.22"/>' +
+        '</g>' +
+      '</svg>';
+    }
+    return '<svg viewBox="0 0 1200 180" preserveAspectRatio="xMidYMid slice"><defs><filter id="wxSandB"><feGaussianBlur stdDeviation="22"/></filter></defs><g filter="url(#wxSandB)" fill="#FDE68A" opacity="0.24"><ellipse cx="860" cy="64" rx="320" ry="56"/><ellipse cx="1040" cy="128" rx="280" ry="50"/></g></svg>';
   }
   function fetchWeatherForLoc(loc, force){
     var cfg = loc || readWeatherLoc();
@@ -6659,21 +6784,32 @@ body.app-mobile .mobile-tabbar{
       var info = mapWmoWeather(wx.code, wx.isDay);
       hero.setAttribute("data-wx-theme", info.theme);
       if($("ovHeroBg")) $("ovHeroBg").innerHTML = weatherBgSvg(info.theme);
-      if($("ovWxIcon")) $("ovWxIcon").innerHTML = weatherIconSvg(info.icon);
+      if($("ovWxIcon")){
+        $("ovWxIcon").innerHTML = weatherIconSvg(info.icon);
+        $("ovWxIcon").classList.toggle("is-sun", info.icon === "sunny");
+      }
       if($("ovWxTemp")) $("ovWxTemp").textContent = (wx.temp != null ? wx.temp : "--") + "°";
       if($("ovWxDesc")) $("ovWxDesc").textContent = info.text;
-      var rangeTxt = (wx.minTemp != null && wx.maxTemp != null) ? (wx.minTemp + "° / " + wx.maxTemp + "°") : "";
-      var wTxt = windDesc(wx.windSpeed, wx.windDir);
-      if($("ovWxMeta")) $("ovWxMeta").textContent = [rangeTxt, wTxt].filter(Boolean).join(" · ");
+      if($("ovWxTag")){
+        $("ovWxTag").textContent = windDesc(wx.windSpeed, wx.windDir);
+        $("ovWxTag").hidden = false;
+      }
+      if($("ovWxRange")){
+        $("ovWxRange").textContent = (wx.minTemp != null && wx.maxTemp != null) ? (wx.minTemp + "° | " + wx.maxTemp + "°") : "";
+      }
     }else{
       var h = new Date().getHours();
       var fallbackTheme = (h >= 19 || h < 6) ? "night" : "cloudy";
       hero.setAttribute("data-wx-theme", fallbackTheme);
       if($("ovHeroBg")) $("ovHeroBg").innerHTML = weatherBgSvg(fallbackTheme);
-      if($("ovWxIcon")) $("ovWxIcon").innerHTML = weatherIconSvg(fallbackTheme === "night" ? "night" : "cloudy");
+      if($("ovWxIcon")){
+        $("ovWxIcon").innerHTML = weatherIconSvg(fallbackTheme === "night" ? "night" : "cloudy");
+        $("ovWxIcon").classList.remove("is-sun");
+      }
       if($("ovWxTemp")) $("ovWxTemp").textContent = "--°";
       if($("ovWxDesc")) $("ovWxDesc").textContent = wx ? (wx.notFound ? "地址未识别" : "离线模式") : "获取中…";
-      if($("ovWxMeta")) $("ovWxMeta").textContent = wx && wx.error ? wx.error : "点击右侧地址设置定位";
+      if($("ovWxTag")) $("ovWxTag").hidden = true;
+      if($("ovWxRange")) $("ovWxRange").textContent = "";
     }
   }
   function updateHeroClock(){
@@ -6682,12 +6818,15 @@ body.app-mobile .mobile-tabbar{
     var p = function(x){ return x < 10 ? "0" + x : "" + x; };
     var greet = hr < 6 ? "凌晨好！" : hr < 11 ? "早上好！" : hr < 13 ? "中午好！" : hr < 18 ? "下午好！" : "晚上好！";
     var weekNames = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
-    var dateTxt = now.getFullYear() + "年" + (now.getMonth() + 1) + "月" + now.getDate() + "日 " + weekNames[now.getDay()] + " " + p(hr) + ":" + p(now.getMinutes()) + ":" + p(now.getSeconds());
+    var timeTxt = p(hr) + ":" + p(now.getMinutes()) + ":" + p(now.getSeconds());
+    var dateTxt = now.getFullYear() + "年" + (now.getMonth() + 1) + "月" + now.getDate() + "日 " + weekNames[now.getDay()];
     var uName = u ? (u.name || u.account) : "同事";
     var uRole = u ? roleLabel(u.role) : "访客";
     if($("ovHeroAvatar")) $("ovHeroAvatar").textContent = String(uName).slice(0, 1);
     if($("ovHeroGreet")) $("ovHeroGreet").textContent = greet + " " + uName;
-    if($("ovHeroRoleDate")) $("ovHeroRoleDate").textContent = uRole + " · " + dateTxt;
+    if($("ovHeroRoleDate")) $("ovHeroRoleDate").textContent = uRole;
+    if($("ovWxClock")) $("ovWxClock").textContent = timeTxt;
+    if($("ovWxDate")) $("ovWxDate").textContent = dateTxt;
   }
   function orderBelongsToUser(o, u){
     if(!u) return false;
