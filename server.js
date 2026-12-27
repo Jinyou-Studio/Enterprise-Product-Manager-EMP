@@ -599,6 +599,7 @@ function appendAudit(entry) {
 }
 
 const weatherCache = new Map();
+const geoCache = new Map();
 function fetchJsonHttps(targetUrl, timeoutMs) {
   return new Promise((resolve, reject) => {
     let settled = false;
@@ -627,12 +628,13 @@ function fetchJsonHttps(targetUrl, timeoutMs) {
 }
 async function resolveWeatherInfo(opts) {
   let city = String((opts && opts.city) || "").trim();
+  const country = String((opts && opts.country) || "").trim().toUpperCase();
   let lat = Number(opts && opts.lat);
   let lon = Number(opts && opts.lon);
   const hasCoords = Number.isFinite(lat) && Number.isFinite(lon);
   if (!hasCoords && !city) { city = "北京市"; lat = 39.9042; lon = 116.4074; }
 
-  const cacheKey = hasCoords ? (lat.toFixed(2) + "," + lon.toFixed(2) + "|" + city) : ("city:" + city);
+  const cacheKey = hasCoords ? (lat.toFixed(2) + "," + lon.toFixed(2) + "|" + city) : ("city:" + country + ":" + city);
   const cached = weatherCache.get(cacheKey);
   if (cached && (Date.now() - cached.ts) < 15 * 60 * 1000) return cached.data;
 
@@ -647,9 +649,16 @@ async function resolveWeatherInfo(opts) {
       if (mainCity && mainCity.length >= 2 && candidates.indexOf(mainCity) < 0) candidates.push(mainCity);
 
       let geoHit = null;
+      const ccParam = /^[A-Z]{2}$/.test(country) ? ("&countryCode=" + encodeURIComponent(country)) : "";
       for (let i = 0; i < candidates.length; i++) {
-        const g = await fetchJsonHttps("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(candidates[i]) + "&count=1&language=zh&format=json", 5000);
+        const g = await fetchJsonHttps("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(candidates[i]) + "&count=1&language=zh&format=json" + ccParam, 5000);
         if (g && Array.isArray(g.results) && g.results[0]) { geoHit = g.results[0]; break; }
+      }
+      if (!geoHit && ccParam) {
+        for (let i = 0; i < candidates.length; i++) {
+          const g = await fetchJsonHttps("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(candidates[i]) + "&count=1&language=zh&format=json", 5000);
+          if (g && Array.isArray(g.results) && g.results[0]) { geoHit = g.results[0]; break; }
+        }
       }
       if (!geoHit) {
         return { ok: false, notFound: true, city, error: "未找到该地址的天气坐标，请尝试输入城市名（如 义乌、杭州、北京）" };
@@ -2430,14 +2439,54 @@ const server = http.createServer(async (req, res) => {
     // 实时天气与地址解析（零依赖代理 Open-Meteo / Nominatim，15 分钟缓存，离线优雅降级）
     if (pathname === "/api/weather" && method === "GET") {
       const qCity = String(url.searchParams.get("city") || "").trim();
+      const qCountry = String(url.searchParams.get("country") || "").trim();
       const qLat = url.searchParams.get("lat");
       const qLon = url.searchParams.get("lon");
       const info = await resolveWeatherInfo({
         city: qCity,
+        country: qCountry,
         lat: qLat !== null && qLat !== "" ? Number(qLat) : NaN,
         lon: qLon !== null && qLon !== "" ? Number(qLon) : NaN
       });
       return send(res, 200, info);
+    }
+
+    // 全球省（州）/ 城市级联数据（零依赖按需拉取并缓存 24 小时）
+    if (pathname === "/api/geo/states" && method === "GET") {
+      const iso2 = String(url.searchParams.get("iso2") || "").trim().toUpperCase();
+      if (!/^[A-Z]{2}$/.test(iso2)) return send(res, 400, { error: "无效的国家代码" });
+      const ck = "states:" + iso2;
+      const hit = geoCache.get(ck);
+      if (hit && (Date.now() - hit.ts) < 24 * 60 * 60 * 1000) return send(res, 200, hit.data);
+      try {
+        const resp = await fetchJsonHttps("https://countriesnow.space/api/v0.1/countries/states/q?iso2=" + encodeURIComponent(iso2), 6000);
+        const list = (resp && resp.data && Array.isArray(resp.data.states)) ? resp.data.states.map(s => String(s.name || "").trim()).filter(Boolean) : [];
+        const data = { ok: true, iso2, states: list };
+        geoCache.set(ck, { ts: Date.now(), data });
+        return send(res, 200, data);
+      } catch (e) {
+        return send(res, 200, { ok: false, iso2, states: [] });
+      }
+    }
+    if (pathname === "/api/geo/cities" && method === "GET") {
+      const country = String(url.searchParams.get("country") || "").trim();
+      const state = String(url.searchParams.get("state") || "").trim();
+      if (!country) return send(res, 400, { error: "缺少国家名称" });
+      const ck = "cities:" + country + "|" + state;
+      const hit = geoCache.get(ck);
+      if (hit && (Date.now() - hit.ts) < 24 * 60 * 60 * 1000) return send(res, 200, hit.data);
+      try {
+        const apiUrl = state
+          ? ("https://countriesnow.space/api/v0.1/countries/state/cities/q?country=" + encodeURIComponent(country) + "&state=" + encodeURIComponent(state))
+          : ("https://countriesnow.space/api/v0.1/countries/cities/q?country=" + encodeURIComponent(country));
+        const resp = await fetchJsonHttps(apiUrl, 6000);
+        const list = (resp && Array.isArray(resp.data)) ? resp.data.map(x => String(x || "").trim()).filter(Boolean) : [];
+        const data = { ok: true, country, state, cities: list };
+        geoCache.set(ck, { ts: Date.now(), data });
+        return send(res, 200, data);
+      } catch (e) {
+        return send(res, 200, { ok: false, country, state, cities: [] });
+      }
     }
 
     // 员工账号管理（支持老板→全部、主管→下层含仓管、仓管→仓库工人）

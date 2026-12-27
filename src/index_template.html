@@ -2323,20 +2323,15 @@ body.app-mobile .mobile-tabbar{
         <div class="set-sec-title" id="setWxSection">位置与天气</div>
         <div class="set-card">
           <div class="set-row" data-set-kw="天气 定位 位置 自动获取 GPS weather location">
-            <div class="set-row-l">
-              <strong>开通定位（自动获取位置）</strong>
-              <span id="setWxStatusHint">开通定位后将自动识别当前城市，并同步更新概览看板实时天气。</span>
-            </div>
-            <button class="btn btn-sm btn-primary" id="setWxLocateBtn" type="button">开通定位</button>
+            <div class="set-row-l"><strong>开通定位</strong></div>
+            <label class="ios-switch"><input id="setWxLocateSwitch" type="checkbox"><span></span></label>
           </div>
-          <div class="set-row" data-set-kw="天气 地址 城市 自定义 修改 weather city address">
-            <div class="set-row-l">
-              <strong>自定义天气地址</strong>
-              <span>支持输入任意城市或区县（如 义乌、杭州市、北京市朝阳区），看板天气将跟随所选地址。</span>
-            </div>
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-              <input id="setWxCityInp" class="ai-input" type="text" placeholder="例如 义乌 / 北京市朝阳区" style="width:176px;min-width:140px;height:32px;font-size:12.5px">
-              <button class="flat-dd-btn" id="setWxCitySaveBtn" type="button" style="min-width:auto;height:32px;padding:0 12px;font-size:12.5px">保存地址</button>
+          <div class="set-row" data-set-kw="天气 地址 国家 省 州 城市 选择地址 weather country state city">
+            <div class="set-row-l"><strong>选择地址</strong></div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+              <select id="setWxCountry" class="select-pill sm" aria-label="选择国家或地区" style="max-width:132px"></select>
+              <select id="setWxState" class="select-pill sm" aria-label="选择省或州" style="max-width:132px"></select>
+              <select id="setWxCity" class="select-pill sm" aria-label="选择城市" style="max-width:132px"></select>
             </div>
           </div>
         </div>
@@ -6565,16 +6560,167 @@ body.app-mobile .mobile-tabbar{
     if(d && typeof d === "object" && (d.city || (isFinite(Number(d.lat)) && isFinite(Number(d.lon))))){
       return {
         mode: d.mode === "auto" ? "auto" : "manual",
+        countryIso: String(d.countryIso || "CN").toUpperCase(),
+        stateName: String(d.stateName || "北京市"),
         city: String(d.city || "北京市").trim() || "北京市",
         lat: isFinite(Number(d.lat)) ? Number(d.lat) : null,
         lon: isFinite(Number(d.lon)) ? Number(d.lon) : null,
         enabled: !!d.enabled
       };
     }
-    return { mode:"manual", city:"北京市", lat:39.9042, lon:116.4074, enabled:false };
+    return { mode:"manual", countryIso:"CN", stateName:"北京市", city:"朝阳区", lat:39.9042, lon:116.4074, enabled:false };
   }
   function saveWeatherLoc(loc){
     writeLocal(WEATHER_LOC_KEY, loc);
+  }
+  var GEO_COUNTRIES = [
+    ["CN","中国","China"],["US","美国","United States"],["JP","日本","Japan"],["KR","韩国","South Korea"],["GB","英国","United Kingdom"],
+    ["DE","德国","Germany"],["FR","法国","France"],["CA","加拿大","Canada"],["AU","澳大利亚","Australia"],["SG","新加坡","Singapore"],
+    ["MY","马来西亚","Malaysia"],["TH","泰国","Thailand"],["VN","越南","Vietnam"],["ID","印度尼西亚","Indonesia"],["PH","菲律宾","Philippines"],
+    ["IN","印度","India"],["AE","阿联酋","United Arab Emirates"],["SA","沙特阿拉伯","Saudi Arabia"],["RU","俄罗斯","Russia"],["IT","意大利","Italy"],
+    ["ES","西班牙","Spain"],["NL","荷兰","Netherlands"],["CH","瑞士","Switzerland"],["SE","瑞典","Sweden"],["NO","挪威","Norway"],
+    ["DK","丹麦","Denmark"],["FI","芬兰","Finland"],["BE","比利时","Belgium"],["AT","奥地利","Austria"],["PL","波兰","Poland"],
+    ["PT","葡萄牙","Portugal"],["IE","爱尔兰","Ireland"],["CZ","捷克","Czech Republic"],["GR","希腊","Greece"],["HU","匈牙利","Hungary"],
+    ["RO","罗马尼亚","Romania"],["UA","乌克兰","Ukraine"],["TR","土耳其","Turkey"],["IL","以色列","Israel"],["QA","卡塔尔","Qatar"],
+    ["KW","科威特","Kuwait"],["OM","阿曼","Oman"],["BH","巴林","Bahrain"],["JO","约旦","Jordan"],["EG","埃及","Egypt"],
+    ["ZA","南非","South Africa"],["NG","尼日利亚","Nigeria"],["KE","肯尼亚","Kenya"],["MA","摩洛哥","Morocco"],["DZ","阿尔及利亚","Algeria"],
+    ["ET","埃塞俄比亚","Ethiopia"],["GH","加纳","Ghana"],["TZ","坦桑尼亚","Tanzania"],["UG","乌干达","Uganda"],["TN","突尼斯","Tunisia"],
+    ["NZ","新西兰","New Zealand"],["BR","巴西","Brazil"],["MX","墨西哥","Mexico"],["AR","阿根廷","Argentina"],["CL","智利","Chile"],
+    ["CO","哥伦比亚","Colombia"],["PE","秘鲁","Peru"],["EC","厄瓜多尔","Ecuador"],["UY","乌拉圭","Uruguay"],["PY","巴拉圭","Paraguay"],
+    ["BO","玻利维亚","Bolivia"],["VE","委内瑞拉","Venezuela"],["PA","巴拿马","Panama"],["CR","哥斯达黎加","Costa Rica"],["GT","危地马拉","Guatemala"],
+    ["CU","古巴","Cuba"],["DO","多米尼加","Dominican Republic"],["JM","牙买加","Jamaica"],["PK","巴基斯坦","Pakistan"],["BD","孟加拉国","Bangladesh"],
+    ["LK","斯里兰卡","Sri Lanka"],["NP","尼泊尔","Nepal"],["MM","缅甸","Myanmar"],["KH","柬埔寨","Cambodia"],["LA","老挝","Laos"],
+    ["BN","文莱","Brunei"],["MN","蒙古","Mongolia"],["KZ","哈萨克斯坦","Kazakhstan"],["UZ","乌兹别克斯坦","Uzbekistan"],["KG","吉尔吉斯斯坦","Kyrgyzstan"],
+    ["TJ","塔吉克斯坦","Tajikistan"],["TM","土库曼斯坦","Turkmenistan"],["AZ","阿塞拜疆","Azerbaijan"],["GE","格鲁吉亚","Georgia"],["AM","亚美尼亚","Armenia"],
+    ["IR","伊朗","Iran"],["IQ","伊拉克","Iraq"],["SY","叙利亚","Syria"],["LB","黎巴嫩","Lebanon"],["YE","也门","Yemen"],
+    ["AF","阿富汗","Afghanistan"],["CY","塞浦路斯","Cyprus"],["MT","马耳他","Malta"],["IS","冰岛","Iceland"],["LU","卢森堡","Luxembourg"],
+    ["MC","摩纳哥","Monaco"],["LI","列支敦士登","Liechtenstein"],["AD","安道尔","Andorra"],["SM","圣马力诺","San Marino"],["SK","斯洛伐克","Slovakia"],
+    ["SI","斯洛文尼亚","Slovenia"],["HR","克罗地亚","Croatia"],["RS","塞尔维亚","Serbia"],["BA","波黑","Bosnia and Herzegovina"],["ME","黑山","Montenegro"],
+    ["MK","北马其顿","North Macedonia"],["AL","阿尔巴尼亚","Albania"],["BG","保加利亚","Bulgaria"],["MD","摩尔多瓦","Moldova"],["BY","白俄罗斯","Belarus"],
+    ["EE","爱沙尼亚","Estonia"],["LV","拉脱维亚","Latvia"],["LT","立陶宛","Lithuania"],["AO","安哥拉","Angola"],["CM","喀麦隆","Cameroon"],
+    ["CI","科特迪瓦","Ivory Coast"],["SN","塞内加尔","Senegal"],["ZM","赞比亚","Zambia"],["ZW","津巴布韦","Zimbabwe"],["MZ","莫桑比克","Mozambique"],
+    ["MG","马达加斯加","Madagascar"],["MU","毛里求斯","Mauritius"],["NA","纳米比亚","Namibia"],["BW","博茨瓦纳","Botswana"],["RW","卢旺达","Rwanda"],
+    ["SD","苏丹","Sudan"],["LY","利比亚","Libya"],["ML","马里","Mali"],["NE","尼日尔","Niger"],["BF","布基纳法索","Burkina Faso"],
+    ["BJ","贝宁","Benin"],["TG","多哥","Togo"],["GA","加蓬","Gabon"],["CG","刚果(布)","Congo"],["CD","刚果(金)","Democratic Republic of the Congo"],
+    ["GN","几内亚","Guinea"],["SL","塞拉利昂","Sierra Leone"],["LR","利比里亚","Liberia"],["GM","冈比亚","Gambia"],["MR","毛里塔尼亚","Mauritania"],
+    ["SO","索马里","Somalia"],["DJ","吉布提","Djibouti"],["ER","厄立特里亚","Eritrea"],["MW","马拉维","Malawi"],["LS","莱索托","Lesotho"],
+    ["SZ","斯威士兰","Eswatini"],["SC","塞舌尔","Seychelles"],["CV","佛得角","Cape Verde"],["KM","科摩罗","Comoros"],["BI","布隆迪","Burundi"],
+    ["TD","乍得","Chad"],["CF","中非","Central African Republic"],["GQ","赤道几内亚","Equatorial Guinea"],["GW","几内亚比绍","Guinea-Bissau"],["ST","圣多美和普林西比","Sao Tome and Principe"],
+    ["SS","南苏丹","South Sudan"],["HN","洪都拉斯","Honduras"],["SV","萨尔瓦多","El Salvador"],["NI","尼加拉瓜","Nicaragua"],["BZ","伯利兹","Belize"],
+    ["HT","海地","Haiti"],["TT","特立尼达和多巴哥","Trinidad and Tobago"],["BS","巴哈马","Bahamas"],["BB","巴巴多斯","Barbados"],["GY","圭亚那","Guyana"],
+    ["SR","苏里南","Suriname"],["FJ","斐济","Fiji"],["PG","巴布亚新几内亚","Papua New Guinea"],["SB","所罗门群岛","Solomon Islands"],["VU","瓦努阿图","Vanuatu"],
+    ["WS","萨摩亚","Samoa"],["TO","汤加","Tonga"],["MV","马尔代夫","Maldives"],["BT","不丹","Bhutan"],["TL","东帝汶","Timor-Leste"],
+    ["KP","朝鲜","North Korea"],["PS","巴勒斯坦","Palestine"],["AG","安提瓜和巴布达","Antigua and Barbuda"],["DM","多米尼克","Dominica"],["GD","格林纳达","Grenada"],
+    ["KN","圣基茨和尼维斯","Saint Kitts and Nevis"],["LC","圣卢西亚","Saint Lucia"],["VC","圣文森特和格林纳丁斯","Saint Vincent and the Grenadines"],
+    ["FM","密克罗尼西亚","Micronesia"],["KI","基里巴斯","Kiribati"],["MH","马绍尔群岛","Marshall Islands"],["NR","瑙鲁","Nauru"],["PW","帕劳","Palau"],["TV","图瓦卢","Tuvalu"]
+  ];
+  var GEO_LOCAL_REGIONS = {
+    CN: {
+      "北京市": ["朝阳区","海淀区","东城区","西城区","丰台区","通州区","大兴区","昌平区","顺义区","石景山区","房山区","门头沟区","怀柔区","平谷区","密云区","延庆区"],
+      "上海市": ["浦东新区","黄浦区","徐汇区","长宁区","静安区","普陀区","虹口区","杨浦区","闵行区","宝山区","嘉定区","金山区","松江区","青浦区","奉贤区","崇明区"],
+      "天津市": ["和平区","河东区","河西区","南开区","河北区","红桥区","滨海新区","东丽区","西青区","津南区","北辰区","武清区","宝坻区","静海区","宁河区","蓟州区"],
+      "重庆市": ["渝中区","江北区","南岸区","沙坪坝区","九龙坡区","渝北区","巴南区","大渡口区","北碚区","万州区","涪陵区","永川区","合川区","江津区"],
+      "浙江省": ["杭州市","宁波市","温州市","嘉兴市","湖州市","绍兴市","金华市","义乌市","衢州市","舟山市","台州市","丽水市","慈溪市","乐清市","瑞安市","永康市","诸暨市","海宁市","余姚市","东阳市"],
+      "江苏省": ["南京市","无锡市","徐州市","常州市","苏州市","昆山市","南通市","连云港市","淮安市","盐城市","扬州市","镇江市","泰州市","宿迁市","常熟市","张家港市","江阴市","宜兴市","丹阳市"],
+      "广东省": ["广州市","深圳市","珠海市","汕头市","佛山市","顺德区","韶关市","湛江市","肇庆市","江门市","茂名市","惠州市","梅州市","汕尾市","河源市","阳江市","清远市","东莞市","中山市","潮州市","揭阳市","云浮市"],
+      "福建省": ["福州市","厦门市","莆田市","三明市","泉州市","晋江市","石狮市","漳州市","南平市","龙岩市","宁德市"],
+      "山东省": ["济南市","青岛市","淄博市","枣庄市","东营市","烟台市","潍坊市","济宁市","泰安市","威海市","日照市","临沂市","德州市","聊城市","滨州市","菏泽市"],
+      "四川省": ["成都市","自贡市","攀枝花市","泸州市","德阳市","绵阳市","广元市","遂宁市","内江市","乐山市","南充市","眉山市","宜宾市","广安市","达州市","雅安市","巴中市","资阳市"],
+      "湖北省": ["武汉市","黄石市","十堰市","宜昌市","襄阳市","鄂州市","荆门市","孝感市","荆州市","黄冈市","咸宁市","随州市","恩施州"],
+      "湖南省": ["长沙市","株洲市","湘潭市","衡阳市","邵阳市","岳阳市","常德市","张家界市","益阳市","郴州市","永州市","怀化市","娄底市","湘西州"],
+      "河南省": ["郑州市","开封市","洛阳市","平顶山市","安阳市","鹤壁市","新乡市","焦作市","濮阳市","许昌市","漯河市","三门峡市","南阳市","商丘市","信阳市","周口市","驻马店市"],
+      "河北省": ["石家庄市","唐山市","秦皇岛市","邯郸市","邢台市","保定市","张家口市","承德市","沧州市","廊坊市","衡水市"],
+      "安徽省": ["合肥市","芜湖市","蚌埠市","淮南市","马鞍山市","淮北市","铜陵市","安庆市","黄山市","滁州市","阜阳市","宿州市","六安市","亳州市","池州市","宣城市"],
+      "江西省": ["南昌市","景德镇市","萍乡市","九江市","新余市","鹰潭市","赣州市","吉安市","宜春市","抚州市","上饶市"],
+      "陕西省": ["西安市","铜川市","宝鸡市","咸阳市","渭南市","延安市","汉中市","榆林市","安康市","商洛市"],
+      "辽宁省": ["沈阳市","大连市","鞍山市","抚顺市","本溪市","丹东市","锦州市","营口市","阜新市","辽阳市","盘锦市","铁岭市","朝阳市","葫芦岛市"],
+      "吉林省": ["长春市","吉林市","四平市","辽源市","通化市","白山市","松原市","白城市","延边州"],
+      "黑龙江省": ["哈尔滨市","齐齐哈尔市","鸡西市","鹤岗市","双鸭山市","大庆市","伊春市","佳木斯市","七台河市","牡丹江市","黑河市","绥化市"],
+      "山西省": ["太原市","大同市","阳泉市","长治市","晋城市","朔州市","晋中市","运城市","忻州市","临汾市","吕梁市"],
+      "广西壮族自治区": ["南宁市","柳州市","桂林市","梧州市","北海市","防城港市","钦州市","贵港市","玉林市","百色市","贺州市","河池市","来宾市","崇左市"],
+      "云南省": ["昆明市","曲靖市","玉溪市","保山市","昭通市","丽江市","普洱市","临沧市","大理州","红河州","西双版纳州"],
+      "贵州省": ["贵阳市","六盘水市","遵义市","安顺市","毕节市","铜仁市","黔西南州","黔东南州","黔南州"],
+      "海南省": ["海口市","三亚市","三沙市","儋州市","琼海市","文昌市","万宁市"],
+      "内蒙古自治区": ["呼和浩特市","包头市","乌海市","赤峰市","通辽市","鄂尔多斯市","呼伦贝尔市","巴彦淖尔市","乌兰察布市"],
+      "新疆维吾尔自治区": ["乌鲁木齐市","克拉玛依市","吐鲁番市","哈密市","昌吉州","伊犁州","喀什地区","阿克苏地区","库尔勒市"],
+      "甘肃省": ["兰州市","嘉峪关市","金昌市","白银市","天水市","武威市","张掖市","平凉市","酒泉市","庆阳市","定西市","陇南市"],
+      "宁夏回族自治区": ["银川市","石嘴山市","吴忠市","固原市","中卫市"],
+      "青海省": ["西宁市","海东市","海西州","海北州","海南州"],
+      "西藏自治区": ["拉萨市","日喀则市","昌都市","林芝市","山南市","那曲市","阿里地区"],
+      "香港特别行政区": ["香港岛","九龙","新界"],
+      "澳门特别行政区": ["澳门半岛","氹仔","路环"],
+      "台湾省": ["台北市","新北市","桃园市","台中市","台南市","高雄市","基隆市","新竹市","嘉义市"]
+    },
+    US: {
+      "California (加利福尼亚州)": ["Los Angeles","San Francisco","San Diego","San Jose","Sacramento"],
+      "New York (纽约州)": ["New York","Buffalo","Rochester","Albany"],
+      "Texas (得克萨斯州)": ["Houston","Dallas","Austin","San Antonio"],
+      "Washington (华盛顿州)": ["Seattle","Tacoma","Spokane"],
+      "Florida (佛罗里达州)": ["Miami","Orlando","Tampa","Jacksonville"],
+      "Illinois (伊利诺伊州)": ["Chicago","Springfield"],
+      "Massachusetts (马萨诸塞州)": ["Boston","Cambridge"]
+    },
+    JP: {
+      "东京都": ["Tokyo","Shinjuku","Shibuya","Yokohama"],
+      "大阪府": ["Osaka","Sakai"],
+      "爱知县": ["Nagoya"],
+      "京都府": ["Kyoto"],
+      "福冈县": ["Fukuoka"],
+      "北海道": ["Sapporo"]
+    },
+    GB: {
+      "England (英格兰)": ["London","Manchester","Birmingham","Liverpool","Leeds"],
+      "Scotland (苏格兰)": ["Edinburgh","Glasgow"],
+      "Wales (威尔士)": ["Cardiff"],
+      "Northern Ireland (北爱尔兰)": ["Belfast"]
+    },
+    KR: {
+      "首尔特别市": ["Seoul"],
+      "釜山广域市": ["Busan"],
+      "仁川广域市": ["Incheon"],
+      "京畿道": ["Suwon","Seongnam"]
+    },
+    SG: { "新加坡": ["Singapore"] }
+  };
+  var geoStatesMem = {}, geoCitiesMem = {};
+  function getCountryEntry(iso){
+    var code = String(iso || "CN").toUpperCase();
+    return GEO_COUNTRIES.find(function(c){ return c[0] === code; }) || GEO_COUNTRIES[0];
+  }
+  function loadStatesForCountry(iso){
+    var c = getCountryEntry(iso);
+    if(GEO_LOCAL_REGIONS[c[0]]) return Promise.resolve(Object.keys(GEO_LOCAL_REGIONS[c[0]]));
+    if(geoStatesMem[c[0]]) return Promise.resolve(geoStatesMem[c[0]]);
+    var p = SERVER_MODE
+      ? api("/api/geo/states?iso2=" + encodeURIComponent(c[0])).then(function(d){ return (d && Array.isArray(d.states)) ? d.states : []; })
+      : fetch("https://countriesnow.space/api/v0.1/countries/states/q?iso2=" + encodeURIComponent(c[0])).then(function(r){ return r.json(); }).then(function(d){
+          return (d && d.data && Array.isArray(d.data.states)) ? d.data.states.map(function(s){ return s.name; }) : [];
+        });
+    return p.then(function(list){
+      var out = list.length ? list : [c[1]];
+      geoStatesMem[c[0]] = out;
+      return out;
+    }).catch(function(){ return [c[1]]; });
+  }
+  function loadCitiesForState(iso, stateName){
+    var c = getCountryEntry(iso);
+    if(GEO_LOCAL_REGIONS[c[0]] && GEO_LOCAL_REGIONS[c[0]][stateName]){
+      return Promise.resolve(GEO_LOCAL_REGIONS[c[0]][stateName]);
+    }
+    var ck = c[0] + "|" + stateName;
+    if(geoCitiesMem[ck]) return Promise.resolve(geoCitiesMem[ck]);
+    var stParam = (stateName && stateName !== c[1]) ? stateName : "";
+    var p = SERVER_MODE
+      ? api("/api/geo/cities?country=" + encodeURIComponent(c[2]) + (stParam ? ("&state=" + encodeURIComponent(stParam)) : "")).then(function(d){ return (d && Array.isArray(d.cities)) ? d.cities : []; })
+      : fetch(stParam
+          ? ("https://countriesnow.space/api/v0.1/countries/state/cities/q?country=" + encodeURIComponent(c[2]) + "&state=" + encodeURIComponent(stParam))
+          : ("https://countriesnow.space/api/v0.1/countries/cities/q?country=" + encodeURIComponent(c[2]))
+        ).then(function(r){ return r.json(); }).then(function(d){ return (d && Array.isArray(d.data)) ? d.data : []; });
+    return p.then(function(list){
+      var out = list.length ? list : [stParam || c[2]];
+      geoCitiesMem[ck] = out;
+      return out;
+    }).catch(function(){ return [stParam || c[1]]; });
   }
   function mapWmoWeather(code, isDay){
     var c = Number(code) || 0;
@@ -6720,6 +6866,7 @@ body.app-mobile .mobile-tabbar{
     if(SERVER_MODE){
       var qs = [];
       if(cfg.city) qs.push("city=" + encodeURIComponent(cfg.city));
+      if(cfg.countryIso) qs.push("country=" + encodeURIComponent(cfg.countryIso));
       if(isFinite(Number(cfg.lat)) && isFinite(Number(cfg.lon))){
         qs.push("lat=" + encodeURIComponent(cfg.lat));
         qs.push("lon=" + encodeURIComponent(cfg.lon));
@@ -10953,13 +11100,7 @@ body.app-mobile .mobile-tabbar{
       if($("prefWakeLock")) $("prefWakeLock").checked = !!p.wakeLock;
       if($("prefRealtime")) $("prefRealtime").checked = p.realtime !== false;
       if($("prefSplash")) $("prefSplash").checked = p.splash !== false;
-      var wxLoc = readWeatherLoc();
-      if($("setWxCityInp")) $("setWxCityInp").value = wxLoc.city || "";
-      if($("setWxStatusHint")){
-        $("setWxStatusHint").textContent = wxLoc.mode === "auto"
-          ? ("已开通自动定位 · 当前地址：" + (wxLoc.city || "当前位置"))
-          : ("当前使用自定义地址：" + (wxLoc.city || "北京市") + "，可点击右侧按钮开通定位");
-      }
+      syncWeatherSelectorsUI();
       if($("setBackupZipBtn")) $("setBackupZipBtn").hidden = !(hasPerm("role:manage") && SERVER_MODE);
       if($("setNavAiBtn")) $("setNavAiBtn").hidden = !(hasPerm("role:manage") && SERVER_MODE);
       var co = getCompanyProfile();
@@ -11736,56 +11877,113 @@ body.app-mobile .mobile-tabbar{
     ["feedbackClose","feedbackCancel"].forEach(function(id){ if($(id)) $(id).addEventListener("click", function(){ closeOverlay("feedbackOverlay"); }); });
     if($("feedbackOverlay")) $("feedbackOverlay").addEventListener("click", function(e){ if(e.target === $("feedbackOverlay")) closeOverlay("feedbackOverlay"); });
 
+    function syncWeatherSelectorsUI(){
+      var wxLoc = readWeatherLoc();
+      if($("setWxLocateSwitch")) $("setWxLocateSwitch").checked = wxLoc.mode === "auto" && !!wxLoc.enabled;
+      var cSel = $("setWxCountry"), sSel = $("setWxState"), tSel = $("setWxCity");
+      if(!cSel || !sSel || !tSel) return;
+      if(!cSel.options.length){
+        cSel.innerHTML = GEO_COUNTRIES.map(function(c){
+          return '<option value="' + esc(c[0]) + '">' + esc(c[1]) + '</option>';
+        }).join("");
+      }
+      var iso = getCountryEntry(wxLoc.countryIso)[0];
+      cSel.value = iso;
+      loadStatesForCountry(iso).then(function(states){
+        sSel.innerHTML = states.map(function(st){ return '<option value="' + esc(st) + '">' + esc(st) + '</option>'; }).join("");
+        var targetState = states.indexOf(wxLoc.stateName) >= 0 ? wxLoc.stateName : states[0];
+        sSel.value = targetState || "";
+        return loadCitiesForState(iso, targetState);
+      }).then(function(cities){
+        tSel.innerHTML = cities.map(function(ci){ return '<option value="' + esc(ci) + '">' + esc(ci) + '</option>'; }).join("");
+        var matchedCity = cities.find(function(ci){ return ci === wxLoc.city || (wxLoc.city && wxLoc.city.indexOf(ci) >= 0); }) || cities[0];
+        tSel.value = matchedCity || "";
+      });
+    }
+    function applySelectedAddress(iso, stateName, cityName){
+      var displayCity = cityName;
+      if(iso === "CN" && (stateName === "北京市" || stateName === "上海市" || stateName === "天津市" || stateName === "重庆市") && cityName && cityName !== stateName){
+        displayCity = stateName + cityName;
+      }
+      var loc = { mode:"manual", enabled:false, countryIso:iso, stateName:stateName, city:displayCity, lat:null, lon:null };
+      saveWeatherLoc(loc);
+      if($("setWxLocateSwitch")) $("setWxLocateSwitch").checked = false;
+      fetchWeatherForLoc(loc, true).then(function(res){
+        if(res && res.ok){
+          saveWeatherLoc({ mode:"manual", enabled:false, countryIso:iso, stateName:stateName, city:displayCity, lat:res.lat, lon:res.lon });
+          toast("天气地址已切换为：" + displayCity);
+        }else{
+          toast("已切换地址：" + displayCity);
+        }
+      });
+    }
+
     ["menuSettingsBtn","deskSettingsBtn","mMeSettingsBtn"].forEach(function(id){ if($(id)) $(id).addEventListener("click", openSettingsModal); });
     if($("ovWxCityBtn")) $("ovWxCityBtn").addEventListener("click", function(){
       openSettingsModal("general");
       setTimeout(function(){
         var sec = $("setWxSection");
         if(sec && sec.scrollIntoView) sec.scrollIntoView({ behavior:"smooth", block:"center" });
-        if($("setWxCityInp")) $("setWxCityInp").focus();
       }, 120);
     });
-    if($("setWxLocateBtn")) $("setWxLocateBtn").addEventListener("click", function(){
-      if(!navigator.geolocation){
-        return toast("当前浏览器不支持地理定位，请直接填写自定义地址", "error");
+    if($("setWxLocateSwitch")) $("setWxLocateSwitch").addEventListener("change", function(e){
+      var sw = e.target;
+      if(!sw.checked){
+        var cur = readWeatherLoc();
+        cur.mode = "manual"; cur.enabled = false;
+        saveWeatherLoc(cur);
+        toast("已关闭自动定位");
+        return;
       }
-      var btn = $("setWxLocateBtn");
-      btn.disabled = true; btn.textContent = "定位中…";
+      if(!navigator.geolocation){
+        sw.checked = false;
+        return toast("当前浏览器不支持地理定位，请直接选择地址", "error");
+      }
+      sw.disabled = true;
       navigator.geolocation.getCurrentPosition(function(pos){
-        var loc = { mode:"auto", city:"", lat:pos.coords.latitude, lon:pos.coords.longitude, enabled:true };
+        var loc = Object.assign(readWeatherLoc(), { mode:"auto", enabled:true, city:"", lat:pos.coords.latitude, lon:pos.coords.longitude });
         saveWeatherLoc(loc);
         fetchWeatherForLoc(loc, true).then(function(res){
-          btn.disabled = false; btn.textContent = "重新定位";
-          syncAllSettingsUI();
+          sw.disabled = false;
           if(res && res.ok) toast("已定位至：" + (res.city || "当前位置"));
-          else toast("已获取坐标，但暂无法连接天气服务", "error");
+          else toast("已获取定位坐标，暂无法连接天气服务", "error");
         });
       }, function(err){
-        btn.disabled = false; btn.textContent = "开通定位";
-        var msg = err && err.code === 1 ? "定位权限被拒绝，请在浏览器/系统设置中允许定位或直接输入城市" : "定位失败，请检查网络或直接输入自定义地址";
+        sw.disabled = false;
+        sw.checked = false;
+        var msg = err && err.code === 1 ? "定位权限被拒绝，请在浏览器/系统设置中允许定位" : "定位失败，请直接选择地址";
         toast(msg, "error");
       }, { enableHighAccuracy:false, timeout:8000, maximumAge:300000 });
     });
-    if($("setWxCitySaveBtn")) $("setWxCitySaveBtn").addEventListener("click", function(){
-      var city = ($("setWxCityInp") && $("setWxCityInp").value || "").trim();
-      if(!city) return toast("请输入城市或区县名称", "error");
-      var btn = $("setWxCitySaveBtn");
-      btn.disabled = true; btn.textContent = "解析中…";
-      var loc = { mode:"manual", city:city, lat:null, lon:null, enabled:false };
-      saveWeatherLoc(loc);
-      fetchWeatherForLoc(loc, true).then(function(res){
-        btn.disabled = false; btn.textContent = "保存地址";
-        if(res && res.ok){
-          saveWeatherLoc({ mode:"manual", city:city, lat:res.lat, lon:res.lon, enabled:false });
-          syncAllSettingsUI();
-          toast("天气地址已更新为：" + city);
-        }else if(res && res.notFound){
-          toast(res.error || "未找到该地址，请换用更常见的城市名", "error");
-        }else{
-          syncAllSettingsUI();
-          toast("已保存地址「" + city + "」（离线模式下连网后自动刷新天气）");
-        }
+    if($("setWxCountry")) $("setWxCountry").addEventListener("change", function(e){
+      var iso = e.target.value, sSel = $("setWxState"), tSel = $("setWxCity");
+      sSel.innerHTML = '<option value="">加载中…</option>';
+      tSel.innerHTML = '<option value="">加载中…</option>';
+      loadStatesForCountry(iso).then(function(states){
+        sSel.innerHTML = states.map(function(st){ return '<option value="' + esc(st) + '">' + esc(st) + '</option>'; }).join("");
+        var st0 = states[0] || "";
+        sSel.value = st0;
+        return loadCitiesForState(iso, st0).then(function(cities){ return { st:st0, cities:cities }; });
+      }).then(function(res){
+        tSel.innerHTML = res.cities.map(function(ci){ return '<option value="' + esc(ci) + '">' + esc(ci) + '</option>'; }).join("");
+        var c0 = res.cities[0] || "";
+        tSel.value = c0;
+        if(c0) applySelectedAddress(iso, res.st, c0);
       });
+    });
+    if($("setWxState")) $("setWxState").addEventListener("change", function(e){
+      var iso = $("setWxCountry").value, st = e.target.value, tSel = $("setWxCity");
+      tSel.innerHTML = '<option value="">加载中…</option>';
+      loadCitiesForState(iso, st).then(function(cities){
+        tSel.innerHTML = cities.map(function(ci){ return '<option value="' + esc(ci) + '">' + esc(ci) + '</option>'; }).join("");
+        var c0 = cities[0] || "";
+        tSel.value = c0;
+        if(c0) applySelectedAddress(iso, st, c0);
+      });
+    });
+    if($("setWxCity")) $("setWxCity").addEventListener("change", function(e){
+      var iso = $("setWxCountry").value, st = $("setWxState").value, ci = e.target.value;
+      if(ci) applySelectedAddress(iso, st, ci);
     });
     ["menuAppearanceBtn","deskAppearanceBtn","mMeAppearanceBtn"].forEach(function(id){ if($(id)) $(id).addEventListener("click", openAppearanceModal); });
     ["menuFeedbackBtn","deskFeedbackBtn","mMeFeedbackBtn"].forEach(function(id){ if($(id)) $(id).addEventListener("click", openFeedbackModal); });
