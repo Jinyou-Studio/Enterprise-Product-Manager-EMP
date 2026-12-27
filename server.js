@@ -920,7 +920,7 @@ function saveAccounts(arr) {
   broadcastChange("accounts");
 }
 function publicAccount(a) {
-  return { account: a.account, name: a.name, no: a.no, role: a.role };
+  return { account: a.account, name: a.name, no: a.no, phone: String(a.phone || "").trim(), role: a.role };
 }
 function findAccount(arr, identifier) {
   const k = String(identifier || "").trim().toLowerCase();
@@ -1455,6 +1455,7 @@ function doCreateOrder(user, body) {
     createdAt: stamp(),
     updatedAt: stamp(),
     maker: user.name || user.account,
+    makerPhone: String(user.phone || "").trim(),
     createdBy: user.account
   }, body || {}, {
     id: "po_" + Date.now() + "_" + crypto.randomBytes(3).toString("hex")
@@ -2330,10 +2331,12 @@ const server = http.createServer(async (req, res) => {
       const account = String(body.account || "").trim();
       const no = String(body.no || "A001").trim() || "A001";
       const name = String(body.name || "").trim() || account;
+      const phone = String(body.phone || "").trim();
       const rec = {
         account,
         name,
         no,
+        phone,
         password: String(body.password || "").trim(),
         role: "admin"
       };
@@ -2504,6 +2507,26 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
+    if (pathname === "/api/me/profile" && method === "PUT") {
+      const body = await readBody(req);
+      const accounts = loadAccounts();
+      const idx = accounts.findIndex(a => a.account === user.account);
+      if (idx < 0) return send(res, 404, { error: "当前账号不存在" });
+      const nextName = String(body.name || "").trim() || accounts[idx].account;
+      const nextPhone = String(body.phone || "").trim();
+      accounts[idx].name = nextName;
+      accounts[idx].phone = nextPhone;
+      saveAccounts(accounts);
+      const updated = publicAccount(accounts[idx]);
+      for (const s of sessions.values()) {
+        if (s && s.user && s.user.account === updated.account) {
+          s.user.name = updated.name;
+          s.user.phone = updated.phone;
+        }
+      }
+      return send(res, 200, { ok: true, user: updated });
+    }
+
     if (pathname === "/api/me/password" && method === "POST") {
       const body = await readBody(req);
       const oldPassword = String(body.oldPassword || "").trim();
@@ -2646,6 +2669,7 @@ const server = http.createServer(async (req, res) => {
           account,
           name: String(body.name || "").trim() || account,
           no: String(body.no || "").trim(),
+          phone: String(body.phone || "").trim(),
           password: String(body.password || "").trim(),
           role: targetRole
         };
@@ -2680,6 +2704,7 @@ const server = http.createServer(async (req, res) => {
           account: nextAccount,
           name: String(body.name || "").trim() || nextAccount,
           no: String(body.no || "").trim(),
+          phone: body.phone !== undefined ? String(body.phone || "").trim() : String(accounts[idx].phone || "").trim(),
           password: String(body.password || accounts[idx].password).trim(),
           role: nextRole
         };

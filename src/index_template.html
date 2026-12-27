@@ -2147,6 +2147,10 @@ body.app-mobile .mobile-tabbar{
         </div>
       </div>
       <div class="login-field">
+        <label for="regAdminPhone">手机号（选填）</label>
+        <div class="input-wrap"><input id="regAdminPhone" class="input-apple" type="tel" placeholder="如 13800000000（选填，用于自动匹配订货单抬头）" autocomplete="tel"></div>
+      </div>
+      <div class="login-field">
         <label for="regAdminPwd">登录密码（至少 4 位）<span class="req">*</span></label>
         <div class="input-wrap"><input id="regAdminPwd" class="input-apple" type="password" placeholder="请设置密码…" autocomplete="new-password"></div>
       </div>
@@ -2251,6 +2255,10 @@ body.app-mobile .mobile-tabbar{
       <button class="set-nav-item active" type="button" data-set-tab="general">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
         <span id="settingsTitle">通用</span>
+      </button>
+      <button class="set-nav-item" type="button" data-set-tab="profile">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.8 3.6-6.5 8-6.5s8 2.7 8 6.5"/></svg>
+        <span>个人资料</span>
       </button>
       <button class="set-nav-item" type="button" data-set-tab="appearance">
         <svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c3.31 0 6-2.69 6-6 0-4.96-4.49-9-10-9Z"/></svg>
@@ -2371,6 +2379,28 @@ body.app-mobile .mobile-tabbar{
         </div>
       </div>
 
+      <!-- 个人资料 -->
+      <div class="set-pane" data-set-pane="profile" hidden>
+        <div class="set-card">
+          <div class="set-row" style="flex-direction:column;align-items:stretch;gap:12px" data-set-kw="个人资料 姓名 手机号 账号 工号 profile name phone">
+            <div class="set-row-l">
+              <strong>个人资料</strong>
+              <span>姓名与手机号将用于自动匹配您填写的采购订货单抬头信息；账号、工号与岗位为系统分配项，不可修改。</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              <div><label for="profAccountInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">登录账号（不可修改）</label><input id="profAccountInp" class="ai-input" type="text" disabled style="opacity:.65;cursor:not-allowed"></div>
+              <div><label for="profNoInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">工号（不可修改）</label><input id="profNoInp" class="ai-input" type="text" disabled style="opacity:.65;cursor:not-allowed"></div>
+              <div style="grid-column:1 / -1"><label for="profRoleInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">岗位角色（不可修改）</label><input id="profRoleInp" class="ai-input" type="text" disabled style="opacity:.65;cursor:not-allowed"></div>
+              <div><label for="profNameInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">姓名</label><input id="profNameInp" class="ai-input" type="text" placeholder="请输入您的姓名"></div>
+              <div><label for="profPhoneInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">手机号（选填）</label><input id="profPhoneInp" class="ai-input" type="tel" placeholder="例如：138-0000-0000"></div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;padding-top:4px">
+              <button class="flat-dd-btn" id="setSaveProfileBtn" type="button" style="min-width:auto;padding:0 18px;background:var(--accent);border-color:var(--accent);color:#fff">保存个人资料</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- 外观 -->
       <div class="set-pane" data-set-pane="appearance" hidden>
         <div class="set-card">
@@ -2434,16 +2464,16 @@ body.app-mobile .mobile-tabbar{
           <div class="set-row" style="flex-direction:column;align-items:stretch;gap:12px">
             <div class="set-row-l">
               <strong>企业与采购单抬头信息</strong>
-              <span>配置后将自动同步至「采购订货单」打印/导出 PDF 抬头、「账期对账单」及收货仓库地址。</span>
+              <span>配置企业基础信息与默认收货地址；订货单联系人与电话优先匹配填单员工的个人资料。</span>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
               <div><label for="coNameInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">企业中文名称</label><input id="coNameInp" class="ai-input" type="text" placeholder="例如：XX 贸易有限公司"></div>
               <div><label for="coEnNameInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">企业英文名称（选填）</label><input id="coEnNameInp" class="ai-input" type="text" placeholder="例如：Example Trading Co., Ltd."></div>
               <div><label for="coContactInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">采购默认联系人</label><input id="coContactInp" class="ai-input" type="text" placeholder="例如：张经理"></div>
-              <div><label for="coPhoneInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">联系电话</label><input id="coPhoneInp" class="ai-input" type="text" placeholder="例如：138-0000-0000"></div>
+              <div><label for="coPhoneInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">默认联系电话</label><input id="coPhoneInp" class="ai-input" type="text" placeholder="例如：138-0000-0000"></div>
               <div style="grid-column:1 / -1"><label for="coEmailInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">联系邮箱 E-mail</label><input id="coEmailInp" class="ai-input" type="email" placeholder="例如：buyer@example.com"></div>
-              <div style="grid-column:1 / -1"><label for="coAddressInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">企业/办公地址（显示在订货单右上角）</label><input id="coAddressInp" class="ai-input" type="text" placeholder="例如：某某省某某市某某路 100 号"></div>
-              <div style="grid-column:1 / -1"><label for="coWarehouseInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">托运/快递收货仓库地址（订货单备注第 3 条）</label><input id="coWarehouseInp" class="ai-input" type="text" placeholder="例如：某某物流园 A 区 1 号仓库"></div>
+              <div style="grid-column:1 / -1"><label for="coAddressInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">企业/办公地址</label><input id="coAddressInp" class="ai-input" type="text" placeholder="例如：某某省某某市某某路 100 号"></div>
+              <div style="grid-column:1 / -1"><label for="coWarehouseInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">收货仓库地址</label><input id="coWarehouseInp" class="ai-input" type="text" placeholder="例如：某某物流园 A 区 1 号仓库"></div>
               <div style="grid-column:1 / -1"><label for="coWhContactInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">仓库收货联系人及电话</label><input id="coWhContactInp" class="ai-input" type="text" placeholder="例如：李仓管 139-0000-0000"></div>
             </div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px">
@@ -3794,7 +3824,7 @@ body.app-mobile .mobile-tabbar{
           </div>
           <div class="table-scroll">
             <table>
-              <thead><tr><th>姓名</th><th>工号</th><th>登录账号</th><th>岗位角色</th><th>主要权限范围</th><th style="text-align:right">操作</th></tr></thead>
+              <thead><tr><th>姓名</th><th>工号</th><th>登录账号</th><th>手机号</th><th>岗位角色</th><th>主要权限范围</th><th style="text-align:right">操作</th></tr></thead>
               <tbody id="accountTableBody"></tbody>
             </table>
           </div>
@@ -4178,6 +4208,7 @@ body.app-mobile .mobile-tabbar{
           <div class="f-item"><label for="a_account">登录账号<span class="req">*</span></label><input id="a_account" type="text" placeholder="如 limin（唯一不可重复）…" spellcheck="false"></div>
           <div class="f-item"><label for="a_no">工号<span class="req">*</span></label><input id="a_no" type="text" placeholder="如 S002 / W004（唯一不可重复）…" spellcheck="false"></div>
           <div class="f-item"><label for="a_name">姓名（选填）</label><input id="a_name" type="text" placeholder="如 张三（选填，允许重名）…"></div>
+          <div class="f-item"><label for="a_phone">手机号（选填）</label><input id="a_phone" type="tel" placeholder="如 13800000000（选填，自动匹配订货单抬头）…"></div>
           <div class="f-item">
             <label for="a_role">分配岗位角色<span class="req">*</span></label>
             <select id="a_role"></select>
@@ -5958,7 +5989,8 @@ body.app-mobile .mobile-tabbar{
   function normalizeAccount(a){
     return {
       account: String(a.account || "").trim(), name: String(a.name || "").trim(),
-      no: String(a.no || "").trim(), password: String(a.password || ""),
+      no: String(a.no || "").trim(), phone: String(a.phone || "").trim(),
+      password: String(a.password || ""),
       role: normalizeRoleId(a.role)
     };
   }
@@ -6400,7 +6432,7 @@ body.app-mobile .mobile-tabbar{
       $("loginSubmit").disabled = false; $("loginSubmit").textContent = "登 录";
       try{ localStorage.setItem(LAST_ACCT_KEY, user.account); }catch(e){}
       state.currentUser = user;
-      writeSession({account:user.account, name:user.name, no:user.no, role:user.role});
+      writeSession({account:user.account, name:user.name, no:user.no, phone:user.phone || "", role:user.role});
       renderAuth();
       state.pageId = "overview"; state.selected.clear();
       loadAllData();
@@ -8759,6 +8791,8 @@ body.app-mobile .mobile-tabbar{
       qualReq: $("po_qualReq").value.trim(),
       shipDate: $("po_shipDate").value.trim(),
       maker: $("po_maker").value.trim(),
+      makerPhone: (existingOrd && existingOrd.makerPhone) || (state.currentUser && state.currentUser.phone) || "",
+      createdBy: (existingOrd && existingOrd.createdBy) || currentAccount(),
       reviewer: $("po_reviewer").value.trim(),
       status: targetStatus,
       items: state.orderItems.map(function(i){
@@ -8890,12 +8924,16 @@ body.app-mobile .mobile-tabbar{
     var qtySum = items.reduce(function(s, i){ return s + (Number(i.qty) || 0); }, 0);
     var totalStr = "￥" + total.toLocaleString("zh-CN", {minimumFractionDigits:2, maximumFractionDigits:2});
     var payStr = (o && o.payment) === "其他" && o.paymentOther ? o.paymentOther : ((o && o.payment) || "账期");
+    var effContact = (o && o.maker) || (co && co.contact) || "—";
+    var effPhone = (o && o.makerPhone)
+      || (o && state.currentUser && (o.createdBy === state.currentUser.account || o.maker === state.currentUser.name) && state.currentUser.phone)
+      || (co && co.phone) || "—";
     var map = {
       "company.name": (co && co.name) || "示例企业有限公司",
       "company.enName": (co && co.enName) || "",
       "company.address": (co && co.address) || "（请在设置 → 企业信息中填写）",
-      "company.contact": (co && co.contact) || "—",
-      "company.phone": (co && co.phone) || "—",
+      "company.contact": effContact,
+      "company.phone": effPhone,
       "company.email": (co && co.email) || "—",
       "company.warehouseText": (co && co.warehouseText) || "（请在设置 → 企业信息中配置收货仓库地址）",
       "company.warehouseContact": (co && co.warehouseContact) || "—",
@@ -8912,6 +8950,7 @@ body.app-mobile .mobile-tabbar{
       "order.qualReq": (o && o.qualReq) || "符合样品及质检标准",
       "order.shipDate": (o && o.shipDate) || "按双方约定交期",
       "order.maker": (o && o.maker) || "",
+      "order.makerPhone": effPhone,
       "order.reviewer": (o && o.reviewer) || "",
       "order.totalQty": String(qtySum),
       "order.totalAmount": totalStr,
@@ -9986,13 +10025,14 @@ body.app-mobile .mobile-tabbar{
           '<td><strong>'+esc(a.name)+'</strong></td>' +
           '<td class="tabular">'+esc(a.no || "—")+'</td>' +
           '<td class="tabular">'+esc(a.account)+'</td>' +
+          '<td class="tabular" style="color:var(--ink-2)">'+esc(a.phone || "—")+'</td>' +
           '<td><span class="role-pill '+esc(normalizeRoleId(a.role))+'">'+esc(rObj.name)+'</span></td>' +
           '<td style="font-size:12px;color:var(--ink-2)">'+esc(pSummary)+'</td>' +
           '<td style="text-align:right;white-space:nowrap">' +
             '<button class="op-btn" type="button" data-aact="edit" data-acc="'+esc(a.account)+'">编辑</button>' +
             '<button class="op-btn danger" type="button" data-aact="delete" data-acc="'+esc(a.account)+'">删除</button>' +
           '</td></tr>';
-      }).join("") : '<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--ink-3)">暂无可管理的下级员工账号，点击右上角「＋ 开通员工账号」创建</td></tr>';
+      }).join("") : '<tr><td colspan="7" style="text-align:center;padding:28px;color:var(--ink-3)">暂无可管理的下级员工账号，点击右上角「＋ 开通员工账号」创建</td></tr>';
     }).catch(function(e){ toast(e.message, "error"); });
   }
 
@@ -10678,6 +10718,7 @@ body.app-mobile .mobile-tabbar{
       $("accountTitle").textContent = a ? "编辑员工账号" : "开通员工账号";
       $("a_name").value = a ? a.name : ""; $("a_no").value = a ? a.no : "";
       $("a_account").value = a ? a.account : "";
+      if($("a_phone")) $("a_phone").value = a ? (a.phone || "") : "";
       $("a_role").value = a && allowed.indexOf(normalizeRoleId(a.role)) >= 0 ? normalizeRoleId(a.role) : roles[0].id;
       $("a_password").value = ""; $("a_password").placeholder = a ? "留空保持原密码…" : "至少 4 位…";
       $("accountEditorError").classList.remove("show");
@@ -10687,6 +10728,7 @@ body.app-mobile .mobile-tabbar{
   function saveAccountForm(e){
     e.preventDefault();
     var account = $("a_account").value.trim(), no = $("a_no").value.trim(), name = $("a_name").value.trim() || account,
+        phone = ($("a_phone") && $("a_phone").value || "").trim(),
         password = $("a_password").value.trim(), role = normalizeRoleId($("a_role").value);
     var isEdit = !!state.accountEditorKey;
     var showErr = function(m){ $("accountEditorError").textContent = m; $("accountEditorError").classList.add("show"); };
@@ -10695,7 +10737,7 @@ body.app-mobile .mobile-tabbar{
     if(!password && !isEdit) return showErr("请设置密码（至少 4 位）");
     if(password && password.length < 4) return showErr("密码至少 4 位");
     if(SERVER_MODE){
-      var body = { account:account, name:name, no:no, role:role }; if(password) body.password = password;
+      var body = { account:account, name:name, no:no, phone:phone, role:role }; if(password) body.password = password;
       var path = isEdit ? "/api/accounts/" + encodeURIComponent(state.accountEditorKey) : "/api/accounts";
       api(path, {method:isEdit?"PUT":"POST", body:body}).then(function(){ closeOverlay("accountOverlay"); renderAccountsPage(); toast("账号已保存"); })
         .catch(function(err){ showErr(err.message); });
@@ -10709,7 +10751,7 @@ body.app-mobile .mobile-tabbar{
       return [x.account, x.no].some(function(v){ return ids.indexOf(String(v || "").trim().toLowerCase()) >= 0; });
     });
     if(dup) return showErr("登录账号或工号已被其他员工使用，不可重复");
-    var rec = { account:account, name:name, no:no, role:role, password: password || (idx >= 0 ? list[idx].password : "") };
+    var rec = { account:account, name:name, no:no, phone:phone, role:role, password: password || (idx >= 0 ? list[idx].password : "") };
     if(idx >= 0) list[idx] = rec; else list.push(rec);
     saveAccounts(list); closeOverlay("accountOverlay"); renderAccountsPage(); toast("账号已保存");
   }
@@ -10900,6 +10942,7 @@ body.app-mobile .mobile-tabbar{
     var account = $("regAdminAccount").value.trim();
     var no = ($("regAdminNo").value || "A001").trim();
     var name = $("regAdminName").value.trim() || account;
+    var phone = ($("regAdminPhone") && $("regAdminPhone").value || "").trim();
     var pwd = $("regAdminPwd").value.trim();
     var pwd2 = $("regAdminPwd2").value.trim();
     if(!account || !no || pwd.length < 4){
@@ -10918,16 +10961,16 @@ body.app-mobile .mobile-tabbar{
         return;
       }
       if(SERVER_MODE){
-        return api("/api/auth/register-admin", {method:"POST", body:{name:name, no:no, account:account, password:pwd}}).then(function(d){
+        return api("/api/auth/register-admin", {method:"POST", body:{name:name, no:no, phone:phone, account:account, password:pwd}}).then(function(d){
           setToken(d.token); state.currentUser = d.user; writeSession(d.user);
           toggleAdminRegMode(false); renderAuth(); loadAllData();
           toast("管理员注册成功，已自动登录，请前往「账号与权限」分配员工账号");
         });
       }
       var list = loadAccounts();
-      list.push({account:account, name:name, no:no, password:pwd, role:"admin"});
+      list.push({account:account, name:name, no:no, phone:phone, password:pwd, role:"admin"});
       saveAccounts(list);
-      var u = {account:account, name:name, no:no, role:"admin"};
+      var u = {account:account, name:name, no:no, phone:phone, role:"admin"};
       state.currentUser = u; writeSession(u);
       toggleAdminRegMode(false); renderAuth(); loadAllData();
       toast("管理员注册成功，已自动登录，请前往「账号与权限」分配员工账号");
@@ -11150,6 +11193,12 @@ body.app-mobile .mobile-tabbar{
       if($("prefRealtime")) $("prefRealtime").checked = p.realtime !== false;
       if($("prefSplash")) $("prefSplash").checked = p.splash !== false;
       syncWeatherSelectorsUI();
+      var cu = state.currentUser;
+      if($("profAccountInp")) $("profAccountInp").value = (cu && cu.account) || "";
+      if($("profNoInp")) $("profNoInp").value = (cu && cu.no) || "";
+      if($("profRoleInp")) $("profRoleInp").value = cu ? roleLabel(cu.role) : "";
+      if($("profNameInp")) $("profNameInp").value = (cu && cu.name) || "";
+      if($("profPhoneInp")) $("profPhoneInp").value = (cu && cu.phone) || "";
       if($("setBackupZipBtn")) $("setBackupZipBtn").hidden = !(hasPerm("role:manage") && SERVER_MODE);
       if($("setNavAiBtn")) $("setNavAiBtn").hidden = !(hasPerm("role:manage") && SERVER_MODE);
       var co = getCompanyProfile();
@@ -12068,6 +12117,12 @@ body.app-mobile .mobile-tabbar{
       };
       saveWeatherLoc(loc);
       syncWeatherSelectorsUI();
+      var cu = state.currentUser;
+      if($("profAccountInp")) $("profAccountInp").value = (cu && cu.account) || "";
+      if($("profNoInp")) $("profNoInp").value = (cu && cu.no) || "";
+      if($("profRoleInp")) $("profRoleInp").value = cu ? roleLabel(cu.role) : "";
+      if($("profNameInp")) $("profNameInp").value = (cu && cu.name) || "";
+      if($("profPhoneInp")) $("profPhoneInp").value = (cu && cu.phone) || "";
       fetchWeatherForLoc(loc, true).then(function(res){
         if(res && res.ok){
           loc.lat = res.lat; loc.lon = res.lon;
@@ -12080,6 +12135,34 @@ body.app-mobile .mobile-tabbar{
     }
 
     ["menuSettingsBtn","deskSettingsBtn","mMeSettingsBtn"].forEach(function(id){ if($(id)) $(id).addEventListener("click", openSettingsModal); });
+    if($("setSaveProfileBtn")) $("setSaveProfileBtn").addEventListener("click", function(){
+      if(!state.currentUser) return;
+      var nextName = ($("profNameInp") && $("profNameInp").value || "").trim() || state.currentUser.account;
+      var nextPhone = ($("profPhoneInp") && $("profPhoneInp").value || "").trim();
+      var btn = $("setSaveProfileBtn");
+      btn.disabled = true; btn.textContent = "保存中…";
+      var done = function(updated){
+        btn.disabled = false; btn.textContent = "保存个人资料";
+        state.currentUser = Object.assign({}, state.currentUser, { name: updated.name, phone: updated.phone || "" });
+        writeSession(state.currentUser);
+        renderAuth();
+        if(state.pageId === "overview") updateHeroClock();
+        toast("个人资料已更新");
+      };
+      if(SERVER_MODE){
+        api("/api/me/profile", { method:"PUT", body:{ name:nextName, phone:nextPhone } }).then(function(d){
+          done((d && d.user) || { name:nextName, phone:nextPhone });
+        }).catch(function(err){
+          btn.disabled = false; btn.textContent = "保存个人资料";
+          toast((err && err.message) || "保存失败", "error");
+        });
+        return;
+      }
+      var list = loadAccounts();
+      var idx = list.findIndex(function(a){ return a.account === state.currentUser.account; });
+      if(idx >= 0){ list[idx].name = nextName; list[idx].phone = nextPhone; saveAccounts(list); }
+      done({ name:nextName, phone:nextPhone });
+    });
     if($("ovWxCityBtn")) $("ovWxCityBtn").addEventListener("click", function(){
       openSettingsModal("general");
       setTimeout(function(){
@@ -12145,6 +12228,12 @@ body.app-mobile .mobile-tabbar{
         fetchWeatherForLoc(loc, true).then(function(res){
           sw.disabled = false;
           syncWeatherSelectorsUI();
+      var cu = state.currentUser;
+      if($("profAccountInp")) $("profAccountInp").value = (cu && cu.account) || "";
+      if($("profNoInp")) $("profNoInp").value = (cu && cu.no) || "";
+      if($("profRoleInp")) $("profRoleInp").value = cu ? roleLabel(cu.role) : "";
+      if($("profNameInp")) $("profNameInp").value = (cu && cu.name) || "";
+      if($("profPhoneInp")) $("profPhoneInp").value = (cu && cu.phone) || "";
           if(res && res.ok) toast("已定位至：" + (res.city || "当前位置"));
           else toast("已获取定位坐标，暂无法连接天气服务", "error");
         });
