@@ -30,6 +30,16 @@
       "mode-dialog.html",
       "package.json"
     ],
+    "extraResources": [
+      { "from": "../server.js", "to": "server/server.js" },
+      { "from": "../index.html", "to": "server/index.html" },
+      { "from": "../geo-cn.json", "to": "server/geo-cn.json" },
+      { "from": "../VERSION", "to": "server/VERSION" },
+      { "from": "../manifest.webmanifest", "to": "server/manifest.webmanifest" },
+      { "from": "../app-icon.png", "to": "server/app-icon.png" },
+      { "from": "../logo-mark.png", "to": "server/logo-mark.png" },
+      { "from": "../logo-full.png", "to": "server/logo-full.png" }
+    ],
     "mac": {
       "category": "public.app-category.business",
       "icon": "icon.png",

@@ -14,5 +14,6 @@ contextBridge.exposeInMainWorld("OPDB_DESKTOP", {
   openModeDialog: () => ipcRenderer.invoke("desktop:open-mode-dialog"),
   discoverHosts: () => ipcRenderer.invoke("desktop:discover-hosts"),
   pickDataDir: curPath => ipcRenderer.invoke("desktop:pick-data-dir", curPath),
-  openLocalPath: dirPath => ipcRenderer.invoke("desktop:open-local-path", dirPath)
+  openLocalPath: dirPath => ipcRenderer.invoke("desktop:open-local-path", dirPath),
+  getUpdateConfig: () => ipcRenderer.invoke("desktop:get-update-config")
 });

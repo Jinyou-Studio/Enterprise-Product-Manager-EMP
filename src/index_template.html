@@ -11243,8 +11243,35 @@ body.app-mobile .mobile-tabbar{
     if($("deskBackupBtn")) $("deskBackupBtn").addEventListener("click", function(){ closeDeskPop(); downloadServerBackup(); });
     function checkAppUpdate(){
       var curVer = "{{APP_VERSION}}", curBuild = "2026.12.26";
+      var checkRemoteRelease = function(localVer, localBuild){
+        if(!(window.OPDB_DESKTOP && window.OPDB_DESKTOP.getUpdateConfig)){
+          toast("当前已是最新版本（v" + localVer + " · Build " + localBuild + "）");
+          return;
+        }
+        window.OPDB_DESKTOP.getUpdateConfig().then(function(ucfg){
+          if(!ucfg || !ucfg.enabled || !ucfg.repo){
+            toast("当前已是最新版本（v" + localVer + " · Build " + localBuild + "）");
+            return;
+          }
+          fetch("https://api.github.com/repos/" + ucfg.repo + "/releases/latest", {cache:"no-store"})
+            .then(function(r){ return r.ok ? r.json() : null; })
+            .then(function(rel){
+              var tag = rel && rel.tag_name ? String(rel.tag_name).replace(/^v/i, "") : "";
+              if(tag && tag !== localVer){
+                toast("发现新版本 v" + tag + "，正在打开下载页…");
+                if(rel.html_url) window.open(rel.html_url, "_blank");
+              }else{
+                toast("当前已是最新版本（v" + localVer + " · Build " + localBuild + "）");
+              }
+            }).catch(function(){
+              toast("当前已是最新版本（v" + localVer + " · Build " + localBuild + "）");
+            });
+        }).catch(function(){
+          toast("当前已是最新版本（v" + localVer + " · Build " + localBuild + "）");
+        });
+      };
       if(!SERVER_MODE){
-        toast("当前已是最新版本（v" + curVer + " · Build " + curBuild + "）");
+        checkRemoteRelease(curVer, curBuild);
         return;
       }
       toast("正在检查主机版本…");
@@ -11254,7 +11281,7 @@ body.app-mobile .mobile-tabbar{
           toast("发现主机新版本 v" + sv + "，正在刷新同步…");
           setTimeout(function(){ window.location.reload(); }, 900);
         }else{
-          toast("当前已是最新版本（v" + sv + " · Build " + sb + "）");
+          checkRemoteRelease(sv, sb);
         }
       }).catch(function(){
         toast("检查更新失败，请确认与局域网主机连接正常", "error");

@@ -6,6 +6,7 @@ const os = require("os");
 const dgram = require("dgram");
 const http = require("http");
 const https = require("https");
+const net = require("net");
 const { spawn } = require("child_process");
 
 // 避免部分 Intel Mac / macOS 下 Chromium 33 SkiaGraphite 合成块在输入框聚焦时出现灰块撕裂
@@ -16,12 +17,17 @@ if (process.platform === "darwin") {
 const CONFIG_PATH = path.join(app.getPath("userData"), "opdb-client-config.json");
 const DISCOVERY_PORT = 41234;
 const DISCOVERY_MAGIC = "OPENPRODUCTDB_DISCOVER_V1";
+// GitHub Releases 在线检查更新开关（私有仓库期间默认关闭，公开后置为 true 并填写 owner/repo）
+const GITHUB_UPDATE_CONFIG = { enabled: false, repo: "" };
 
 let mainWin = null;
 let serverDlg = null;
 let tray = null;
 let isQuitting = false;
 let handlingAutoReinstall = false;
+let builtinServerProc = null;
+let builtinServerUrl = "";
+let builtinServerStderr = "";
 
 function loadConfig() {
   try {
@@ -145,8 +151,9 @@ function discoverServers(timeoutMs) {
 function updateTrayMenu() {
   if (!tray) return;
   const cfg = loadConfig();
+  const activeUrl = builtinServerUrl || cfg.serverUrl || "";
   const menu = Menu.buildFromTemplate([
-    { label: cfg.serverUrl ? ("已连接：" + cfg.serverUrl) : "OpenProductDB 客户端", enabled: false },
+    { label: activeUrl ? ("已连接：" + activeUrl) : "OpenProductDB 客户端", enabled: false },
     { type: "separator" },
     {
       label: "显示主窗口",
@@ -156,6 +163,13 @@ function updateTrayMenu() {
       }
     },
     { label: "切换服务端地址…", click: () => openServerDialog(false) },
+    {
+      label: "使用本机内置服务",
+      click: async () => {
+        saveConfig({ serverUrl: "" });
+        await connectAndLoadWorkspace();
+      }
+    },
     { type: "separator" },
     {
       label: "退出软件",
@@ -185,21 +199,120 @@ function ensureTray() {
   } catch (e) {}
 }
 
+function getBuiltinServerPath() {
+  return app.isPackaged
+    ? path.join(process.resourcesPath, "server", "server.js")
+    : path.join(__dirname, "..", "server.js");
+}
+
+function findFreePort(preferredPort) {
+  const tryListen = p => new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.once("error", err => reject(err));
+    srv.listen(p, "0.0.0.0", () => {
+      const addr = srv.address();
+      const chosen = addr && typeof addr === "object" ? addr.port : p;
+      srv.close(() => resolve(chosen));
+    });
+  });
+  return tryListen(preferredPort || 8080).catch(() => tryListen(0));
+}
+
+function stopBuiltinServer() {
+  if (!builtinServerProc) return;
+  const proc = builtinServerProc;
+  builtinServerProc = null;
+  builtinServerUrl = "";
+  try {
+    if (!proc.killed) proc.kill("SIGTERM");
+  } catch (e) {}
+}
+
+async function startBuiltinServer() {
+  if (builtinServerProc && builtinServerUrl && await checkHealth(builtinServerUrl, 800)) {
+    return builtinServerUrl;
+  }
+  stopBuiltinServer();
+  const serverPath = getBuiltinServerPath();
+  if (!fs.existsSync(serverPath)) {
+    throw new Error("内置服务端文件缺失：" + serverPath + "\n请重新安装最新版本 OpenProductDB。");
+  }
+  const port = await findFreePort(8080);
+  const targetUrl = "http://127.0.0.1:" + port;
+  builtinServerStderr = "";
+
+  const env = Object.assign({}, process.env, {
+    ELECTRON_RUN_AS_NODE: "1",
+    PORT: String(port)
+  });
+  // 不硬传 DATA_DIR，由 server.js 自行按 DATA_DIR > USER_DATA_HOME/storage-config.json > USER_DATA_HOME 解析
+  delete env.DATA_DIR;
+
+  let exitedEarly = false;
+  let exitCode = null;
+  const proc = spawn(process.execPath, [serverPath], {
+    env,
+    cwd: path.dirname(serverPath),
+    stdio: ["ignore", "pipe", "pipe"]
+  });
+  builtinServerProc = proc;
+
+  const appendLog = chunk => {
+    builtinServerStderr = (builtinServerStderr + String(chunk || "")).slice(-4000);
+  };
+  if (proc.stderr) proc.stderr.on("data", appendLog);
+  if (proc.stdout) proc.stdout.on("data", appendLog);
+  proc.on("exit", code => {
+    exitedEarly = true;
+    exitCode = code;
+    if (builtinServerProc === proc) {
+      builtinServerProc = null;
+      builtinServerUrl = "";
+    }
+  });
+  proc.on("error", err => {
+    exitedEarly = true;
+    appendLog("\n" + (err && err.message ? err.message : err));
+  });
+
+  const deadline = Date.now() + 10000;
+  while (Date.now() < deadline) {
+    if (exitedEarly) {
+      throw new Error("内置服务端进程异常退出（退出码 " + exitCode + "）：\n" + (builtinServerStderr.trim() || "无详细日志"));
+    }
+    if (await checkHealth(targetUrl, 450)) {
+      builtinServerUrl = targetUrl;
+      return targetUrl;
+    }
+    await new Promise(r => setTimeout(r, 200));
+  }
+  stopBuiltinServer();
+  throw new Error("内置服务端启动超时（端口 " + port + "）：\n" + (builtinServerStderr.trim() || "健康检查未通过"));
+}
+
 async function resolveTargetServer() {
   const cfg = loadConfig();
   if (cfg.serverUrl && await checkHealth(cfg.serverUrl, 1600)) {
     return cfg.serverUrl;
   }
-  const found = await discoverServers(1800);
+  const found = await discoverServers(1600);
   if (found.length > 0) {
     saveConfig({ serverUrl: found[0].url });
     return found[0].url;
   }
-  return "";
+  return await startBuiltinServer();
 }
 
 async function connectAndLoadWorkspace() {
-  const target = await resolveTargetServer();
+  let target = "";
+  try {
+    target = await resolveTargetServer();
+  } catch (e) {
+    dialog.showErrorBox("OpenProductDB 启动失败", (e && e.message) ? e.message : String(e));
+    openServerDialog(true);
+    return;
+  }
   updateTrayMenu();
   if (!target) {
     openServerDialog(true);
@@ -331,6 +444,7 @@ function startMacDmgWatcher() {
   setInterval(checkNewDmg, 2500).unref();
 }
 
+ipcMain.handle("desktop:get-update-config", () => GITHUB_UPDATE_CONFIG);
 ipcMain.handle("desktop:get-config", () => loadConfig());
 ipcMain.handle("desktop:open-mode-dialog", () => { openServerDialog(false); return true; });
 ipcMain.handle("desktop:discover-hosts", () => discoverServers(1800));
@@ -397,4 +511,10 @@ app.whenReady().then(() => {
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
 });
-app.on("before-quit", () => { isQuitting = true; });
+app.on("before-quit", () => {
+  isQuitting = true;
+  stopBuiltinServer();
+});
+app.on("will-quit", () => {
+  stopBuiltinServer();
+});

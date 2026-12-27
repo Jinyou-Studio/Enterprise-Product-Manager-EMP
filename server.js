@@ -27,9 +27,20 @@ const APP_VERSION = (() => {
   catch (e) { return "0.0.1"; }
 })();
 const APP_BUILD = "2026.12.26";
-const STORAGE_CONFIG_FILE = process.env.STORAGE_CONFIG_FILE || path.join(ROOT, "storage-config.json");
-const DEFAULT_DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(ROOT, "data");
-const DEFAULT_BACKUP_DIR = process.env.BACKUP_DIR ? path.resolve(process.env.BACKUP_DIR) : path.join(ROOT, "backups");
+const USER_DATA_HOME = process.platform === "linux"
+  ? path.join(os.homedir(), "OpenProductDB Data")
+  : path.join(os.homedir(), "Documents", "OpenProductDB Data");
+const LEGACY_DATA_DIR = path.join(ROOT, "data");
+const LEGACY_STORAGE_CONFIG_FILE = path.join(ROOT, "storage-config.json");
+const STORAGE_CONFIG_FILE = process.env.STORAGE_CONFIG_FILE
+  ? path.resolve(process.env.STORAGE_CONFIG_FILE)
+  : path.join(USER_DATA_HOME, "storage-config.json");
+const DEFAULT_DATA_DIR = process.env.DATA_DIR
+  ? path.resolve(process.env.DATA_DIR)
+  : USER_DATA_HOME;
+const DEFAULT_BACKUP_DIR = process.env.BACKUP_DIR
+  ? path.resolve(process.env.BACKUP_DIR)
+  : path.join(DEFAULT_DATA_DIR, "backups");
 
 let DATA_DIR = DEFAULT_DATA_DIR;
 let UPLOADS_DIR = path.join(DATA_DIR, "uploads");
@@ -45,18 +56,146 @@ let FEEDBACK_FILE = path.join(DATA_DIR, "feedback.json");
 let API_KEYS_FILE = path.join(DATA_DIR, "api_keys.json");
 const INDEX_FILE = path.join(ROOT, "index.html");
 
-function readStorageConfig() {
+const BUSINESS_JSON_FILES = [
+  "products.json",
+  "meta.json",
+  "accounts.json",
+  "orders.json",
+  "audit.json",
+  "cache.json",
+  "api_keys.json"
+];
+
+function hasValidBusinessData(dir) {
+  if (!dir || !fs.existsSync(dir)) return false;
+  for (const fname of BUSINESS_JSON_FILES) {
+    const fp = path.join(dir, fname);
+    if (!fs.existsSync(fp)) continue;
+    try {
+      const raw = fs.readFileSync(fp, "utf8").trim();
+      if (raw) {
+        JSON.parse(raw);
+        return true;
+      }
+    } catch (e) {}
+  }
+  const upDir = path.join(dir, "uploads");
+  if (fs.existsSync(upDir)) {
+    try {
+      const files = fs.readdirSync(upDir).filter(n => !n.startsWith("."));
+      if (files.length > 0) return true;
+    } catch (e) {}
+  }
+  return false;
+}
+
+function ensureDirWritable(dir, label) {
   try {
-    const j = JSON.parse(fs.readFileSync(STORAGE_CONFIG_FILE, "utf8"));
+    fs.mkdirSync(dir, { recursive: true });
+    const probe = path.join(dir, ".opdb-write-test-" + process.pid + "-" + Date.now());
+    fs.writeFileSync(probe, "ok");
+    fs.unlinkSync(probe);
+  } catch (e) {
+    console.error("[致命错误] " + (label || "数据目录") + "不可写：" + dir + "（" + e.message + "）");
+    process.exit(1);
+  }
+}
+
+function readStorageConfigFile(filePath) {
+  try {
+    const j = JSON.parse(fs.readFileSync(filePath, "utf8"));
     return j && typeof j === "object" ? j : {};
   } catch (e) { return {}; }
 }
+
+function readStorageConfig() {
+  const cur = readStorageConfigFile(STORAGE_CONFIG_FILE);
+  if (cur.customDataDir || cur.dataDir) return cur;
+  if (path.resolve(STORAGE_CONFIG_FILE) !== path.resolve(LEGACY_STORAGE_CONFIG_FILE)) {
+    const leg = readStorageConfigFile(LEGACY_STORAGE_CONFIG_FILE);
+    if (leg.customDataDir || leg.dataDir) return leg;
+  }
+  return cur;
+}
+
+function formatMigrationStamp() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, "0");
+  return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+}
+
+function initExternalStorageAndMigrate() {
+  if (process.env.DATA_DIR) {
+    ensureDirWritable(DEFAULT_DATA_DIR, "DATA_DIR 数据目录");
+    return;
+  }
+  // 1. 先判外置目录是否已有有效业务数据：只要有，立即跳过迁移（防标记丢失导致覆盖）
+  if (hasValidBusinessData(USER_DATA_HOME)) {
+    ensureDirWritable(USER_DATA_HOME, "默认数据目录");
+    const markerFile = path.join(USER_DATA_HOME, ".migrated");
+    if (!fs.existsSync(markerFile)) {
+      try {
+        fs.writeFileSync(markerFile, JSON.stringify({ detectedAt: new Date().toISOString(), reason: "existing-valid-data" }, null, 2));
+      } catch (e) {}
+    }
+    return;
+  }
+
+  // 2. 再判旧 ROOT/storage-config.json（或外置 storage-config.json）是否已指向外部有效目录（如 NAS / 外接硬盘）
+  const curCfg = readStorageConfigFile(STORAGE_CONFIG_FILE);
+  const legCfg = path.resolve(STORAGE_CONFIG_FILE) !== path.resolve(LEGACY_STORAGE_CONFIG_FILE)
+    ? readStorageConfigFile(LEGACY_STORAGE_CONFIG_FILE)
+    : {};
+  const configuredDir = String(curCfg.customDataDir || curCfg.dataDir || legCfg.customDataDir || legCfg.dataDir || "").trim();
+  if (configuredDir && path.resolve(configuredDir) !== path.resolve(USER_DATA_HOME) && hasValidBusinessData(path.resolve(configuredDir))) {
+    ensureDirWritable(USER_DATA_HOME, "配置目录");
+    if (!curCfg.customDataDir && legCfg && (legCfg.customDataDir || legCfg.dataDir)) {
+      try {
+        fs.writeFileSync(STORAGE_CONFIG_FILE, JSON.stringify({
+          customDataDir: path.resolve(configuredDir),
+          migratedFrom: LEGACY_STORAGE_CONFIG_FILE,
+          updatedAt: new Date().toISOString()
+        }, null, 2));
+      } catch (e) {
+        console.error("[致命错误] 无法保存外部存储配置到 " + STORAGE_CONFIG_FILE + "：" + e.message);
+        process.exit(1);
+      }
+    }
+    return;
+  }
+
+  // 3. 仅当外置目录无有效数据、且未配置外部目录时，才检查旧 ROOT/data 是否需要迁移
+  ensureDirWritable(USER_DATA_HOME, "默认数据目录");
+  if (path.resolve(LEGACY_DATA_DIR) !== path.resolve(USER_DATA_HOME) && hasValidBusinessData(LEGACY_DATA_DIR)) {
+    const backupDir = path.join(path.dirname(USER_DATA_HOME), "OpenProductDB Data.migration-backup-" + formatMigrationStamp());
+    try {
+      console.log("[数据迁移] 检测到旧版数据目录：" + LEGACY_DATA_DIR);
+      console.log("[数据迁移] 正在生成迁移前备份：" + backupDir);
+      fs.cpSync(LEGACY_DATA_DIR, backupDir, { recursive: true, force: false });
+      console.log("[数据迁移] 正在复制数据至外置目录：" + USER_DATA_HOME);
+      fs.cpSync(LEGACY_DATA_DIR, USER_DATA_HOME, { recursive: true, force: true });
+      if (!hasValidBusinessData(USER_DATA_HOME)) {
+        throw new Error("迁移校验未通过：目标目录未检测到有效业务数据");
+      }
+      fs.writeFileSync(path.join(USER_DATA_HOME, ".migrated"), JSON.stringify({
+        migratedAt: new Date().toISOString(),
+        source: LEGACY_DATA_DIR,
+        backup: backupDir
+      }, null, 2));
+      console.log("[数据迁移] 迁移完成，旧目录已保留未删除。");
+    } catch (e) {
+      console.error("[致命错误] 数据迁移失败，已中止启动（源数据未删除）：" + e.message);
+      process.exit(1);
+    }
+  }
+}
+
 function applyDataPaths(customDir) {
   const clean = String(customDir || "").trim();
   const isCustom = !!(clean && path.resolve(clean) !== path.resolve(DEFAULT_DATA_DIR));
   DATA_DIR = isCustom ? path.resolve(clean) : DEFAULT_DATA_DIR;
   UPLOADS_DIR = path.join(DATA_DIR, "uploads");
-  BACKUP_DIR = isCustom ? path.join(DATA_DIR, "backups") : DEFAULT_BACKUP_DIR;
+  BACKUP_DIR = process.env.BACKUP_DIR ? path.resolve(process.env.BACKUP_DIR) : path.join(DATA_DIR, "backups");
   ACCOUNTS_FILE = path.join(DATA_DIR, "accounts.json");
   TOKENS_FILE = path.join(DATA_DIR, "tokens.json");
   PRODUCTS_FILE = path.join(DATA_DIR, "products.json");
@@ -66,11 +205,13 @@ function applyDataPaths(customDir) {
   ORDERS_FILE = path.join(DATA_DIR, "orders.json");
   FEEDBACK_FILE = path.join(DATA_DIR, "feedback.json");
   API_KEYS_FILE = path.join(DATA_DIR, "api_keys.json");
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+  ensureDirWritable(DATA_DIR, "数据目录");
   fs.mkdirSync(UPLOADS_DIR, { recursive: true });
   fs.mkdirSync(BACKUP_DIR, { recursive: true });
 }
-applyDataPaths(process.env.DATA_DIR ? "" : readStorageConfig().customDataDir);
+initExternalStorageAndMigrate();
+const initCfg = readStorageConfig();
+applyDataPaths(process.env.DATA_DIR ? "" : (initCfg.customDataDir || initCfg.dataDir));
 const TEXT_FIELDS = ["产品货号", "产品中文名称", "SKU号", "产品规格", "成本单位", "负责人", "备注", "小包装", "装箱规格", "录入账号"];
 const IMAGE_FIELDS = ["产品主图", "产品SKU图"];
 const REQUIRED = ["产品货号", "产品中文名称", "产品规格", "成本货币", "成本单位"];
@@ -2309,7 +2450,9 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
       return res.end(method === "HEAD" ? undefined : html);
     } catch (e) {
-      return send(res, 500, { error: "index.html 不存在" });
+      const msg = "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"UTF-8\"><title>OpenProductDB</title></head><body style=\"font-family:-apple-system,sans-serif;padding:40px;color:#1d1d1f\"><h2>前端页面文件缺失</h2><p>未找到 index.html（" + INDEX_FILE + "），请重新安装最新版本 OpenProductDB。</p></body></html>";
+      res.writeHead(500, { "Content-Type": "text/html; charset=utf-8" });
+      return res.end(method === "HEAD" ? undefined : msg);
     }
   }
   if (pathname === "/favicon.ico" || pathname === "/logo-mark.png" || pathname === "/logo-full.png" || pathname === "/app-icon.png") {
