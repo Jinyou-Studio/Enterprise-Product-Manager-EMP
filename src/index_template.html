@@ -6967,28 +6967,55 @@ body.app-mobile .mobile-tabbar{
     }else{
       var lat = isFinite(Number(cfg.lat)) ? Number(cfg.lat) : 39.9042;
       var lon = isFinite(Number(cfg.lon)) ? Number(cfg.lon) : 116.4074;
-      var pGeo = (!isFinite(Number(cfg.lat)) && cfg.city)
-        ? fetch("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(cfg.city.replace(/(省|市|区|县)/g, "")) + "&count=1&language=zh&format=json")
+      var pGeo;
+      if(!isFinite(Number(cfg.lat)) && (cfg.city || cfg.cityName || cfg.stateName)){
+        var rawCandidates = [cfg.districtName, cfg.cityName, cfg.stateName, cfg.city].filter(Boolean);
+        var qNames = [];
+        rawCandidates.forEach(function(s){
+          var t1 = String(s).trim();
+          var t2 = t1.replace(/(省|市|自治区|特别行政区|区|县)$/g, "").trim();
+          if(t1 && qNames.indexOf(t1) < 0) qNames.push(t1);
+          if(t2 && qNames.indexOf(t2) < 0) qNames.push(t2);
+        });
+        var ccQ = cfg.countryIso ? ("&countryCode=" + encodeURIComponent(cfg.countryIso)) : "";
+        pGeo = (function tryNext(i){
+          if(i >= qNames.length) return Promise.resolve({ lat:lat, lon:lon, city:cfg.city || "北京市" });
+          return fetch("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(qNames[i]) + "&count=1&language=zh&format=json" + ccQ)
             .then(function(r){ return r.json(); })
             .then(function(g){
               if(g && g.results && g.results[0]) return { lat:g.results[0].latitude, lon:g.results[0].longitude, city:cfg.city || g.results[0].name };
-              return { lat:lat, lon:lon, city:cfg.city || "北京市" };
-            }).catch(function(){ return { lat:lat, lon:lon, city:cfg.city || "北京市" }; })
-        : Promise.resolve({ lat:lat, lon:lon, city:cfg.city || "北京市" });
+              return tryNext(i + 1);
+            }).catch(function(){ return tryNext(i + 1); });
+        })(0);
+      }else if(isFinite(Number(cfg.lat)) && isFinite(Number(cfg.lon)) && !cfg.city){
+        pGeo = fetch("https://nominatim.openstreetmap.org/reverse?format=json&lat=" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon) + "&zoom=10&accept-language=zh-CN")
+          .then(function(r){ return r.json(); })
+          .then(function(rev){
+            var addr = (rev && rev.address) || {};
+            var c1 = addr.city || addr.town || addr.county || addr.state || "";
+            var c2 = addr.suburb || addr.district || addr.city_district || "";
+            return { lat:lat, lon:lon, city:(c1 && c2 && c1 !== c2) ? (c1 + c2) : (c1 || c2 || "当前位置") };
+          }).catch(function(){ return { lat:lat, lon:lon, city:"当前位置" }; });
+      }else{
+        pGeo = Promise.resolve({ lat:lat, lon:lon, city:cfg.city || "北京市" });
+      }
       reqP = pGeo.then(function(pos){
         return fetch("https://api.open-meteo.com/v1/forecast?latitude=" + pos.lat + "&longitude=" + pos.lon + "&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1")
           .then(function(r){ return r.json(); })
           .then(function(wx){
             var cur = (wx && wx.current) || {}, daily = (wx && wx.daily) || {};
+            var code = Number(cur.weather_code) || 0, isDay = cur.is_day !== 0;
+            var wmoMap = { 0: isDay ? "晴天" : "晴夜", 1:"晴间多云", 2:"多云", 3:"阴天", 45:"大雾", 48:"冻雾", 51:"小毛毛雨", 53:"毛毛雨", 55:"浓毛毛雨", 61:"小雨", 63:"中雨", 65:"大雨", 71:"小雪", 73:"中雪", 75:"大雪", 80:"阵雨", 81:"强阵雨", 95:"雷阵雨" };
             return {
               ok: true, city: pos.city, lat: pos.lat, lon: pos.lon,
               temp: isFinite(Number(cur.temperature_2m)) ? Math.round(Number(cur.temperature_2m)) : null,
               minTemp: daily.temperature_2m_min && isFinite(Number(daily.temperature_2m_min[0])) ? Math.round(Number(daily.temperature_2m_min[0])) : null,
               maxTemp: daily.temperature_2m_max && isFinite(Number(daily.temperature_2m_max[0])) ? Math.round(Number(daily.temperature_2m_max[0])) : null,
-              code: Number(cur.weather_code) || 0,
+              code: code,
+              descText: wmoMap[code] || "多云",
               windSpeed: Number(cur.wind_speed_10m) || 0,
               windDir: Number(cur.wind_direction_10m) || 0,
-              isDay: cur.is_day !== 0
+              isDay: isDay
             };
           });
       });
@@ -14056,6 +14083,95 @@ body.app-mobile .mobile-tabbar{
       new Promise(function(res){ setTimeout(function(){ res(false); }, 2500); })
     ]);
   }
+  function seedOfflineDemoIfEmpty(){
+    try{
+      if(localStorage.getItem("opdb_demo_seeded_v1")) return;
+      var curProds = readLocal(STORAGE_KEY, null);
+      if(Array.isArray(curProds) && curProds.length > 0){ localStorage.setItem("opdb_demo_seeded_v1", "1"); return; }
+      var categories = [
+        { id:"cat_home", name:"家居日用", desc:"居家收纳、桌面摆件与厨房日用" },
+        { id:"cat_mini", name:"微缩模型", desc:"1:12 娃娃屋家具、门窗与装饰配件" },
+        { id:"cat_craft", name:"文创礼赠", desc:"手账贴纸、礼盒包装与定制周边" },
+        { id:"cat_hard", name:"五金配件", desc:"合页、拉手、连接件与金属辅料" },
+        { id:"cat_pack", name:"包装耗材", desc:"OPP袋、瓦楞纸箱与气泡缓冲袋" }
+      ];
+      var tags = [
+        { id:"tag_hot", name:"爆款热销", color:"#0071E3" },
+        { id:"tag_new", name:"当季新品", color:"#34C759" },
+        { id:"tag_oem", name:"支持定制", color:"#AF52DE" },
+        { id:"tag_rush", name:"急需补货", color:"#FF3B30" }
+      ];
+      var suppliers = [
+        { id:"sup_01", name:"义乌星辰工艺品厂", contact:"王厂长", phone:"138-0579-1001", leadDays:7, payment:"账期", creditCycle:"monthly", address:"浙江省义乌市稠江工业园 8 号" },
+        { id:"sup_02", name:"杭州精工木艺有限公司", contact:"李经理", phone:"139-0571-2002", leadDays:10, payment:"账期", creditCycle:"quarterly", address:"浙江省杭州市萧山区科创路 16 号" },
+        { id:"sup_03", name:"东莞恒达五金制品厂", contact:"陈主管", phone:"137-0769-3003", leadDays:5, payment:"现结", creditCycle:"monthly", address:"广东省东莞市长安镇振安路 88 号" },
+        { id:"sup_04", name:"温州雅致包装材料厂", contact:"赵经理", phone:"136-0577-4004", leadDays:4, payment:"月结", creditCycle:"monthly", address:"浙江省温州市龙港市印刷产业园 5 号" }
+      ];
+      var td = todayStr();
+      var specs = [
+        ["DM-1001","1:12 原木复古尖顶门","DM-1001-W","原木色>带门框","8.60","个","cat_mini","sup_02",140,30,["tag_hot"],td+" 09:30"],
+        ["DM-1001","1:12 原木复古尖顶门","DM-1001-B","胡桃色>带门框","9.20","个","cat_mini","sup_02",18,30,["tag_hot","tag_rush"],td+" 09:35"],
+        ["DM-1002","1:12 欧式白色尖桩围栏","DM-1002-S","白色>15cm长","3.85","片","cat_mini","sup_01",320,50,["tag_hot"],td+" 10:10"],
+        ["DM-1003","1:12 复古木质壁炉架","DM-1003-WD","胡桃木>中号","12.60","个","cat_mini","sup_02",0,20,["tag_rush"],"2026-12-24 14:20"],
+        ["DM-1004","1:12 迷你陶瓷咖啡杯套装","DM-1004-WH","奶白色>6件套","6.40","套","cat_mini","sup_01",95,25,["tag_new"],"2026-12-22 11:05"],
+        ["DM-1005","1:12 仿真微缩法式面包篮","DM-1005-A","原木篮>含8款","7.80","套","cat_mini","sup_01",64,20,["tag_new"],"2026-12-19 16:40"],
+        ["DM-1006","1:12 迷你金属落地灯","DM-1006-GD","香槟金>可亮灯","15.50","盏","cat_mini","sup_03",12,25,["tag_oem","tag_rush"],"2026-12-18 10:15"],
+        ["DM-1007","1:12 实木双人雕花床","DM-1007-IV","象牙白>含床品","19.80","套","cat_mini","sup_02",48,15,["tag_hot"],"2026-12-15 09:50"],
+        ["DM-1008","1:12 迷你绿色龟背竹盆栽","DM-1008-GR","陶盆>高5.5cm","4.20","盆","cat_mini","sup_01",210,40,["tag_new"],"2026-12-10 15:12"],
+        ["HM-2001","北欧桌面亚克力收纳盒","HM-2001-CL","透明>三格款","11.20","个","cat_home","sup_01",180,30,["tag_hot"],"2026-11-28 14:00"],
+        ["HM-2002","便携折叠硅胶漱口杯","HM-2002-BL","雾霾蓝>200ml","4.90","个","cat_home","sup_01",260,50,["tag_oem"],"2026-11-24 11:20"],
+        ["HM-2002","便携折叠硅胶漱口杯","HM-2002-PK","樱花粉>200ml","4.90","个","cat_home","sup_01",14,40,["tag_rush"],"2026-11-24 11:22"],
+        ["HM-2003","竹木磁吸刀架底座","HM-2003-M","楠竹>24cm","22.50","个","cat_home","sup_02",72,20,["tag_hot"],"2026-11-18 17:05"],
+        ["HM-2004","防滑植绒衣架 10支装","HM-2004-GY","浅灰色>成人款","13.80","组","cat_home","sup_01",155,30,["tag_hot"],"2026-11-12 09:45"],
+        ["HM-2005","加厚玻璃密封储物罐","HM-2005-800","800ml>竹盖","8.90","个","cat_home","sup_01",0,25,["tag_rush"],"2026-11-05 13:30"],
+        ["CR-3001","烫金和纸手账胶带礼盒","CR-3001-ST","星空系列>10卷","9.50","盒","cat_craft","sup_04",310,40,["tag_new","tag_oem"],"2026-10-26 10:10"],
+        ["CR-3002","复古火漆印章铜头套装","CR-3002-RS","玫瑰浮雕>礼盒","16.80","套","cat_craft","sup_03",88,20,["tag_oem"],"2026-10-20 15:45"],
+        ["CR-3003","便携金属书签礼盒装","CR-3003-LF","银杏叶>流苏款","5.60","盒","cat_craft","sup_03",195,30,["tag_hot"],"2026-10-14 09:18"],
+        ["CR-3004","定制帆布环保托特包","CR-3004-BG","米白>12安加厚","7.20","个","cat_craft","sup_01",420,60,["tag_oem"],"2026-10-08 16:00"],
+        ["CR-3005","木质万年历桌面摆件","CR-3005-OK","橡木原色>中号","14.20","个","cat_craft","sup_02",36,20,["tag_new"],"2026-09-25 11:30"],
+        ["HW-4001","迷你黄铜合页 8×10mm","HW-4001-BR","古铜色>100只/包","6.80","包","cat_hard","sup_03",540,80,["tag_hot"],"2026-09-19 14:15"],
+        ["HW-4002","微缩抽屉圆头拉手 4mm","HW-4002-GD","亮金色>50只/包","5.20","包","cat_hard","sup_03",280,60,["tag_hot"],"2026-09-11 10:40"],
+        ["HW-4003","不锈钢自攻微螺丝 M1.4","HW-4003-SV","银色>500颗/盒","4.50","盒","cat_hard","sup_03",16,40,["tag_rush"],"2026-09-04 08:55"],
+        ["HW-4004","强力钕铁硼薄片磁铁","HW-4004-6X2","6×2mm>100片","7.90","筒","cat_hard","sup_03",190,50,[],"2026-08-27 16:20"],
+        ["HW-4005","精钢弯头防静电镊子","HW-4005-BK","黑色>ESD-15","3.60","把","cat_hard","sup_03",125,30,[],"2026-08-18 11:10"],
+        ["PK-5001","加厚透明自粘 OPP 袋","PK-5001-1015","10×15cm>1000只","12.00","扎","cat_pack","sup_04",95,25,["tag_hot"],"2026-08-09 09:05"],
+        ["PK-5002","三层特硬飞机盒 15×10×4","PK-5002-WH","白色>100个/捆","38.00","捆","cat_pack","sup_04",42,15,["tag_oem"],"2026-07-28 15:30"],
+        ["PK-5003","双面气泡防震缓冲袋","PK-5003-1216","12×16cm>500只","24.50","袋","cat_pack","sup_04",0,15,["tag_rush"],"2026-07-21 13:50"],
+        ["PK-5004","牛皮纸拉菲草填充丝","PK-5004-KR","本色>1kg/袋","11.50","袋","cat_pack","sup_04",68,20,[],"2026-07-14 10:25"],
+        ["PK-5005","哑光烫银定制封口贴","PK-5005-SL","3×8cm>500枚/卷","8.40","卷","cat_pack","sup_04",130,30,["tag_oem"],"2026-07-06 16:45"]
+      ];
+      var prods = [], ext = {}, owners = ["张明","李敏","王涛"];
+      specs.forEach(function(s, i){
+        var rk = s[2] ? (s[0] + "::" + s[2]) : s[0];
+        prods.push({
+          "产品货号":s[0], "产品主图":"", "产品中文名称":s[1], "SKU号":s[2], "产品规格":s[3], "产品SKU图":"",
+          "产品成本价":s[4], "成本货币":"RMB", "成本单位":s[5], "负责人":owners[i % 3],
+          "备注":i % 4 === 0 ? "常规备货款，出货前需抽检外观" : "",
+          "小包装":i % 2 === 0 ? "OPP袋+彩卡" : "气泡袋独立装", "装箱规格":(i % 3 === 0 ? "100" : "200") + s[5] + "/箱",
+          "录入账号":"admin", "更新时间":s[11]
+        });
+        ext[rk] = { categoryId:s[6], tagIds:s[10], supplierId:s[7], stock:s[8], safetyStock:s[9] };
+      });
+      var orders = [
+        { id:"po_demo_01", orderNo:"№. "+td.replace(/-/g,"")+"001", orderDate:td, supplierId:"sup_02", supplierName:"杭州精工木艺有限公司", supplierContact:"李经理", supplierPhone:"139-0571-2002", payment:"账期", creditCycle:"monthly", status:"draft", maker:"admin", createdBy:"admin", createdAt:td+" 09:40", updatedAt:td+" 09:40", totalAmount:1512, items:[{code:"DM-1003",name:"1:12 复古木质壁炉架",sku:"DM-1003-WD",spec:"胡桃木>中号",pack:"气泡袋",qty:120,unit:"个",unitPrice:12.6}] },
+        { id:"po_demo_02", orderNo:"№. 20261226001", orderDate:"2026-12-26", supplierId:"sup_01", supplierName:"义乌星辰工艺品厂", supplierContact:"王厂长", supplierPhone:"138-0579-1001", payment:"现结", creditCycle:"monthly", paidStatus:"", status:"ordered", maker:"admin", createdBy:"admin", createdAt:"2026-12-26 14:10", updatedAt:"2026-12-26 14:10", totalAmount:1960, items:[{code:"HM-2002",name:"便携折叠硅胶漱口杯",sku:"HM-2002-PK",spec:"樱花粉>200ml",pack:"OPP袋",qty:400,unit:"个",unitPrice:4.9}] },
+        { id:"po_demo_03", orderNo:"№. 20261222001", orderDate:"2026-12-22", supplierId:"sup_03", supplierName:"东莞恒达五金制品厂", supplierContact:"陈主管", supplierPhone:"137-0769-3003", payment:"现结", creditCycle:"monthly", paidStatus:"", status:"received", maker:"admin", createdBy:"admin", createdAt:"2026-12-22 10:30", updatedAt:"2026-12-25 16:00", totalAmount:2325, items:[{code:"DM-1006",name:"1:12 迷你金属落地灯",sku:"DM-1006-GD",spec:"香槟金>可亮灯",pack:"彩盒",qty:150,unit:"盏",unitPrice:15.5}] },
+        { id:"po_demo_04", orderNo:"№. 20261215001", orderDate:"2026-12-15", supplierId:"sup_04", supplierName:"温州雅致包装材料厂", supplierContact:"赵经理", supplierPhone:"136-0577-4004", payment:"账期", creditCycle:"monthly", status:"received", maker:"admin", createdBy:"admin", createdAt:"2026-12-15 11:00", updatedAt:"2026-12-18 15:20", totalAmount:1900, items:[{code:"PK-5002",name:"三层特硬飞机盒 15×10×4",sku:"PK-5002-WH",spec:"白色>100个/捆",pack:"捆装",qty:50,unit:"捆",unitPrice:38}] }
+      ];
+      var audit = [
+        { id:"log_demo_01", time:td+" 10:10", category:"product", type:"新增", code:"DM-1002::DM-1002-S", name:"1:12 欧式白色尖桩围栏", change:"新建产品档案", detail:"成本价 RMB 3.85 / 片", operator:"admin" },
+        { id:"log_demo_02", time:td+" 09:40", category:"product", type:"订货单", code:"№. "+td.replace(/-/g,"")+"001", name:"杭州精工木艺有限公司", change:"新建订货单（1 款）", detail:"状态：草稿", operator:"admin" },
+        { id:"log_demo_03", time:"2026-12-25 16:00", category:"inventory", type:"入库", code:"DM-1006::DM-1006-GD", name:"1:12 迷你金属落地灯", change:"+150 → 结余 162", detail:"采购单到货入库", operator:"admin" },
+        { id:"log_demo_04", time:"2026-12-24 14:20", category:"inventory", type:"出库", code:"DM-1003::DM-1003-WD", name:"1:12 复古木质壁炉架", change:"-20 → 结余 0", detail:"外贸客户出货扣减", operator:"admin" }
+      ];
+      writeLocal(STORAGE_KEY, prods);
+      var meta = Object.assign({}, DEFAULT_META, readLocal(META_KEY, {}) || {}, { categories:categories, tags:tags, suppliers:suppliers, productExt:ext });
+      writeLocal(META_KEY, meta);
+      if(!readLocal(ORDERS_KEY, null)) writeLocal(ORDERS_KEY, orders);
+      if(!readLocal(AUDIT_KEY, null)) writeLocal(AUDIT_KEY, audit);
+      localStorage.setItem("opdb_demo_seeded_v1", "1");
+    }catch(e){}
+  }
   function boot(){
     try{
       if(!localStorage.getItem("opdb_clean_reset_v1")){
@@ -14080,6 +14196,7 @@ body.app-mobile .mobile-tabbar{
         }
       }).catch(function(){});
     }else{
+      seedOfflineDemoIfEmpty();
       var localMeta = readLocal(META_KEY, null);
       if(localMeta && localMeta.company){
         state.meta.company = Object.assign({}, DEFAULT_COMPANY, localMeta.company);
@@ -14109,12 +14226,12 @@ body.app-mobile .mobile-tabbar{
     var sess = readSession();
     if(sess){
       var a = findAccountByIdentifier(sess.account);
-      if(a){ restore({account:a.account, name:a.name, no:a.no, role:a.role}, false); return; }
+      if(a){ restore({account:a.account, name:a.name, no:a.no, phone:a.phone||"", role:a.role}, false); return; }
       clearSession();
     }
     if(rem && rem.account){
       var ra = findAccountByIdentifier(rem.account);
-      if(ra){ restore({account:ra.account, name:ra.name, no:ra.no, role:ra.role}, true); return; }
+      if(ra){ restore({account:ra.account, name:ra.name, no:ra.no, phone:ra.phone||"", role:ra.role}, true); return; }
       clearRemember();
     }
     renderAuth();
