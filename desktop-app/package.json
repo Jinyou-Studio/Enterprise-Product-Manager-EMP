@@ -42,7 +42,8 @@
       { "from": "../manifest.webmanifest", "to": "server/manifest.webmanifest" },
       { "from": "../app-icon.png", "to": "server/app-icon.png" },
       { "from": "../logo-mark.png", "to": "server/logo-mark.png" },
-      { "from": "../logo-full.png", "to": "server/logo-full.png" }
+      { "from": "../logo-full.png", "to": "server/logo-full.png" },
+      { "from": "../fonts", "to": "server/fonts" }
     ],
     "mac": {
       "category": "public.app-category.business",

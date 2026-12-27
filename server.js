@@ -2483,6 +2483,22 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  // 开源可商用字体（SIL OFL 1.1，仅允许白名单文件，防止路径穿越）
+  if (pathname.startsWith("/fonts/")) {
+    if (method !== "GET" && method !== "HEAD") return send(res, 405, { error: "不支持的方法" });
+    const fname = pathname.slice("/fonts/".length);
+    const allowed = ["NotoSansSC-subset.woff2", "NotoSerifSC-subset.woff2", "NotoSansMono-subset.woff2", "OFL.txt"];
+    if (!allowed.includes(fname)) return send(res, 404, { error: "字体文件不存在" });
+    const fullPath = path.join(ROOT, "fonts", fname);
+    if (!fs.existsSync(fullPath)) return send(res, 404, { error: "字体文件不存在" });
+    res.writeHead(200, {
+      "Content-Type": fname.endsWith(".woff2") ? "font/woff2" : "text/plain; charset=utf-8",
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "X-Content-Type-Options": "nosniff"
+    });
+    return res.end(method === "HEAD" ? undefined : fs.readFileSync(fullPath));
+  }
+
   // 静态页面：仅允许 index.html，绝不暴露 data/ 与脚本文件
   if (pathname === "/" || pathname === "/index.html") {
     if (method !== "GET" && method !== "HEAD") return send(res, 405, { error: "不支持的方法" });
@@ -2491,7 +2507,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
       return res.end(method === "HEAD" ? undefined : html);
     } catch (e) {
-      const msg = "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"UTF-8\"><title>OpenProductDB</title></head><body style=\"font-family:-apple-system,sans-serif;padding:40px;color:#1d1d1f\"><h2>前端页面文件缺失</h2><p>未找到 index.html（" + INDEX_FILE + "），请重新安装最新版本 OpenProductDB。</p></body></html>";
+      const msg = "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"UTF-8\"><title>OpenProductDB</title></head><body style=\"font-family:'Noto Sans SC','Source Han Sans SC',sans-serif;padding:40px;color:#1d1d1f\"><h2>前端页面文件缺失</h2><p>未找到 index.html（" + INDEX_FILE + "），请重新安装最新版本 OpenProductDB。</p></body></html>";
       res.writeHead(500, { "Content-Type": "text/html; charset=utf-8" });
       return res.end(method === "HEAD" ? undefined : msg);
     }

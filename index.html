@@ -50,13 +50,17 @@
   --topbar-h:60px;
 }
 
+@font-face{font-family:"Noto Sans SC";src:url("/fonts/NotoSansSC-subset.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Noto Serif SC";src:url("/fonts/NotoSerifSC-subset.woff2") format("woff2");font-weight:200 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Noto Sans Mono";src:url("/fonts/NotoSansMono-subset.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;background:var(--bg)}
 @media (pointer:fine){html{overscroll-behavior:none}}
 body{
   margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-family:"Noto Sans SC","Source Han Sans SC",sans-serif;
   font-size:14px;line-height:1.5;
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
   -webkit-tap-highlight-color:transparent;
@@ -1777,7 +1781,7 @@ body.theme-dark .set-main{background:#161618}
 .set-sec-title:first-child{margin-top:0}
 .set-card{background:#FFFFFF;border:0;border-radius:14px;padding:6px 22px;box-shadow:0 1px 3px rgba(15,23,42,.03)}
 body.theme-dark .set-card{background:#1F1F22;box-shadow:none}
-.ai-code-box{width:100%;margin:0;padding:12px;border-radius:10px;background:#F4F6FA;color:var(--ink);font-size:11.5px;line-height:1.5;overflow:auto;max-height:175px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.ai-code-box{width:100%;margin:0;padding:12px;border-radius:10px;background:#F4F6FA;color:var(--ink);font-size:11.5px;line-height:1.5;overflow:auto;max-height:175px;font-family:"Noto Sans Mono","DejaVu Sans Mono",monospace}
 .ai-input{flex:1;min-width:180px;height:36px;padding:0 12px;border-radius:10px;border:1px solid #E3E7EF;background:#FFFFFF;color:var(--ink);font-size:13px}
 body.theme-dark .ai-code-box{background:#161618}
 body.theme-dark .ai-input{background:#28282C;border-color:rgba(255,255,255,.12);color:#fff}
@@ -1792,7 +1796,7 @@ body.theme-dark .ai-pill-btn{background:#28282C;border-color:rgba(255,255,255,.1
 body.theme-dark .ai-pill-btn.active{background:#0A84FF;border-color:#0A84FF;color:#fff}
 .ai-dark-pre{
   width:100%;margin:10px 0 0;padding:15px 16px;border-radius:14px;background:#1A1B1E;color:#F3F4F6;
-  font-size:12px;line-height:1.58;overflow:auto;max-height:220px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:12px;line-height:1.58;overflow:auto;max-height:220px;font-family:"Noto Sans Mono","DejaVu Sans Mono",monospace;
   white-space:pre;
 }
 .ai-cta-blue{
@@ -2569,7 +2573,7 @@ body.app-mobile .mobile-tabbar{
           <div class="set-row" style="align-items:flex-start;flex-direction:column;gap:10px">
             <div class="set-row-l" style="width:100%">
               <strong>服务端数据存储路径</strong>
-              <span id="setDataDirText" style="word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;margin-top:5px">读取中…</span>
+              <span id="setDataDirText" style="word-break:break-all;font-family:'Noto Sans Mono','DejaVu Sans Mono',monospace;font-size:12px;margin-top:5px">读取中…</span>
               <span id="setDataDirHint" style="margin-top:4px">默认存放在服务端项目文件夹下的 <code>data/</code> 目录；如需迁移至共享主机其他磁盘、外接硬盘或 NAS，可直接在此修改路径（仅管理员可操作）。</span>
             </div>
             <div id="setStorageEditRow" hidden style="width:100%;display:flex;flex-direction:column;gap:8px">
@@ -2612,7 +2616,7 @@ body.app-mobile .mobile-tabbar{
             <div id="aiKeyRevealBox" hidden style="width:100%;padding:12px 14px;border-radius:11px;background:rgba(0,113,227,.07);border:1px solid rgba(0,113,227,.22)">
               <div style="font-size:12.5px;font-weight:600;color:var(--accent);margin-bottom:6px">密钥已生成（仅完整展示这一次，请立即复制发送给对应员工）：</div>
               <div style="display:flex;gap:8px;align-items:center">
-                <code id="aiKeyRevealCode" style="flex:1;word-break:break-all;font-size:12.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)"></code>
+                <code id="aiKeyRevealCode" style="flex:1;word-break:break-all;font-size:12.5px;font-family:'Noto Sans Mono','DejaVu Sans Mono',monospace;color:var(--ink)"></code>
                 <button class="flat-dd-btn" id="aiKeyCopySecretBtn" type="button" style="min-width:auto;height:30px;padding:0 12px;font-size:12px">复制密钥</button>
               </div>
             </div>
@@ -8145,7 +8149,7 @@ body.app-mobile .mobile-tabbar{
     var html = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>产品条码标签</title><style>' +
       '@page{size:'+sz.w+'mm '+sz.h+'mm;margin:0}*,*::before,*::after{box-sizing:border-box}' +
       'html,body{margin:0!important;padding:0!important;background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-      '.lbl-page{width:'+sz.w+'mm;height:'+sz.h+'mm;padding:1.6mm 2mm;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;page-break-after:always;break-after:page;font-family:"PingFang SC","Microsoft YaHei",sans-serif;color:#000}' +
+      '.lbl-page{width:'+sz.w+'mm;height:'+sz.h+'mm;padding:1.6mm 2mm;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;page-break-after:always;break-after:page;font-family:"Noto Sans SC","Source Han Sans SC",sans-serif;color:#000}' +
       '.lbl-page:last-child{page-break-after:auto;break-after:auto}' +
       '.t{font-size:8.5pt;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}' +
       '.s{font-size:7pt;color:#222;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}' +
@@ -8225,13 +8229,13 @@ body.app-mobile .mobile-tabbar{
     var titleSz = Math.max(16, Math.round(hPx * 0.11));
     var specSz = Math.max(13, Math.round(hPx * 0.085));
     if(showName){
-      ctx.font = "bold " + titleSz + "px sans-serif";
+      ctx.font = "bold " + titleSz + 'px "Noto Sans SC",sans-serif';
       ctx.fillText(String(r["产品中文名称"] || ""), wPx / 2, y, wPx - pad * 2);
       y += titleSz + 4;
     }
     var specStr = [r["SKU号"] ? ("SKU:" + r["SKU号"]) : "", r["产品规格"]].filter(Boolean).join(" · ");
     if(showSpec && specStr){
-      ctx.font = specSz + "px sans-serif";
+      ctx.font = specSz + 'px "Noto Sans SC",sans-serif';
       ctx.fillText(specStr, wPx / 2, y, wPx - pad * 2);
       y += specSz + 4;
     }
@@ -8239,7 +8243,7 @@ body.app-mobile .mobile-tabbar{
     var bcH = Math.max(32, hPx - y - footSz - Math.round(hPx * 0.09));
     var bcVal = drawBarcodeToCanvas(ctx, barcodeValueOf(r), pad, y, wPx - pad * 2, bcH);
     y += bcH + 3;
-    ctx.font = "bold " + footSz + "px monospace";
+    ctx.font = "bold " + footSz + 'px "Noto Sans Mono","DejaVu Sans Mono",monospace';
     var pTxt = (showPrice && isFinite(Number(r["产品成本价"])) && r["产品成本价"] !== "") ? ("  " + (r["成本货币"]||"RMB") + formatPrice(r["产品成本价"])) : "";
     ctx.fillText(bcVal + pTxt, wPx / 2, y, wPx - pad * 2);
 
@@ -9273,8 +9277,8 @@ body.app-mobile .mobile-tabbar{
     }).join("");
 
     var sheetFont = tpl.fontFamily === "classic"
-      ? '"Songti SC","SimSun","STSong","PingFang SC","Microsoft YaHei",serif'
-      : '"PingFang SC","Microsoft YaHei","Source Han Sans SC",sans-serif';
+      ? '"Noto Serif SC","Source Han Serif SC",serif'
+      : '"Noto Sans SC","Source Han Sans SC",sans-serif';
 
     if(designMode){
       return { html: innerHtml, fontFamily: sheetFont, height: tpl.pageHeight || 1123 };
@@ -9854,7 +9858,7 @@ body.app-mobile .mobile-tabbar{
       '@page{size:A4 portrait;margin:0}*,*::before,*::after{box-sizing:border-box}' +
       'html,body{margin:0!important;padding:0!important;background:#FFFFFF!important;color:#111111;width:100%;height:auto!important;min-height:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       'body{padding:10mm 8mm!important}body>*:not(.po-sheet){display:none!important;visibility:hidden!important}' +
-      '.po-sheet{width:100%!important;margin:0!important;padding:0!important;background:#FFFFFF!important;color:#111111;font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:11px;line-height:1.45}' +
+      '.po-sheet{width:100%!important;margin:0!important;padding:0!important;background:#FFFFFF!important;color:#111111;font-family:"Noto Sans SC","Source Han Sans SC",sans-serif;font-size:11px;line-height:1.45}' +
       '.po-hdr{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 2px 6px;border-bottom:3px solid '+bAccent+'}' +
       '.po-hdr-logo{flex:1;display:flex;justify-content:flex-start;align-items:center;padding:0 8px}' +
       '.po-hdr-logo img{display:block;height:68px;width:auto;max-width:100%;object-fit:contain}' +
@@ -9869,7 +9873,7 @@ body.app-mobile .mobile-tabbar{
       '.po-meta-grid td{padding:2px 3px;border:0;vertical-align:middle}' +
       '.po-meta-grid td.mk{font-weight:700;white-space:nowrap;color:#111;text-align:center;width:74px}' +
       '.po-meta-grid td.mk-r{font-weight:700;white-space:nowrap;color:#111;text-align:right;width:68px}' +
-      '.po-meta-grid td.mv{min-width:165px;color:#111;font-family:"PingFang SC","Microsoft YaHei",sans-serif}' +
+      '.po-meta-grid td.mv{min-width:165px;color:#111;font-family:"Noto Sans SC","Source Han Sans SC",sans-serif}' +
       '.po-meta-grid td.mv-orderno{min-width:165px;color:'+bAccent+';font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}' +
       '.po-meta-grid td.mv-date{min-width:165px;color:#111;font-weight:700}' +
       '.tabular{font-variant-numeric:tabular-nums}' +
@@ -9879,9 +9883,9 @@ body.app-mobile .mobile-tabbar{
       'table.bt tbody tr.bt-row{page-break-inside:avoid;break-inside:avoid}' +
       'table.bt tr.po-total-row td{height:38px;font-weight:700;background:#F8FAFC!important;color:#111;border:1px solid #CBD5E1;padding:5px 4px}' +
       '.po-upper-dist{display:flex;justify-content:space-between;align-items:center;max-width:280px;margin:0 auto;font-weight:700;letter-spacing:.1em;font-size:13.5px}' +
-      '.bill-settle-bar{margin-top:8px;padding:6px 10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:12px;font-weight:600;color:#111}' +
-      '.bill-note{margin-top:4px;padding:0 10px;font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:11.5px;color:#333}' +
-      '.po-sigs{margin-top:38px;padding:0 22px;display:grid;grid-template-columns:1fr 1.1fr 1.2fr;gap:14px;font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:11.5px;font-weight:600;color:#111;page-break-inside:avoid;break-inside:avoid}' +
+      '.bill-settle-bar{margin-top:8px;padding:6px 10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-family:"Noto Sans SC","Source Han Sans SC",sans-serif;font-size:12px;font-weight:600;color:#111}' +
+      '.bill-note{margin-top:4px;padding:0 10px;font-family:"Noto Sans SC","Source Han Sans SC",sans-serif;font-size:11.5px;color:#333}' +
+      '.po-sigs{margin-top:38px;padding:0 22px;display:grid;grid-template-columns:1fr 1.1fr 1.2fr;gap:14px;font-family:"Noto Sans SC","Source Han Sans SC",sans-serif;font-size:11.5px;font-weight:600;color:#111;page-break-inside:avoid;break-inside:avoid}' +
       '</style></head><body><div class="po-sheet">' +
       '<div class="po-hdr">' +
         '<div class="po-hdr-logo"><img src="'+esc(resolveAssetUrl(getBrandLogos().print))+'" alt="'+esc(co.name || "OpenProductDB")+'"></div>' +
@@ -11979,7 +11983,7 @@ body.app-mobile .mobile-tabbar{
         return '<div class="set-row" style="gap:12px">' +
           '<div class="set-row-l">' +
             '<strong>' + esc(k.label) + ' <small style="font-weight:500;color:#8E96A4">· ' + esc(k.accountName) + ' (' + esc(k.account) + ')</small></strong>' +
-            '<span style="font-family:ui-monospace,monospace;font-size:11.5px">' + esc(k.keyPrefix) + (k.enabled ? "" : ' <b style="color:#D70015">已停用</b>') + '</span>' +
+            '<span style="font-family:&quot;Noto Sans Mono&quot;,&quot;DejaVu Sans Mono&quot;,monospace;font-size:11.5px">' + esc(k.keyPrefix) + (k.enabled ? "" : ' <b style="color:#D70015">已停用</b>') + '</span>' +
             '<span>' + statText + '</span>' +
           '</div>' +
           '<div style="display:flex;gap:6px;flex:none">' +

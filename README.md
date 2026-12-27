@@ -59,6 +59,7 @@ OpenProductDB/
 ├── examples/                  # 示例产品导入 CSV 模板
 ├── docs/DEPLOYMENT.md         # 无头服务器、迁移与多端打包详解
 ├── Dockerfile & docker-compose.yml
+├── fonts/                     # SIL OFL 1.1 开源可商用字体子集与授权文件
 └── LICENSE                    # MIT Open Source License
 ```
 
@@ -82,3 +83,15 @@ OpenProductDB/
 ## 开源协议
 
 基于 [MIT License](LICENSE) 开源。
+
+### 字体授权
+
+本项目全部使用开源可商用字体，不依赖、不打包任何商业或系统专有字体：
+
+| 字体 | 用途 | 授权 |
+| --- | --- | --- |
+| Noto Sans SC | 界面与打印默认字体 | SIL Open Font License 1.1 |
+| Noto Serif SC | 经典打印模板衬线字体 | SIL Open Font License 1.1 |
+| Noto Sans Mono | 代码 / 密钥 / 路径等等宽场景 | SIL Open Font License 1.1 |
+
+字体子集文件位于 `fonts/`，完整授权文本见 [fonts/OFL.txt](fonts/OFL.txt)。
