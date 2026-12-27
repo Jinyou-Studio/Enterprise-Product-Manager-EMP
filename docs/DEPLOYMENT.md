@@ -52,7 +52,7 @@ OpenProductDB 采用「单中心服务端 + 多终端客户端」模式：
   - **Linux**：`OpenProductDB-<版本>-linux-x64.AppImage`、`OpenProductDB-<版本>-linux-x64.deb`
   - **Android**：`OpenProductDB-<版本>-android.apk`（可直接安装）
   - **iOS**：`OpenProductDB-<版本>-ios-unsigned.ipa`（未签名包，可通过 AltStore/Sideloadly 签名安装或使用 Xcode 签名）
-- **标签自动发布**：执行 `git tag v0.0.26 && git push origin v0.0.26` 后自动创建 GitHub Release 并附带上述全部安装包。
+- **标签自动发布**：执行 `git tag v0.0.27 && git push origin v0.0.27` 后自动创建 GitHub Release 并附带上述全部安装包。
 
 ### 方式 B：本地手动打包
 #### 桌面端（Electron · macOS / Windows / Linux）
