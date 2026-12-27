@@ -476,20 +476,104 @@ body.theme-dark .top-logo{background:var(--surface-subtle)}
 /* =========================================================
    VIEW 1: OVERVIEW DASHBOARD
    ========================================================= */
+.ov-hero{
+  position:relative;overflow:hidden;border-radius:20px;padding:20px 24px;margin-bottom:16px;
+  color:#FFFFFF;box-shadow:0 12px 32px rgba(15,23,42,.12),0 2px 6px rgba(15,23,42,.06);
+  background:linear-gradient(125deg,#164E63 0%,#0E7490 48%,#0284C7 100%);
+  transition:background 450ms ease;
+}
+.ov-hero[data-wx-theme="sunny"]{background:linear-gradient(125deg,#1E5AA8 0%,#2E7CD6 48%,#5EA5F5 100%)}
+.ov-hero[data-wx-theme="cloudy"]{background:linear-gradient(125deg,#155E75 0%,#0E7490 50%,#0284C7 100%)}
+.ov-hero[data-wx-theme="rain"]{background:linear-gradient(125deg,#1E293B 0%,#334155 52%,#475569 100%)}
+.ov-hero[data-wx-theme="thunder"]{background:linear-gradient(125deg,#1B2340 0%,#2F3B66 52%,#46588C 100%)}
+.ov-hero[data-wx-theme="fog"]{background:linear-gradient(125deg,#334155 0%,#4B5C6B 52%,#6B7C8C 100%)}
+.ov-hero[data-wx-theme="sand"]{background:linear-gradient(125deg,#6B3410 0%,#8C4A19 52%,#B46B2B 100%)}
+.ov-hero[data-wx-theme="snow"]{background:linear-gradient(125deg,#1D3557 0%,#2B4C7E 52%,#457B9D 100%)}
+.ov-hero[data-wx-theme="night"]{background:linear-gradient(125deg,#0F172A 0%,#1E293B 52%,#312E81 100%)}
+.ov-hero-bg{position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.9}
+.ov-hero-bg svg{width:100%;height:100%;display:block}
+.ov-hero-inner{
+  position:relative;z-index:1;
+  display:grid;grid-template-columns:minmax(210px,1.05fr) minmax(340px,1.95fr) minmax(220px,1.05fr);
+  align-items:center;gap:18px;
+}
+.ov-hero-user{display:flex;align-items:center;gap:14px;min-width:0}
+.ov-hero-avatar{
+  width:52px;height:52px;border-radius:50%;flex:none;
+  display:grid;place-items:center;font-size:20px;font-weight:700;color:#FFFFFF;
+  background:rgba(255,255,255,.22);border:1.5px solid rgba(255,255,255,.42);
+  box-shadow:0 6px 18px rgba(0,0,0,.14);backdrop-filter:blur(10px);
+}
+.ov-hero-uinfo{min-width:0;display:flex;flex-direction:column;gap:4px}
+.ov-hero-greet{
+  margin:0;font-size:19px;font-weight:700;letter-spacing:-.015em;color:#FFFFFF;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  text-shadow:0 1px 2px rgba(0,0,0,.14);
+}
+.ov-hero-sub{
+  font-size:12px;color:rgba(255,255,255,.86);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-variant-numeric:tabular-nums;
+}
+.ov-hero-todos{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
+  padding:8px;border-radius:15px;
+  background:rgba(15,23,42,.20);border:1px solid rgba(255,255,255,.16);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+}
+.ov-hero-todo{
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;
+  padding:9px 11px;border-radius:11px;border:1px solid transparent;
+  background:rgba(255,255,255,.08);color:#FFFFFF;text-align:left;cursor:pointer;
+  transition:background-color 150ms ease,border-color 150ms ease,transform 140ms var(--ease-out);
+}
+.ov-hero-todo:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.28);transform:translateY(-1px)}
+.ov-hero-todo:active{transform:scale(0.98)}
+.ov-hero-todo-lbl{font-size:11.5px;color:rgba(255,255,255,.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ov-hero-todo-val{font-size:22px;font-weight:750;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#FFFFFF}
+.ov-hero-todo.has-alert .ov-hero-todo-val{color:#FDE68A}
+.ov-hero-weather{
+  display:flex;align-items:center;justify-content:flex-end;gap:14px;min-width:0;
+  padding-left:14px;border-left:1px solid rgba(255,255,255,.18);
+}
+.ov-wx-icon{width:46px;height:46px;flex:none;color:#FFFFFF;filter:drop-shadow(0 2px 6px rgba(0,0,0,.18))}
+.ov-wx-icon svg{width:100%;height:100%;display:block;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.ov-wx-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ov-wx-top{display:flex;align-items:baseline;gap:7px}
+.ov-wx-temp{font-size:28px;font-weight:700;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:#FFFFFF}
+.ov-wx-desc{font-size:13px;font-weight:600;color:rgba(255,255,255,.94);white-space:nowrap}
+.ov-wx-meta{font-size:11.5px;color:rgba(255,255,255,.8);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ov-wx-loc{
+  display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  min-width:56px;max-width:86px;padding:7px 9px;border-radius:11px;border:0;
+  background:linear-gradient(180deg,#F59E0B,#EA580C);color:#FFFFFF;
+  box-shadow:0 6px 16px rgba(234,88,12,.34);cursor:pointer;flex:none;
+  transition:transform 140ms var(--ease-out),filter 140ms ease;
+}
+.ov-wx-loc:hover{transform:translateY(-1px);filter:brightness(1.06)}
+.ov-wx-loc svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ov-wx-loc span{font-size:11px;font-weight:600;max-width:74px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 .kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .kpi-card{
-  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);
-  padding:16px 18px;box-shadow:var(--shadow-xs);text-align:left;
-  display:flex;flex-direction:column;gap:4px;
-  transition:border-color 150ms ease,box-shadow 150ms ease,transform 140ms var(--ease-out);
+  position:relative;overflow:hidden;
+  background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:16px 18px;box-shadow:0 2px 10px rgba(15,23,42,.035),0 1px 2px rgba(15,23,42,.03);text-align:left;
+  display:flex;flex-direction:column;gap:5px;
+  transition:border-color 160ms ease,box-shadow 160ms ease,transform 150ms var(--ease-out);
+}
+.kpi-card::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:2.5px;
+  background:linear-gradient(90deg,var(--accent),rgba(0,113,227,.15));opacity:0;
+  transition:opacity 160ms ease;
 }
 button.kpi-card{cursor:pointer}
 @media (hover:hover) and (pointer:fine){
-  button.kpi-card:hover{border-color:var(--border-strong);box-shadow:var(--shadow-sm);transform:translateY(-1px)}
+  button.kpi-card:hover{border-color:rgba(0,113,227,.32);box-shadow:0 10px 24px rgba(15,23,42,.075);transform:translateY(-2px)}
+  button.kpi-card:hover::before{opacity:1}
 }
 button.kpi-card:active{transform:scale(0.985)}
-.kpi-label{font-size:12px;font-weight:500;color:var(--ink-2)}
-.kpi-val{font-size:26px;font-weight:700;letter-spacing:-.025em;color:var(--ink);line-height:1.2;font-variant-numeric:tabular-nums}
+.kpi-label{font-size:12px;font-weight:600;color:var(--ink-2)}
+.kpi-val{font-size:27px;font-weight:750;letter-spacing:-.03em;color:var(--ink);line-height:1.18;font-variant-numeric:tabular-nums}
 .kpi-val.warn{color:var(--amber)}
 .kpi-val.danger{color:var(--red)}
 .kpi-val.ok{color:var(--green)}
@@ -497,18 +581,7 @@ button.kpi-card:active{transform:scale(0.985)}
 
 .dash-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
 .dash-three{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:14px;margin-top:14px}
-.ov-filter-bar{
-  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);
-  padding:10px 14px;box-shadow:var(--shadow-xs);margin-bottom:14px;
-  display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;
-}
-.ov-filter-grp{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);font-weight:500}
 .select-pill.sm{height:30px;padding:0 24px 0 10px;font-size:12.5px;border-radius:9px}
-.ov-scope-wrap{margin-left:auto;display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
-.ov-scope-pill{
-  font-size:11.5px;color:var(--ink-2);background:var(--surface-subtle);
-  border:1px solid var(--border);padding:4px 10px;border-radius:999px;font-variant-numeric:tabular-nums;
-}
 .ov-donut-wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .ov-donut-svg{width:154px;height:154px;flex:none;display:block}
 .ov-donut-slice{cursor:pointer;transition:opacity 140ms ease,stroke-width 140ms ease}
@@ -1447,6 +1520,8 @@ body.theme-dark .po-studio-stage{background:#111113}
 /* Responsive */
 @media (pointer:coarse){.kbd-hint{display:none}}
 @media (max-width:1180px){
+  .ov-hero-inner{grid-template-columns:1fr;gap:14px}
+  .ov-hero-weather{justify-content:flex-start;padding-left:0;padding-top:12px;border-left:0;border-top:1px solid rgba(255,255,255,.18)}
   .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .dash-two,.dash-three{grid-template-columns:1fr}
 }
@@ -1545,8 +1620,9 @@ body.theme-dark .po-studio-stage{background:#111113}
   #adminExistsOverlay .modal{border-radius:20px;max-width:360px}
   .modal-foot{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
   .form-grid,.detail-grid,.import-summary,.ov-diff-grid{grid-template-columns:1fr}
+  .ov-hero{padding:16px}
+  .ov-hero-todos{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ov-quick-grid,.ov-health-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .ov-scope-wrap{margin-left:0;width:100%;justify-content:space-between}
   .btn-hide-sm span{display:none}
   /* 手机端消除所有数据表格横向滑动，自动转为竖向卡片流 */
   .table-scroll:not(.keep-scroll){overflow-x:hidden}
@@ -2215,6 +2291,27 @@ body.app-mobile .mobile-tabbar{
             <div style="display:flex;align-items:center;gap:10px">
               <button class="flat-dd-btn" id="previewSplashBtn" type="button" style="min-width:auto;height:30px;padding:0 12px;font-size:12.5px">预览</button>
               <label class="ios-switch"><input id="prefSplash" type="checkbox" checked><span></span></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="set-sec-title" id="setWxSection">位置与天气</div>
+        <div class="set-card">
+          <div class="set-row" data-set-kw="天气 定位 位置 自动获取 GPS weather location">
+            <div class="set-row-l">
+              <strong>开通定位（自动获取位置）</strong>
+              <span id="setWxStatusHint">开通定位后将自动识别当前城市，并同步更新概览看板实时天气。</span>
+            </div>
+            <button class="btn btn-sm btn-primary" id="setWxLocateBtn" type="button">开通定位</button>
+          </div>
+          <div class="set-row" data-set-kw="天气 地址 城市 自定义 修改 weather city address">
+            <div class="set-row-l">
+              <strong>自定义天气地址</strong>
+              <span>支持输入任意城市或区县（如 义乌、杭州市、北京市朝阳区），看板天气将跟随所选地址。</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <input id="setWxCityInp" class="ai-input" type="text" placeholder="例如 义乌 / 北京市朝阳区" style="width:176px;min-width:140px;height:32px;font-size:12.5px">
+              <button class="flat-dd-btn" id="setWxCitySaveBtn" type="button" style="min-width:auto;height:32px;padding:0 12px;font-size:12.5px">保存地址</button>
             </div>
           </div>
         </div>
@@ -2897,38 +2994,55 @@ body.app-mobile .mobile-tabbar{
 
       <!-- VIEW 1: 概览看板 -->
       <section id="view-overview" class="page-view">
-        <div class="ov-filter-bar" id="ovFilterBar">
-          <label class="ov-filter-grp">时间
-            <select id="ovRange" class="select-pill sm" aria-label="概览时间范围">
-              <option value="all">全部时间</option>
-              <option value="month">本月更新</option>
-              <option value="quarter">本季度</option>
-              <option value="year">本年度</option>
-            </select>
-          </label>
-          <label class="ov-filter-grp">分类
-            <select id="ovCatFilter" class="select-pill sm" aria-label="概览分类筛选"><option value="">全部分类</option></select>
-          </label>
-          <label class="ov-filter-grp">负责人
-            <select id="ovOwnerFilter" class="select-pill sm" aria-label="概览负责人筛选"><option value="">全部负责人</option></select>
-          </label>
-          <label class="ov-filter-grp">库存
-            <select id="ovStockFilter" class="select-pill sm" aria-label="概览库存状态筛选">
-              <option value="">全部状态</option>
-              <option value="ok">库存充足</option>
-              <option value="low">低于安全库存</option>
-              <option value="out">缺货 (0)</option>
-            </select>
-          </label>
-          <div class="ov-scope-wrap">
-            <span class="ov-scope-pill" id="ovScopeLabel">全部数据 · 0 条 SKU</span>
-            <button id="ovResetFilter" class="btn btn-sm" type="button" hidden>重置</button>
-            <button id="ovRefreshBtn" class="btn btn-sm" type="button">刷新</button>
+        <div class="ov-hero" id="ovHeroBanner" data-wx-theme="cloudy">
+          <div class="ov-hero-bg" id="ovHeroBg" aria-hidden="true"></div>
+          <div class="ov-hero-inner">
+            <div class="ov-hero-user">
+              <div class="ov-hero-avatar" id="ovHeroAvatar">A</div>
+              <div class="ov-hero-uinfo">
+                <h2 class="ov-hero-greet" id="ovHeroGreet">早上好！</h2>
+                <div class="ov-hero-sub" id="ovHeroRoleDate">加载中…</div>
+              </div>
+            </div>
+
+            <div class="ov-hero-todos" id="ovHeroTodos" aria-label="当前账号待办事项">
+              <button class="ov-hero-todo" type="button" data-jump="orders-draft">
+                <span class="ov-hero-todo-lbl">未订货订货单</span>
+                <span class="ov-hero-todo-val" id="ovMyDraft">0</span>
+              </button>
+              <button class="ov-hero-todo" type="button" data-jump="orders-ordered">
+                <span class="ov-hero-todo-lbl">未到货订货单</span>
+                <span class="ov-hero-todo-val" id="ovMyOrdered">0</span>
+              </button>
+              <button class="ov-hero-todo" type="button" data-jump="orders-unpaid">
+                <span class="ov-hero-todo-lbl">未结账订货单</span>
+                <span class="ov-hero-todo-val" id="ovMyUnpaid">0</span>
+              </button>
+              <button class="ov-hero-todo" type="button" data-jump="catalog-today">
+                <span class="ov-hero-todo-lbl">今日发布产品</span>
+                <span class="ov-hero-todo-val" id="ovMyTodayProd">0</span>
+              </button>
+            </div>
+
+            <div class="ov-hero-weather" aria-label="实时天气">
+              <div class="ov-wx-icon" id="ovWxIcon" aria-hidden="true"></div>
+              <div class="ov-wx-main">
+                <div class="ov-wx-top">
+                  <span class="ov-wx-temp" id="ovWxTemp">--°</span>
+                  <span class="ov-wx-desc" id="ovWxDesc">加载天气…</span>
+                </div>
+                <div class="ov-wx-meta" id="ovWxMeta">点击右侧地址设置定位</div>
+              </div>
+              <button class="ov-wx-loc" id="ovWxCityBtn" type="button" title="前往设置修改定位或自定义天气地址">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/></svg>
+                <span id="ovWxCityName">北京市</span>
+              </button>
+            </div>
           </div>
         </div>
 
         <div class="kpi-grid">
-          <button class="kpi-card" type="button" data-jump="catalog-filtered">
+          <button class="kpi-card" type="button" data-jump="catalog">
             <span class="kpi-label">产品 SPU 数</span>
             <span class="kpi-val" id="ovTotal">0</span>
             <span class="kpi-sub" id="ovOwnersSub">0 条 SKU · 0 位负责人</span>
@@ -5593,8 +5707,9 @@ body.app-mobile .mobile-tabbar{
     mediaTab: "all",
     qualityRule: "",
     auditTab: "all", auditQuery: "",
-    /* Overview filters */
-    ovRange: "all", ovCatId: "", ovOwner: "", ovStock: "", ovTrend: "updates",
+    /* Overview */
+    ovTrend: "updates",
+    weather: null,
     /* Catalog filters */
     query: "", catId: "", tagId: "", currency: "", owner: "",
     minPrice: "", maxPrice: "", minComp: "",
@@ -5961,7 +6076,7 @@ body.app-mobile .mobile-tabbar{
       var idx = state.orders.findIndex(function(x){ return x.id === order.id; });
       if(idx >= 0) state.orders[idx] = Object.assign({}, state.orders[idx], order, { updatedAt: nowStamp() });
     }else{
-      order = Object.assign({ createdAt: nowStamp(), updatedAt: nowStamp() }, order, { id: "po_" + Date.now() + "_" + Math.random().toString(16).slice(2,6) });
+      order = Object.assign({ createdAt: nowStamp(), updatedAt: nowStamp(), createdBy: currentAccount() }, order, { id: "po_" + Date.now() + "_" + Math.random().toString(16).slice(2,6) });
       state.orders.unshift(order);
     }
     writeLocal(ORDERS_KEY, state.orders);
@@ -6319,18 +6434,6 @@ body.app-mobile .mobile-tabbar{
       (hasBlankOwner ? '<option value="__EMPTY__">（未填写）</option>' : '');
     $("ownerFilter").value = (owners.indexOf(own) >= 0 || own === "__EMPTY__") ? own : "";
 
-    if($("ovCatFilter")){
-      $("ovCatFilter").innerHTML = '<option value="">全部分类</option><option value="__NONE__">未分配分类</option>' +
-        (state.meta.categories || []).map(function(c){ return '<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>'; }).join("");
-      $("ovCatFilter").value = state.ovCatId;
-    }
-    if($("ovOwnerFilter")){
-      $("ovOwnerFilter").innerHTML = '<option value="">全部负责人</option>' +
-        owners.map(function(o){ return '<option value="'+esc(o)+'">'+esc(o)+'</option>'; }).join("") +
-        (hasBlankOwner ? '<option value="__EMPTY__">（未填写）</option>' : '');
-      $("ovOwnerFilter").value = (owners.indexOf(state.ovOwner) >= 0 || state.ovOwner === "__EMPTY__") ? state.ovOwner : "";
-    }
-
     $("ownerSuggestions").innerHTML = owners.map(function(o){ return '<option value="'+esc(o)+'"></option>'; }).join("");
     var baseUnits = ["个","卷","套","盒","件","包","米","支","对"];
     units.forEach(function(u){ if(baseUnits.indexOf(u) < 0) baseUnits.push(u); });
@@ -6421,9 +6524,187 @@ body.app-mobile .mobile-tabbar{
   }
 
   /* =========================================================
-     VIEW 1: 概览看板（严格基于真实数据 + 纯原生 SVG 图表）
+     VIEW 1: 概览看板（员工待办 Hero + 实时天气 + 纯原生 SVG 图表）
      ========================================================= */
   var OV_PALETTE = ["#0071E3","#34C759","#AF52DE","#FF9500","#00C7BE","#8E8E93"];
+  var WEATHER_LOC_KEY = "opdb_weather_loc_v1";
+  var ovClockTimer = null;
+
+  function readWeatherLoc(){
+    var d = readLocal(WEATHER_LOC_KEY, null);
+    if(d && typeof d === "object" && (d.city || (isFinite(Number(d.lat)) && isFinite(Number(d.lon))))){
+      return {
+        mode: d.mode === "auto" ? "auto" : "manual",
+        city: String(d.city || "北京市").trim() || "北京市",
+        lat: isFinite(Number(d.lat)) ? Number(d.lat) : null,
+        lon: isFinite(Number(d.lon)) ? Number(d.lon) : null,
+        enabled: !!d.enabled
+      };
+    }
+    return { mode:"manual", city:"北京市", lat:39.9042, lon:116.4074, enabled:false };
+  }
+  function saveWeatherLoc(loc){
+    writeLocal(WEATHER_LOC_KEY, loc);
+  }
+  function mapWmoWeather(code, isDay){
+    var c = Number(code) || 0;
+    if(c === 0) return isDay === false ? { text:"晴夜", theme:"night", icon:"night" } : { text:"晴天", theme:"sunny", icon:"sunny" };
+    if(c <= 3) return { text: c === 3 ? "阴天" : "多云", theme:"cloudy", icon:"cloudy" };
+    if(c === 45 || c === 48) return { text:"大雾", theme:"fog", icon:"fog" };
+    if((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return { text: c >= 63 || c >= 81 ? "中大雨" : "小雨", theme:"rain", icon:"rain" };
+    if((c >= 71 && c <= 77) || c === 85 || c === 86) return { text:"小雪", theme:"snow", icon:"snow" };
+    if(c >= 95) return { text:"雷阵雨", theme:"thunder", icon:"thunder" };
+    return { text:"多云", theme:"cloudy", icon:"cloudy" };
+  }
+  function windDesc(speed, deg){
+    var dirs = ["北风","东北风","东风","东南风","南风","西南风","西风","西北风"];
+    var d = dirs[Math.round(((Number(deg) || 0) % 360) / 45) % 8];
+    var s = Number(speed) || 0;
+    var lv = s < 1 ? 0 : s < 6 ? 1 : s < 12 ? 2 : s < 20 ? 3 : s < 29 ? 4 : s < 39 ? 5 : s < 50 ? 6 : 7;
+    return d + " " + lv + "级";
+  }
+  function weatherIconSvg(kind){
+    if(kind === "sunny") return '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="6.5"/><path d="M18 4.5v3M18 28.5v3M4.5 18h3M28.5 18h3M8.5 8.5l2.2 2.2M25.3 25.3l2.2 2.2M27.5 8.5l-2.2 2.2M10.7 25.3l-2.2 2.2"/></svg>';
+    if(kind === "night") return '<svg viewBox="0 0 36 36"><path d="M25.5 22.8A10.2 10.2 0 0 1 13.2 10.5a10.2 10.2 0 1 0 12.3 12.3Z"/><path d="M24 8v3M22.5 9.5h3"/></svg>';
+    if(kind === "thunder") return '<svg viewBox="0 0 36 36"><path d="M10.5 23h16a5 5 0 0 0 .8-9.9 7.2 7.2 0 0 0-13.9-1.7A5.6 5.6 0 0 0 10.5 23Z"/><path d="M18.5 23l-2.5 5h3.5l-2 5"/></svg>';
+    if(kind === "rain") return '<svg viewBox="0 0 36 36"><path d="M10.5 22h16a5 5 0 0 0 .8-9.9 7.2 7.2 0 0 0-13.9-1.7A5.6 5.6 0 0 0 10.5 22Z"/><path d="M13 26l-1.5 4M18.5 26l-1.5 4M24 26l-1.5 4"/></svg>';
+    if(kind === "snow") return '<svg viewBox="0 0 36 36"><path d="M10.5 22h16a5 5 0 0 0 .8-9.9 7.2 7.2 0 0 0-13.9-1.7A5.6 5.6 0 0 0 10.5 22Z"/><circle cx="13" cy="27.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="18.5" cy="29.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="24" cy="27.5" r="1.2" fill="currentColor" stroke="none"/></svg>';
+    if(kind === "fog") return '<svg viewBox="0 0 36 36"><path d="M10.5 19h15a4.5 4.5 0 0 0 .5-9 6.5 6.5 0 0 0-12.5-1.5A5 5 0 0 0 10.5 19Z"/><path d="M8 23.5h20M10 27.5h16"/></svg>';
+    return '<svg viewBox="0 0 36 36"><path d="M10.5 25h16a5 5 0 0 0 .8-9.9 7.2 7.2 0 0 0-13.9-1.7A5.6 5.6 0 0 0 10.5 25Z"/></svg>';
+  }
+  function weatherBgSvg(theme){
+    if(theme === "sunny"){
+      return '<svg viewBox="0 0 1200 180" preserveAspectRatio="none"><defs><radialGradient id="ovSunG" cx="84%" cy="18%" r="48%"><stop offset="0%" stop-color="#FDE047" stop-opacity="0.48"/><stop offset="55%" stop-color="#FBBF24" stop-opacity="0.14"/><stop offset="100%" stop-color="#FBBF24" stop-opacity="0"/></radialGradient></defs><rect width="1200" height="180" fill="url(#ovSunG)"/><circle cx="1010" cy="36" r="68" fill="#FEF08A" opacity="0.16"/><circle cx="1010" cy="36" r="118" fill="#FEF08A" opacity="0.08"/></svg>';
+    }
+    if(theme === "thunder" || theme === "rain"){
+      return '<svg viewBox="0 0 1200 180" preserveAspectRatio="none"><g stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5"><line x1="880" y1="12" x2="862" y2="62"/><line x1="940" y1="22" x2="922" y2="72"/><line x1="1020" y1="10" x2="1002" y2="64"/><line x1="1100" y1="28" x2="1082" y2="78"/><line x1="760" y1="24" x2="742" y2="74"/></g><ellipse cx="960" cy="24" rx="220" ry="62" fill="#FFFFFF" opacity="0.07"/></svg>';
+    }
+    if(theme === "snow" || theme === "night"){
+      return '<svg viewBox="0 0 1200 180" preserveAspectRatio="none"><g fill="#FFFFFF" opacity="0.28"><circle cx="820" cy="36" r="2.2"/><circle cx="910" cy="24" r="1.8"/><circle cx="980" cy="54" r="2.4"/><circle cx="1065" cy="30" r="1.6"/><circle cx="1120" cy="64" r="2"/><circle cx="740" cy="48" r="1.5"/></g><ellipse cx="1020" cy="170" rx="260" ry="52" fill="#FFFFFF" opacity="0.08"/></svg>';
+    }
+    return '<svg viewBox="0 0 1200 180" preserveAspectRatio="none"><ellipse cx="930" cy="34" rx="210" ry="58" fill="#FFFFFF" opacity="0.10"/><ellipse cx="1080" cy="70" rx="180" ry="50" fill="#FFFFFF" opacity="0.07"/><ellipse cx="180" cy="165" rx="200" ry="48" fill="#FFFFFF" opacity="0.06"/></svg>';
+  }
+  function fetchWeatherForLoc(loc, force){
+    var cfg = loc || readWeatherLoc();
+    var nowMs = Date.now();
+    if(!force && state.weather && state.weather._key === (cfg.city + "|" + cfg.lat + "|" + cfg.lon) && (nowMs - (state.weather._ts || 0)) < 10 * 60 * 1000){
+      renderOverviewWeather();
+      return Promise.resolve(state.weather);
+    }
+    var reqP;
+    if(SERVER_MODE){
+      var qs = [];
+      if(cfg.city) qs.push("city=" + encodeURIComponent(cfg.city));
+      if(isFinite(Number(cfg.lat)) && isFinite(Number(cfg.lon))){
+        qs.push("lat=" + encodeURIComponent(cfg.lat));
+        qs.push("lon=" + encodeURIComponent(cfg.lon));
+      }
+      reqP = api("/api/weather?" + qs.join("&"));
+    }else{
+      var lat = isFinite(Number(cfg.lat)) ? Number(cfg.lat) : 39.9042;
+      var lon = isFinite(Number(cfg.lon)) ? Number(cfg.lon) : 116.4074;
+      var pGeo = (!isFinite(Number(cfg.lat)) && cfg.city)
+        ? fetch("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(cfg.city.replace(/(省|市|区|县)/g, "")) + "&count=1&language=zh&format=json")
+            .then(function(r){ return r.json(); })
+            .then(function(g){
+              if(g && g.results && g.results[0]) return { lat:g.results[0].latitude, lon:g.results[0].longitude, city:cfg.city || g.results[0].name };
+              return { lat:lat, lon:lon, city:cfg.city || "北京市" };
+            }).catch(function(){ return { lat:lat, lon:lon, city:cfg.city || "北京市" }; })
+        : Promise.resolve({ lat:lat, lon:lon, city:cfg.city || "北京市" });
+      reqP = pGeo.then(function(pos){
+        return fetch("https://api.open-meteo.com/v1/forecast?latitude=" + pos.lat + "&longitude=" + pos.lon + "&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1")
+          .then(function(r){ return r.json(); })
+          .then(function(wx){
+            var cur = (wx && wx.current) || {}, daily = (wx && wx.daily) || {};
+            return {
+              ok: true, city: pos.city, lat: pos.lat, lon: pos.lon,
+              temp: isFinite(Number(cur.temperature_2m)) ? Math.round(Number(cur.temperature_2m)) : null,
+              minTemp: daily.temperature_2m_min && isFinite(Number(daily.temperature_2m_min[0])) ? Math.round(Number(daily.temperature_2m_min[0])) : null,
+              maxTemp: daily.temperature_2m_max && isFinite(Number(daily.temperature_2m_max[0])) ? Math.round(Number(daily.temperature_2m_max[0])) : null,
+              code: Number(cur.weather_code) || 0,
+              windSpeed: Number(cur.wind_speed_10m) || 0,
+              windDir: Number(cur.wind_direction_10m) || 0,
+              isDay: cur.is_day !== 0
+            };
+          });
+      });
+    }
+    return reqP.then(function(data){
+      if(data && data.ok){
+        if(data.city && (!cfg.city || cfg.mode === "auto")){
+          cfg.city = data.city; cfg.lat = data.lat; cfg.lon = data.lon;
+          saveWeatherLoc(cfg);
+        }
+        data._key = cfg.city + "|" + cfg.lat + "|" + cfg.lon;
+        data._ts = Date.now();
+        state.weather = data;
+      }else{
+        state.weather = Object.assign({ ok:false, city: cfg.city || "北京市" }, data || {});
+      }
+      renderOverviewWeather();
+      return state.weather;
+    }).catch(function(){
+      state.weather = { ok:false, offline:true, city: cfg.city || "北京市" };
+      renderOverviewWeather();
+      return state.weather;
+    });
+  }
+  function renderOverviewWeather(){
+    var loc = readWeatherLoc();
+    var wx = state.weather;
+    var hero = $("ovHeroBanner");
+    if(!hero) return;
+    if($("ovWxCityName")) $("ovWxCityName").textContent = (wx && wx.city) || loc.city || "北京市";
+    if(wx && wx.ok){
+      var info = mapWmoWeather(wx.code, wx.isDay);
+      hero.setAttribute("data-wx-theme", info.theme);
+      if($("ovHeroBg")) $("ovHeroBg").innerHTML = weatherBgSvg(info.theme);
+      if($("ovWxIcon")) $("ovWxIcon").innerHTML = weatherIconSvg(info.icon);
+      if($("ovWxTemp")) $("ovWxTemp").textContent = (wx.temp != null ? wx.temp : "--") + "°";
+      if($("ovWxDesc")) $("ovWxDesc").textContent = info.text;
+      var rangeTxt = (wx.minTemp != null && wx.maxTemp != null) ? (wx.minTemp + "° / " + wx.maxTemp + "°") : "";
+      var wTxt = windDesc(wx.windSpeed, wx.windDir);
+      if($("ovWxMeta")) $("ovWxMeta").textContent = [rangeTxt, wTxt].filter(Boolean).join(" · ");
+    }else{
+      var h = new Date().getHours();
+      var fallbackTheme = (h >= 19 || h < 6) ? "night" : "cloudy";
+      hero.setAttribute("data-wx-theme", fallbackTheme);
+      if($("ovHeroBg")) $("ovHeroBg").innerHTML = weatherBgSvg(fallbackTheme);
+      if($("ovWxIcon")) $("ovWxIcon").innerHTML = weatherIconSvg(fallbackTheme === "night" ? "night" : "cloudy");
+      if($("ovWxTemp")) $("ovWxTemp").textContent = "--°";
+      if($("ovWxDesc")) $("ovWxDesc").textContent = wx ? (wx.notFound ? "地址未识别" : "离线模式") : "获取中…";
+      if($("ovWxMeta")) $("ovWxMeta").textContent = wx && wx.error ? wx.error : "点击右侧地址设置定位";
+    }
+  }
+  function updateHeroClock(){
+    var u = state.currentUser;
+    var now = new Date(), hr = now.getHours();
+    var p = function(x){ return x < 10 ? "0" + x : "" + x; };
+    var greet = hr < 6 ? "凌晨好！" : hr < 11 ? "早上好！" : hr < 13 ? "中午好！" : hr < 18 ? "下午好！" : "晚上好！";
+    var weekNames = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
+    var dateTxt = now.getFullYear() + "年" + (now.getMonth() + 1) + "月" + now.getDate() + "日 " + weekNames[now.getDay()] + " " + p(hr) + ":" + p(now.getMinutes()) + ":" + p(now.getSeconds());
+    var uName = u ? (u.name || u.account) : "同事";
+    var uRole = u ? roleLabel(u.role) : "访客";
+    if($("ovHeroAvatar")) $("ovHeroAvatar").textContent = String(uName).slice(0, 1);
+    if($("ovHeroGreet")) $("ovHeroGreet").textContent = greet + " " + uName;
+    if($("ovHeroRoleDate")) $("ovHeroRoleDate").textContent = uRole + " · " + dateTxt;
+  }
+  function orderBelongsToUser(o, u){
+    if(!u) return false;
+    var acc = String(u.account || "").trim().toLowerCase();
+    var nm = String(u.name || "").trim().toLowerCase();
+    var mk = String(o.maker || "").trim().toLowerCase();
+    var cb = String(o.createdBy || "").trim().toLowerCase();
+    return (cb && cb === acc) || (mk && (mk === nm || mk === acc));
+  }
+  function productBelongsToUser(r, u){
+    if(!u) return false;
+    var acc = String(u.account || "").trim().toLowerCase();
+    var nm = String(u.name || "").trim().toLowerCase();
+    var ra = String(r["录入账号"] || "").trim().toLowerCase();
+    var ro = String(r["负责人"] || "").trim().toLowerCase();
+    return (ra && ra === acc) || (ro && (ro === nm || ro === acc));
+  }
   function parseDateSafe(str){
     var s = String(str || "").trim();
     if(!s) return null;
@@ -6432,27 +6713,8 @@ body.app-mobile .mobile-tabbar{
     var d = new Date(s);
     return isNaN(d.getTime()) ? null : d;
   }
-  function inOvTimeRange(str, range){
-    if(!range || range === "all") return true;
-    var d = parseDateSafe(str);
-    if(!d) return false;
-    var now = new Date(), y = now.getFullYear(), m = now.getMonth();
-    if(range === "month") return d.getFullYear() === y && d.getMonth() === m;
-    if(range === "quarter") return d.getFullYear() === y && Math.floor(d.getMonth() / 3) === Math.floor(m / 3);
-    if(range === "year") return d.getFullYear() === y;
-    return true;
-  }
   function getOvFilteredRows(){
-    return state.all.filter(function(r){
-      var ext = getExt(r), st = getStockStatus(ext);
-      if(!inOvTimeRange(r["更新时间"], state.ovRange)) return false;
-      if(state.ovCatId === "__NONE__"){ if(ext.categoryId) return false; }
-      else if(state.ovCatId && ext.categoryId !== state.ovCatId) return false;
-      if(state.ovOwner === "__EMPTY__"){ if(r["负责人"]) return false; }
-      else if(state.ovOwner && r["负责人"] !== state.ovOwner) return false;
-      if(state.ovStock && st.code !== state.ovStock) return false;
-      return true;
-    });
+    return state.all.slice();
   }
   function renderDonutSvg(items, total){
     if(!items.length || !total){
@@ -6554,6 +6816,45 @@ body.app-mobile .mobile-tabbar{
   }
 
   function renderOverview(){
+    updateHeroClock();
+    if(!ovClockTimer){
+      ovClockTimer = setInterval(function(){ if(state.pageId === "overview") updateHeroClock(); }, 1000);
+    }
+    fetchWeatherForLoc(readWeatherLoc(), false);
+
+    /* 顶部 Hero 当前员工待办统计（跟随当前登录员工账号） */
+    var u = state.currentUser, today = todayStr();
+    var myOrders = (state.orders || []).filter(function(o){ return orderBelongsToUser(o, u); });
+    var myDraftCnt = 0, myOrderedCnt = 0, myUnpaidCnt = 0;
+    var creditTotals = {};
+    (state.orders || []).forEach(function(o){
+      if((o.payment || "账期") !== "账期" || o.status === "draft") return;
+      var ym = String(o.orderDate || o.createdAt || "").slice(0, 7);
+      var sk = o.supplierId || ("name:" + String(o.supplierName || "未指定供应商").trim());
+      var bk = billKeyOf(ym, sk);
+      creditTotals[bk] = (creditTotals[bk] || 0) + calcOrderTotal(o.items || []);
+    });
+    myOrders.forEach(function(o){
+      if(o.status === "draft"){ myDraftCnt++; return; }
+      if(o.status === "ordered") myOrderedCnt++;
+      if((o.payment || "账期") !== "账期"){
+        if(o.paidStatus !== "paid") myUnpaidCnt++;
+      }else{
+        var ym = String(o.orderDate || o.createdAt || "").slice(0, 7);
+        var sk = o.supplierId || ("name:" + String(o.supplierName || "未指定供应商").trim());
+        var bk = billKeyOf(ym, sk);
+        var rec = getBillRecord(bk);
+        if((creditTotals[bk] || 0) - rec.paidAmount > 0.005) myUnpaidCnt++;
+      }
+    });
+    var myTodayProdCnt = state.all.filter(function(r){
+      return productBelongsToUser(r, u) && String(r["更新时间"] || "").slice(0, 10) === today;
+    }).length;
+    if($("ovMyDraft")){ $("ovMyDraft").textContent = myDraftCnt; $("ovMyDraft").parentNode.classList.toggle("has-alert", myDraftCnt > 0); }
+    if($("ovMyOrdered")){ $("ovMyOrdered").textContent = myOrderedCnt; $("ovMyOrdered").parentNode.classList.toggle("has-alert", myOrderedCnt > 0); }
+    if($("ovMyUnpaid")){ $("ovMyUnpaid").textContent = myUnpaidCnt; $("ovMyUnpaid").parentNode.classList.toggle("has-alert", myUnpaidCnt > 0); }
+    if($("ovMyTodayProd")) $("ovMyTodayProd").textContent = myTodayProdCnt;
+
     var rows = getOvFilteredRows();
     var total = rows.length, totalStock = 0, compSum = 0, highCompCnt = 0;
     var lowCnt = 0, outCnt = 0, okStockCnt = 0;
@@ -6609,15 +6910,10 @@ body.app-mobile .mobile-tabbar{
     var activeOrders = (state.orders || []).filter(function(o){
       return o.status !== "received" || ((o.payment || "账期") !== "账期" && o.paidStatus !== "paid");
     });
-    var filteredOrders = (state.orders || []).filter(function(o){ return inOvTimeRange(o.orderDate || o.createdAt, state.ovRange); });
+    var filteredOrders = state.orders || [];
     var issueTotal = outCnt + lowCnt + noMainCnt + noSkuCnt + noCatCnt;
-    var isFiltered = !!(state.ovRange !== "all" || state.ovCatId || state.ovOwner || state.ovStock);
 
-    if($("ovRange")) $("ovRange").value = state.ovRange;
-    if($("ovStockFilter")) $("ovStockFilter").value = state.ovStock;
     if($("ovTrendMetric")) $("ovTrendMetric").value = state.ovTrend;
-    if($("ovResetFilter")) $("ovResetFilter").hidden = !isFiltered;
-    if($("ovScopeLabel")) $("ovScopeLabel").textContent = (isFiltered ? "已筛选 " : "全部数据 · ") + total + " / " + state.all.length + " 条 SKU · " + spuCount + " SPU";
 
     $("ovTotal").textContent = spuCount;
     $("ovOwnersSub").textContent = total + " 条 SKU · " + Object.keys(owners).length + " 位负责人";
@@ -6729,9 +7025,7 @@ body.app-mobile .mobile-tabbar{
     }).join("") : '<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--ink-3)">所有产品库存充足且图片完备</td></tr>';
 
     /* 最近变更产品（审计日志） */
-    var recentAudit = (state.audit || []).filter(function(x){
-      return inOvTimeRange(x.time, state.ovRange);
-    }).slice(0, 6);
+    var recentAudit = (state.audit || []).slice(0, 6);
     function ovBadgeCls(t){
       if(t === "入库" || t === "新增" || t === "导入") return "in";
       if(t === "出库" || t === "删除") return "out";
@@ -10520,6 +10814,13 @@ body.app-mobile .mobile-tabbar{
       if($("prefWakeLock")) $("prefWakeLock").checked = !!p.wakeLock;
       if($("prefRealtime")) $("prefRealtime").checked = p.realtime !== false;
       if($("prefSplash")) $("prefSplash").checked = p.splash !== false;
+      var wxLoc = readWeatherLoc();
+      if($("setWxCityInp")) $("setWxCityInp").value = wxLoc.city || "";
+      if($("setWxStatusHint")){
+        $("setWxStatusHint").textContent = wxLoc.mode === "auto"
+          ? ("已开通自动定位 · 当前地址：" + (wxLoc.city || "当前位置"))
+          : ("当前使用自定义地址：" + (wxLoc.city || "北京市") + "，可点击右侧按钮开通定位");
+      }
       if($("setBackupZipBtn")) $("setBackupZipBtn").hidden = !(hasPerm("role:manage") && SERVER_MODE);
       if($("setNavAiBtn")) $("setNavAiBtn").hidden = !(hasPerm("role:manage") && SERVER_MODE);
       var co = getCompanyProfile();
@@ -11297,6 +11598,56 @@ body.app-mobile .mobile-tabbar{
     if($("feedbackOverlay")) $("feedbackOverlay").addEventListener("click", function(e){ if(e.target === $("feedbackOverlay")) closeOverlay("feedbackOverlay"); });
 
     ["menuSettingsBtn","deskSettingsBtn","mMeSettingsBtn"].forEach(function(id){ if($(id)) $(id).addEventListener("click", openSettingsModal); });
+    if($("ovWxCityBtn")) $("ovWxCityBtn").addEventListener("click", function(){
+      openSettingsModal("general");
+      setTimeout(function(){
+        var sec = $("setWxSection");
+        if(sec && sec.scrollIntoView) sec.scrollIntoView({ behavior:"smooth", block:"center" });
+        if($("setWxCityInp")) $("setWxCityInp").focus();
+      }, 120);
+    });
+    if($("setWxLocateBtn")) $("setWxLocateBtn").addEventListener("click", function(){
+      if(!navigator.geolocation){
+        return toast("当前浏览器不支持地理定位，请直接填写自定义地址", "error");
+      }
+      var btn = $("setWxLocateBtn");
+      btn.disabled = true; btn.textContent = "定位中…";
+      navigator.geolocation.getCurrentPosition(function(pos){
+        var loc = { mode:"auto", city:"", lat:pos.coords.latitude, lon:pos.coords.longitude, enabled:true };
+        saveWeatherLoc(loc);
+        fetchWeatherForLoc(loc, true).then(function(res){
+          btn.disabled = false; btn.textContent = "重新定位";
+          syncAllSettingsUI();
+          if(res && res.ok) toast("已定位至：" + (res.city || "当前位置"));
+          else toast("已获取坐标，但暂无法连接天气服务", "error");
+        });
+      }, function(err){
+        btn.disabled = false; btn.textContent = "开通定位";
+        var msg = err && err.code === 1 ? "定位权限被拒绝，请在浏览器/系统设置中允许定位或直接输入城市" : "定位失败，请检查网络或直接输入自定义地址";
+        toast(msg, "error");
+      }, { enableHighAccuracy:false, timeout:8000, maximumAge:300000 });
+    });
+    if($("setWxCitySaveBtn")) $("setWxCitySaveBtn").addEventListener("click", function(){
+      var city = ($("setWxCityInp") && $("setWxCityInp").value || "").trim();
+      if(!city) return toast("请输入城市或区县名称", "error");
+      var btn = $("setWxCitySaveBtn");
+      btn.disabled = true; btn.textContent = "解析中…";
+      var loc = { mode:"manual", city:city, lat:null, lon:null, enabled:false };
+      saveWeatherLoc(loc);
+      fetchWeatherForLoc(loc, true).then(function(res){
+        btn.disabled = false; btn.textContent = "保存地址";
+        if(res && res.ok){
+          saveWeatherLoc({ mode:"manual", city:city, lat:res.lat, lon:res.lon, enabled:false });
+          syncAllSettingsUI();
+          toast("天气地址已更新为：" + city);
+        }else if(res && res.notFound){
+          toast(res.error || "未找到该地址，请换用更常见的城市名", "error");
+        }else{
+          syncAllSettingsUI();
+          toast("已保存地址「" + city + "」（离线模式下连网后自动刷新天气）");
+        }
+      });
+    });
     ["menuAppearanceBtn","deskAppearanceBtn","mMeAppearanceBtn"].forEach(function(id){ if($(id)) $(id).addEventListener("click", openAppearanceModal); });
     ["menuFeedbackBtn","deskFeedbackBtn","mMeFeedbackBtn"].forEach(function(id){ if($(id)) $(id).addEventListener("click", openFeedbackModal); });
     ["menuSwitchAcctBtn","deskSwitchAcctBtn","mMeSwitchAcctBtn"].forEach(function(id){ if($(id)) $(id).addEventListener("click", doSwitchAccount); });
@@ -11454,19 +11805,8 @@ body.app-mobile .mobile-tabbar{
       .catch(function(e){ toast((e && e.message) || "备份下载失败", "error"); });
   }
 
-  /* 概览看板筛选、图表联动与快捷入口 */
-  $("ovRange").addEventListener("change", function(e){ state.ovRange = e.target.value; renderOverview(); });
-  $("ovCatFilter").addEventListener("change", function(e){ state.ovCatId = e.target.value; renderOverview(); });
-  $("ovOwnerFilter").addEventListener("change", function(e){ state.ovOwner = e.target.value; renderOverview(); });
-  $("ovStockFilter").addEventListener("change", function(e){ state.ovStock = e.target.value; renderOverview(); });
+  /* 概览看板图表联动与快捷入口 */
   $("ovTrendMetric").addEventListener("change", function(e){ state.ovTrend = e.target.value; renderOverview(); });
-  $("ovResetFilter").addEventListener("click", function(){
-    state.ovRange = "all"; state.ovCatId = ""; state.ovOwner = ""; state.ovStock = "";
-    renderOverview();
-  });
-  $("ovRefreshBtn").addEventListener("click", function(){
-    loadAllData().then(function(){ toast("看板数据已刷新"); });
-  });
   $("view-overview").addEventListener("click", function(e){
     var catJump = e.target.closest("[data-ov-cat-jump]");
     if(catJump){
@@ -11486,7 +11826,7 @@ body.app-mobile .mobile-tabbar{
       else if(qa === "import") navigateTo("io");
       else if(qa === "order") openOrderComposer({ items: [] });
       else if(qa === "quality") navigateTo("quality");
-      else if(qa === "export") exportCsvRows(getOvFilteredRows(), "产品管理数据库_概览筛选_" + todayStr() + ".csv");
+      else if(qa === "export") exportCsvRows(state.all, "产品管理数据库_全部_" + todayStr() + ".csv");
       else if(qa === "inventory") navigateTo("inventory");
       return;
     }
@@ -11495,16 +11835,10 @@ body.app-mobile .mobile-tabbar{
       var dest = j.getAttribute("data-jump");
       if(dest === "inventory-warn"){ state.invTab = "warn"; navigateTo("inventory"); }
       else if(dest === "media-missing"){ state.mediaTab = "missing"; navigateTo("media"); }
-      else if(dest === "catalog-filtered"){
-        state.catId = state.ovCatId; state.owner = state.ovOwner;
-        if($("catFilter")) $("catFilter").value = state.catId;
-        if($("ownerFilter")) $("ownerFilter").value = state.owner;
-        state.chkLow = state.ovStock === "low";
-        state.chkOut = state.ovStock === "out";
-        if($("chkLowStock")) $("chkLowStock").checked = state.chkLow;
-        if($("chkOutStock")) $("chkOutStock").checked = state.chkOut;
-        state.page = 1; navigateTo("catalog");
-      }else if(dest === "catalog-recent"){
+      else if(dest === "orders-draft"){ state.orderTab = "draft"; navigateTo("orders"); }
+      else if(dest === "orders-ordered"){ state.orderTab = "ordered"; navigateTo("orders"); }
+      else if(dest === "orders-unpaid"){ state.orderTab = "all"; navigateTo("orders"); }
+      else if(dest === "catalog-recent" || dest === "catalog-today"){
         state.sortField = "更新时间"; state.sortDir = "desc";
         if($("sortSelect")) $("sortSelect").value = "更新时间:desc";
         state.page = 1; navigateTo("catalog");

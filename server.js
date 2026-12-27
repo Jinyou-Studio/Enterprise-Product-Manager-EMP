@@ -598,6 +598,107 @@ function appendAudit(entry) {
   return item;
 }
 
+const weatherCache = new Map();
+function fetchJsonHttps(targetUrl, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const done = (err, val) => { if (!settled) { settled = true; err ? reject(err) : resolve(val); } };
+    const req = https.get(targetUrl, {
+      headers: { "User-Agent": "OpenProductDB/1.0 (+https://github.com/openproductdb)" }
+    }, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        res.resume();
+        return fetchJsonHttps(res.headers.location, timeoutMs).then(v => done(null, v), e => done(e));
+      }
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        res.resume();
+        return done(new Error("HTTP " + res.statusCode));
+      }
+      const chunks = [];
+      res.on("data", c => chunks.push(c));
+      res.on("end", () => {
+        try { done(null, JSON.parse(Buffer.concat(chunks).toString("utf8"))); }
+        catch (e) { done(e); }
+      });
+    });
+    req.on("error", done);
+    req.setTimeout(timeoutMs || 5500, () => { req.destroy(new Error("timeout")); });
+  });
+}
+async function resolveWeatherInfo(opts) {
+  let city = String((opts && opts.city) || "").trim();
+  let lat = Number(opts && opts.lat);
+  let lon = Number(opts && opts.lon);
+  const hasCoords = Number.isFinite(lat) && Number.isFinite(lon);
+  if (!hasCoords && !city) { city = "北京市"; lat = 39.9042; lon = 116.4074; }
+
+  const cacheKey = hasCoords ? (lat.toFixed(2) + "," + lon.toFixed(2) + "|" + city) : ("city:" + city);
+  const cached = weatherCache.get(cacheKey);
+  if (cached && (Date.now() - cached.ts) < 15 * 60 * 1000) return cached.data;
+
+  try {
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+      const candidates = [city];
+      const stripped = city.replace(/(省|市|自治区|特别行政区)/g, " ").trim();
+      if (stripped && stripped !== city) candidates.push(stripped);
+      const shortPart = city.replace(/^.*?(省|市)/, "").replace(/(区|县|市)$/, "").trim();
+      if (shortPart && shortPart.length >= 2 && candidates.indexOf(shortPart) < 0) candidates.push(shortPart);
+      const mainCity = city.replace(/(区|县).*$/, "").replace(/市$/, "").trim();
+      if (mainCity && mainCity.length >= 2 && candidates.indexOf(mainCity) < 0) candidates.push(mainCity);
+
+      let geoHit = null;
+      for (let i = 0; i < candidates.length; i++) {
+        const g = await fetchJsonHttps("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(candidates[i]) + "&count=1&language=zh&format=json", 5000);
+        if (g && Array.isArray(g.results) && g.results[0]) { geoHit = g.results[0]; break; }
+      }
+      if (!geoHit) {
+        return { ok: false, notFound: true, city, error: "未找到该地址的天气坐标，请尝试输入城市名（如 义乌、杭州、北京）" };
+      }
+      lat = Number(geoHit.latitude);
+      lon = Number(geoHit.longitude);
+      if (!city) city = geoHit.name || "当前城市";
+    } else if (!city) {
+      try {
+        const rev = await fetchJsonHttps("https://nominatim.openstreetmap.org/reverse?format=json&lat=" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon) + "&zoom=10&accept-language=zh-CN", 4500);
+        const addr = (rev && rev.address) || {};
+        const c1 = addr.city || addr.town || addr.county || addr.state || "";
+        const c2 = addr.suburb || addr.district || addr.city_district || "";
+        city = (c1 && c2 && c1 !== c2) ? (c1 + c2) : (c1 || c2 || "当前位置");
+      } catch (e) {
+        city = "当前位置";
+      }
+    }
+
+    const wx = await fetchJsonHttps(
+      "https://api.open-meteo.com/v1/forecast?latitude=" + encodeURIComponent(lat) +
+      "&longitude=" + encodeURIComponent(lon) +
+      "&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,is_day" +
+      "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1",
+      5500
+    );
+    const cur = (wx && wx.current) || {};
+    const daily = (wx && wx.daily) || {};
+    const data = {
+      ok: true,
+      city,
+      lat,
+      lon,
+      temp: Number.isFinite(Number(cur.temperature_2m)) ? Math.round(Number(cur.temperature_2m)) : null,
+      minTemp: Array.isArray(daily.temperature_2m_min) && Number.isFinite(Number(daily.temperature_2m_min[0])) ? Math.round(Number(daily.temperature_2m_min[0])) : null,
+      maxTemp: Array.isArray(daily.temperature_2m_max) && Number.isFinite(Number(daily.temperature_2m_max[0])) ? Math.round(Number(daily.temperature_2m_max[0])) : null,
+      code: Number(cur.weather_code) || 0,
+      windSpeed: Number(cur.wind_speed_10m) || 0,
+      windDir: Number(cur.wind_direction_10m) || 0,
+      isDay: cur.is_day !== 0,
+      updatedAt: stamp()
+    };
+    weatherCache.set(cacheKey, { ts: Date.now(), data });
+    return data;
+  } catch (e) {
+    return { ok: false, offline: true, city: city || "北京市", lat: Number.isFinite(lat) ? lat : null, lon: Number.isFinite(lon) ? lon : null, error: "暂无法连接在线天气服务" };
+  }
+}
+
 function readJson(file, fallback) {
   try {
     return JSON.parse(fs.readFileSync(file, "utf8"));
@@ -1215,7 +1316,8 @@ function doCreateOrder(user, body) {
     status: "draft",
     createdAt: stamp(),
     updatedAt: stamp(),
-    maker: user.name || user.account
+    maker: user.name || user.account,
+    createdBy: user.account
   }, body || {}, {
     id: "po_" + Date.now() + "_" + crypto.randomBytes(3).toString("hex")
   });
@@ -2323,6 +2425,19 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       const localUrl = await downloadImageToUploads(body.url);
       return send(res, 200, { url: localUrl, localUrl, source: "local" });
+    }
+
+    // 实时天气与地址解析（零依赖代理 Open-Meteo / Nominatim，15 分钟缓存，离线优雅降级）
+    if (pathname === "/api/weather" && method === "GET") {
+      const qCity = String(url.searchParams.get("city") || "").trim();
+      const qLat = url.searchParams.get("lat");
+      const qLon = url.searchParams.get("lon");
+      const info = await resolveWeatherInfo({
+        city: qCity,
+        lat: qLat !== null && qLat !== "" ? Number(qLat) : NaN,
+        lon: qLon !== null && qLon !== "" ? Number(qLon) : NaN
+      });
+      return send(res, 200, info);
     }
 
     // 员工账号管理（支持老板→全部、主管→下层含仓管、仓管→仓库工人）
