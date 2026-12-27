@@ -1890,7 +1890,7 @@ body.theme-dark .flat-dd-opt.active{background:#363B48;color:#fff}
 .flat-dd-opt .chk-svg{width:14px;height:14px;stroke:#3B5BDB;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:0}
 .flat-dd-opt.active .chk-svg{opacity:1}
 .wx-addr-menu{
-  width:280px;padding:8px;top:auto;bottom:calc(100% + 6px);transform-origin:bottom right;
+  width:280px;padding:8px;top:auto;bottom:calc(100% + 6px);transform-origin:bottom right;z-index:60;
 }
 .wx-addr-crumbs{
   display:flex;align-items:center;gap:4px;flex-wrap:wrap;
@@ -2134,29 +2134,29 @@ body.app-mobile .mobile-tabbar{
       <div id="adminRegError" class="login-error" role="alert"></div>
       <div class="login-field">
         <label for="regAdminAccount">登录账号<span class="req">*</span></label>
-        <div class="input-wrap"><input id="regAdminAccount" class="input-apple" type="text" placeholder="例如 admin（唯一不可重复）" autocomplete="username" spellcheck="false"></div>
+        <div class="input-wrap"><input id="regAdminAccount" class="input-apple" type="text" placeholder="请输入登录账号" autocomplete="username" spellcheck="false"></div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
         <div class="login-field">
           <label for="regAdminNo">工号<span class="req">*</span></label>
-          <div class="input-wrap"><input id="regAdminNo" class="input-apple" type="text" value="A001" placeholder="A001（唯一）" spellcheck="false"></div>
+          <div class="input-wrap"><input id="regAdminNo" class="input-apple" type="text" value="A001" placeholder="请输入工号" spellcheck="false"></div>
         </div>
         <div class="login-field">
-          <label for="regAdminName">姓名（选填）</label>
-          <div class="input-wrap"><input id="regAdminName" class="input-apple" type="text" placeholder="如 张总 / 老板" autocomplete="name"></div>
+          <label for="regAdminName">姓名</label>
+          <div class="input-wrap"><input id="regAdminName" class="input-apple" type="text" placeholder="请输入姓名" autocomplete="name"></div>
         </div>
       </div>
       <div class="login-field">
-        <label for="regAdminPhone">手机号（选填）</label>
-        <div class="input-wrap"><input id="regAdminPhone" class="input-apple" type="tel" placeholder="如 13800000000（选填，用于自动匹配订货单抬头）" autocomplete="tel"></div>
+        <label for="regAdminPhone">手机号</label>
+        <div class="input-wrap"><input id="regAdminPhone" class="input-apple" type="tel" placeholder="请输入手机号" autocomplete="tel"></div>
       </div>
       <div class="login-field">
-        <label for="regAdminPwd">登录密码（至少 4 位）<span class="req">*</span></label>
-        <div class="input-wrap"><input id="regAdminPwd" class="input-apple" type="password" placeholder="请设置密码…" autocomplete="new-password"></div>
+        <label for="regAdminPwd">登录密码<span class="req">*</span></label>
+        <div class="input-wrap"><input id="regAdminPwd" class="input-apple" type="password" placeholder="至少 4 位" autocomplete="new-password"></div>
       </div>
       <div class="login-field">
         <label for="regAdminPwd2">确认密码<span class="req">*</span></label>
-        <div class="input-wrap"><input id="regAdminPwd2" class="input-apple" type="password" placeholder="再次输入密码…" autocomplete="new-password"></div>
+        <div class="input-wrap"><input id="regAdminPwd2" class="input-apple" type="password" placeholder="请再次输入密码" autocomplete="new-password"></div>
       </div>
       <button id="adminRegSubmit" class="btn btn-primary login-submit" type="submit">完成注册并登录</button>
       <button id="backToLoginBtn" class="btn btn-secondary login-submit" type="button" style="margin-top:8px">返回登录</button>
@@ -2382,20 +2382,17 @@ body.app-mobile .mobile-tabbar{
       <!-- 个人资料 -->
       <div class="set-pane" data-set-pane="profile" hidden>
         <div class="set-card">
-          <div class="set-row" style="flex-direction:column;align-items:stretch;gap:12px" data-set-kw="个人资料 姓名 手机号 账号 工号 profile name phone">
-            <div class="set-row-l">
-              <strong>个人资料</strong>
-              <span>姓名与手机号将用于自动匹配您填写的采购订货单抬头信息；账号、工号与岗位为系统分配项，不可修改。</span>
-            </div>
+          <div class="set-row" style="flex-direction:column;align-items:stretch;gap:14px" data-set-kw="个人资料 姓名 手机号 账号 工号 profile name phone">
+            <div class="set-row-l"><strong>个人资料</strong></div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-              <div><label for="profAccountInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">登录账号（不可修改）</label><input id="profAccountInp" class="ai-input" type="text" disabled style="opacity:.65;cursor:not-allowed"></div>
-              <div><label for="profNoInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">工号（不可修改）</label><input id="profNoInp" class="ai-input" type="text" disabled style="opacity:.65;cursor:not-allowed"></div>
-              <div style="grid-column:1 / -1"><label for="profRoleInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">岗位角色（不可修改）</label><input id="profRoleInp" class="ai-input" type="text" disabled style="opacity:.65;cursor:not-allowed"></div>
-              <div><label for="profNameInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">姓名</label><input id="profNameInp" class="ai-input" type="text" placeholder="请输入您的姓名"></div>
-              <div><label for="profPhoneInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">手机号（选填）</label><input id="profPhoneInp" class="ai-input" type="tel" placeholder="例如：138-0000-0000"></div>
+              <div><label for="profAccountInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">登录账号</label><input id="profAccountInp" class="ai-input" type="text" disabled style="background:var(--surface-hover);color:var(--ink-3);user-select:none;-webkit-user-select:none;pointer-events:none"></div>
+              <div><label for="profNoInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">工号</label><input id="profNoInp" class="ai-input" type="text" disabled style="background:var(--surface-hover);color:var(--ink-3);user-select:none;-webkit-user-select:none;pointer-events:none"></div>
+              <div style="grid-column:1 / -1"><label for="profRoleInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">岗位角色</label><input id="profRoleInp" class="ai-input" type="text" disabled style="background:var(--surface-hover);color:var(--ink-3);user-select:none;-webkit-user-select:none;pointer-events:none"></div>
+              <div><label for="profNameInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">姓名</label><input id="profNameInp" class="ai-input" type="text" placeholder="请输入姓名"></div>
+              <div><label for="profPhoneInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">手机号</label><input id="profPhoneInp" class="ai-input" type="tel" placeholder="请输入手机号"></div>
             </div>
             <div style="display:flex;justify-content:flex-end;padding-top:4px">
-              <button class="flat-dd-btn" id="setSaveProfileBtn" type="button" style="min-width:auto;padding:0 18px;background:var(--accent);border-color:var(--accent);color:#fff">保存个人资料</button>
+              <button class="flat-dd-btn" id="setSaveProfileBtn" type="button" style="min-width:auto;padding:0 18px;background:var(--accent);border-color:var(--accent);color:#fff">保存</button>
             </div>
           </div>
         </div>
@@ -2467,8 +2464,8 @@ body.app-mobile .mobile-tabbar{
               <span>配置企业基础信息与默认收货地址；订货单联系人与电话优先匹配填单员工的个人资料。</span>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-              <div><label for="coNameInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">企业中文名称</label><input id="coNameInp" class="ai-input" type="text" placeholder="例如：XX 贸易有限公司"></div>
-              <div><label for="coEnNameInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">企业英文名称（选填）</label><input id="coEnNameInp" class="ai-input" type="text" placeholder="例如：Example Trading Co., Ltd."></div>
+              <div><label for="coNameInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">企业中文名称</label><input id="coNameInp" class="ai-input" type="text" placeholder="请输入企业中文名称"></div>
+              <div><label for="coEnNameInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">企业英文名称</label><input id="coEnNameInp" class="ai-input" type="text" placeholder="请输入企业英文名称"></div>
               <div><label for="coContactInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">采购默认联系人</label><input id="coContactInp" class="ai-input" type="text" placeholder="例如：张经理"></div>
               <div><label for="coPhoneInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">默认联系电话</label><input id="coPhoneInp" class="ai-input" type="text" placeholder="例如：138-0000-0000"></div>
               <div style="grid-column:1 / -1"><label for="coEmailInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">联系邮箱 E-mail</label><input id="coEmailInp" class="ai-input" type="email" placeholder="例如：buyer@example.com"></div>
@@ -4205,15 +4202,15 @@ body.app-mobile .mobile-tabbar{
       <div class="modal-body">
         <div id="accountEditorError" class="login-error" role="alert"></div>
         <div class="form-grid" style="grid-template-columns:1fr">
-          <div class="f-item"><label for="a_account">登录账号<span class="req">*</span></label><input id="a_account" type="text" placeholder="如 limin（唯一不可重复）…" spellcheck="false"></div>
-          <div class="f-item"><label for="a_no">工号<span class="req">*</span></label><input id="a_no" type="text" placeholder="如 S002 / W004（唯一不可重复）…" spellcheck="false"></div>
-          <div class="f-item"><label for="a_name">姓名（选填）</label><input id="a_name" type="text" placeholder="如 张三（选填，允许重名）…"></div>
-          <div class="f-item"><label for="a_phone">手机号（选填）</label><input id="a_phone" type="tel" placeholder="如 13800000000（选填，自动匹配订货单抬头）…"></div>
+          <div class="f-item"><label for="a_account">登录账号<span class="req">*</span></label><input id="a_account" type="text" placeholder="请输入登录账号" spellcheck="false"></div>
+          <div class="f-item"><label for="a_no">工号<span class="req">*</span></label><input id="a_no" type="text" placeholder="请输入工号" spellcheck="false"></div>
+          <div class="f-item"><label for="a_name">姓名</label><input id="a_name" type="text" placeholder="请输入姓名"></div>
+          <div class="f-item"><label for="a_phone">手机号</label><input id="a_phone" type="tel" placeholder="请输入手机号"></div>
           <div class="f-item">
             <label for="a_role">分配岗位角色<span class="req">*</span></label>
             <select id="a_role"></select>
           </div>
-          <div class="f-item"><label for="a_password">登录密码</label><input id="a_password" type="text" placeholder="至少 4 位…" spellcheck="false"></div>
+          <div class="f-item"><label for="a_password">登录密码<span class="req" id="a_pwdReq">*</span></label><input id="a_password" type="text" placeholder="至少 4 位" spellcheck="false"></div>
         </div>
       </div>
       <div class="modal-foot">
@@ -10720,7 +10717,8 @@ body.app-mobile .mobile-tabbar{
       $("a_account").value = a ? a.account : "";
       if($("a_phone")) $("a_phone").value = a ? (a.phone || "") : "";
       $("a_role").value = a && allowed.indexOf(normalizeRoleId(a.role)) >= 0 ? normalizeRoleId(a.role) : roles[0].id;
-      $("a_password").value = ""; $("a_password").placeholder = a ? "留空保持原密码…" : "至少 4 位…";
+      $("a_password").value = ""; $("a_password").placeholder = a ? "留空保持原密码" : "至少 4 位";
+      if($("a_pwdReq")) $("a_pwdReq").hidden = !!a;
       $("accountEditorError").classList.remove("show");
       openOverlay("accountOverlay");
     });
@@ -11324,7 +11322,7 @@ body.app-mobile .mobile-tabbar{
     document.querySelectorAll("[data-set-tab]").forEach(function(btn){
       btn.addEventListener("click", function(){ switchSettingsTab(btn.getAttribute("data-set-tab")); });
     });
-    document.querySelectorAll(".flat-dd").forEach(function(dd){
+    document.querySelectorAll(".flat-dd[data-flat-dd]").forEach(function(dd){
       var key = dd.getAttribute("data-flat-dd");
       var btn = dd.querySelector(".flat-dd-btn");
       btn.addEventListener("click", function(e){
@@ -12142,7 +12140,7 @@ body.app-mobile .mobile-tabbar{
       var btn = $("setSaveProfileBtn");
       btn.disabled = true; btn.textContent = "保存中…";
       var done = function(updated){
-        btn.disabled = false; btn.textContent = "保存个人资料";
+        btn.disabled = false; btn.textContent = "保存";
         state.currentUser = Object.assign({}, state.currentUser, { name: updated.name, phone: updated.phone || "" });
         writeSession(state.currentUser);
         renderAuth();
@@ -12153,7 +12151,7 @@ body.app-mobile .mobile-tabbar{
         api("/api/me/profile", { method:"PUT", body:{ name:nextName, phone:nextPhone } }).then(function(d){
           done((d && d.user) || { name:nextName, phone:nextPhone });
         }).catch(function(err){
-          btn.disabled = false; btn.textContent = "保存个人资料";
+          btn.disabled = false; btn.textContent = "保存";
           toast((err && err.message) || "保存失败", "error");
         });
         return;
