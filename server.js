@@ -600,6 +600,110 @@ function appendAudit(entry) {
 
 const weatherCache = new Map();
 const geoCache = new Map();
+let cnGeoCacheRaw = null;
+function loadCnGeoJson() {
+  if (cnGeoCacheRaw) return cnGeoCacheRaw;
+  try {
+    cnGeoCacheRaw = JSON.parse(fs.readFileSync(path.join(ROOT, "geo-cn.json"), "utf8"));
+  } catch (e) { cnGeoCacheRaw = {}; }
+  return cnGeoCacheRaw;
+}
+function nmcInfoToWmo(info) {
+  const s = String(info || "");
+  if (/雷/.test(s)) return 95;
+  if (/雪|冰雹/.test(s)) return 73;
+  if (/雨/.test(s)) return /大|暴/.test(s) ? 65 : 61;
+  if (/沙|尘/.test(s)) return 45;
+  if (/雾|霾/.test(s)) return 45;
+  if (/阴/.test(s)) return 3;
+  if (/多云/.test(s)) return 2;
+  if (/晴/.test(s)) return 0;
+  return 2;
+}
+async function fetchNmcChinaWeather(province, city, district) {
+  const clean = s => String(s || "").replace(/(省|市|自治区|特别行政区|壮族|回族|维吾尔|区|县|盟|自治州)$/g, "").trim();
+  let provs = geoCache.get("nmc:provs");
+  if (!provs || (Date.now() - provs.ts) > 24 * 60 * 60 * 1000) {
+    const arr = await fetchJsonHttps("https://www.nmc.cn/rest/province/all", 5000);
+    if (Array.isArray(arr) && arr.length) {
+      provs = { ts: Date.now(), data: arr };
+      geoCache.set("nmc:provs", provs);
+    }
+  }
+  if (!provs || !provs.data) return null;
+  const pClean = clean(province || city);
+  const provObj = provs.data.find(p => p.name === province || (pClean && clean(p.name) === pClean) || (pClean && p.name.indexOf(pClean) >= 0));
+  if (!provObj) return null;
+
+  const stKey = "nmc:st:" + provObj.code;
+  let stations = geoCache.get(stKey);
+  if (!stations || (Date.now() - stations.ts) > 24 * 60 * 60 * 1000) {
+    const arr = await fetchJsonHttps("https://www.nmc.cn/rest/province/" + encodeURIComponent(provObj.code), 5000);
+    if (Array.isArray(arr) && arr.length) {
+      stations = { ts: Date.now(), data: arr };
+      geoCache.set(stKey, stations);
+    }
+  }
+  if (!stations || !stations.data) return null;
+
+  const targets = [district, city, province].map(clean).filter(Boolean);
+  let st = null;
+  for (let i = 0; i < targets.length && !st; i++) {
+    const t = targets[i];
+    st = stations.data.find(x => clean(x.city) === t || x.city === t);
+  }
+  for (let i = 0; i < targets.length && !st; i++) {
+    const t = targets[i];
+    st = stations.data.find(x => x.city && (x.city.indexOf(t) >= 0 || t.indexOf(clean(x.city)) >= 0));
+  }
+  if (!st) st = stations.data[0];
+  if (!st || !st.code) return null;
+
+  const res = await fetchJsonHttps("https://www.nmc.cn/rest/weather?stationid=" + encodeURIComponent(st.code), 5500);
+  const d = res && res.data;
+  if (!d || !d.real) return null;
+
+  const rw = d.real.weather || {};
+  const rwind = d.real.wind || {};
+  const pred0 = (d.predict && Array.isArray(d.predict.detail) && d.predict.detail[0]) || null;
+  const hr = new Date().getHours();
+  const isDay = hr >= 6 && hr < 19;
+  const predPart = pred0 ? (isDay ? pred0.day : pred0.night) : null;
+  const predAlt = pred0 ? (isDay ? pred0.night : pred0.day) : null;
+
+  const validStr = v => (v !== undefined && v !== null && String(v).trim() !== "" && String(v) !== "-" && String(v) !== "9999");
+  let infoText = validStr(rw.info) ? String(rw.info) : (predPart && predPart.weather && validStr(predPart.weather.info) ? String(predPart.weather.info) : (predAlt && predAlt.weather && validStr(predAlt.weather.info) ? String(predAlt.weather.info) : "多云"));
+  const tempVal = Number.isFinite(Number(rw.temperature)) && Number(rw.temperature) < 900 ? Math.round(Number(rw.temperature)) : null;
+
+  const temps = [];
+  if (pred0 && pred0.day && pred0.day.weather && validStr(pred0.day.weather.temperature) && Number.isFinite(Number(pred0.day.weather.temperature))) temps.push(Math.round(Number(pred0.day.weather.temperature)));
+  if (pred0 && pred0.night && pred0.night.weather && validStr(pred0.night.weather.temperature) && Number.isFinite(Number(pred0.night.weather.temperature))) temps.push(Math.round(Number(pred0.night.weather.temperature)));
+  const minTemp = temps.length ? Math.min.apply(null, temps) : tempVal;
+  const maxTemp = temps.length ? Math.max.apply(null, temps) : tempVal;
+
+  const wDir = validStr(rwind.direct) ? String(rwind.direct) : (predPart && predPart.wind && validStr(predPart.wind.direct) ? String(predPart.wind.direct) : "");
+  const wPow = validStr(rwind.power) ? String(rwind.power) : (predPart && predPart.wind && validStr(predPart.wind.power) ? String(predPart.wind.power) : "");
+  const windText = [wDir, wPow].filter(Boolean).join(" ").trim();
+
+  const displayName = [city && city !== "市辖区" ? city : province, district].filter((v, i, a) => v && a.indexOf(v) === i).join("") || st.city;
+  return {
+    ok: true,
+    source: "nmc",
+    city: displayName,
+    lat: null,
+    lon: null,
+    temp: tempVal,
+    minTemp,
+    maxTemp,
+    code: nmcInfoToWmo(infoText),
+    descText: infoText,
+    windText,
+    windSpeed: Number(rwind.speed) || 0,
+    windDir: Number(rwind.degree) || 0,
+    isDay,
+    updatedAt: d.real.publish_time || stamp()
+  };
+}
 function fetchJsonHttps(targetUrl, timeoutMs) {
   return new Promise((resolve, reject) => {
     let settled = false;
@@ -628,25 +732,40 @@ function fetchJsonHttps(targetUrl, timeoutMs) {
 }
 async function resolveWeatherInfo(opts) {
   let city = String((opts && opts.city) || "").trim();
+  const province = String((opts && opts.province) || "").trim();
+  const district = String((opts && opts.district) || "").trim();
   const country = String((opts && opts.country) || "").trim().toUpperCase();
   let lat = Number(opts && opts.lat);
   let lon = Number(opts && opts.lon);
   const hasCoords = Number.isFinite(lat) && Number.isFinite(lon);
-  if (!hasCoords && !city) { city = "北京市"; lat = 39.9042; lon = 116.4074; }
+  if (!hasCoords && !city && !province && !district) { city = "北京市"; lat = 39.9042; lon = 116.4074; }
 
-  const cacheKey = hasCoords ? (lat.toFixed(2) + "," + lon.toFixed(2) + "|" + city) : ("city:" + country + ":" + city);
+  const cacheKey = hasCoords
+    ? (lat.toFixed(2) + "," + lon.toFixed(2) + "|" + province + "|" + city + "|" + district)
+    : ("city:" + country + ":" + province + ":" + city + ":" + district);
   const cached = weatherCache.get(cacheKey);
-  if (cached && (Date.now() - cached.ts) < 15 * 60 * 1000) return cached.data;
+  if (cached && (Date.now() - cached.ts) < 10 * 60 * 1000) return cached.data;
 
   try {
+    /* 中国大陆地区优先走中国气象局 (nmc.cn) 官方实时气象站数据 */
+    const isChina = country === "CN" || (!country && /[\u4e00-\u9fa5]/.test(province + city + district));
+    if (isChina && (province || city || district)) {
+      try {
+        const nmcData = await fetchNmcChinaWeather(province, city, district);
+        if (nmcData && nmcData.ok) {
+          weatherCache.set(cacheKey, { ts: Date.now(), data: nmcData });
+          return nmcData;
+        }
+      } catch (e) {}
+    }
+
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-      const candidates = [city];
-      const stripped = city.replace(/(省|市|自治区|特别行政区)/g, " ").trim();
-      if (stripped && stripped !== city) candidates.push(stripped);
-      const shortPart = city.replace(/^.*?(省|市)/, "").replace(/(区|县|市)$/, "").trim();
-      if (shortPart && shortPart.length >= 2 && candidates.indexOf(shortPart) < 0) candidates.push(shortPart);
-      const mainCity = city.replace(/(区|县).*$/, "").replace(/市$/, "").trim();
-      if (mainCity && mainCity.length >= 2 && candidates.indexOf(mainCity) < 0) candidates.push(mainCity);
+      const baseQuery = district || city || province;
+      const candidates = [baseQuery, city, province].filter(Boolean);
+      const stripped = baseQuery.replace(/(省|市|自治区|特别行政区|区|县)$/g, "").trim();
+      if (stripped && candidates.indexOf(stripped) < 0) candidates.push(stripped);
+      const strippedCity = city.replace(/(省|市|自治区|特别行政区|区|县)$/g, "").trim();
+      if (strippedCity && candidates.indexOf(strippedCity) < 0) candidates.push(strippedCity);
 
       let geoHit = null;
       const ccParam = /^[A-Z]{2}$/.test(country) ? ("&countryCode=" + encodeURIComponent(country)) : "";
@@ -673,6 +792,16 @@ async function resolveWeatherInfo(opts) {
         const c1 = addr.city || addr.town || addr.county || addr.state || "";
         const c2 = addr.suburb || addr.district || addr.city_district || "";
         city = (c1 && c2 && c1 !== c2) ? (c1 + c2) : (c1 || c2 || "当前位置");
+        if (String(addr.country_code || "").toLowerCase() === "cn") {
+          const nmcGps = await fetchNmcChinaWeather(addr.state || c1, addr.city || c1, c2 || addr.county || "");
+          if (nmcGps && nmcGps.ok) {
+            nmcGps.city = city;
+            nmcGps.lat = lat;
+            nmcGps.lon = lon;
+            weatherCache.set(cacheKey, { ts: Date.now(), data: nmcGps });
+            return nmcGps;
+          }
+        }
       } catch (e) {
         city = "当前位置";
       }
@@ -2436,19 +2565,28 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { url: localUrl, localUrl, source: "local" });
     }
 
-    // 实时天气与地址解析（零依赖代理 Open-Meteo / Nominatim，15 分钟缓存，离线优雅降级）
+    // 实时天气与地址解析（中国优先中国气象局 NMC 官方数据，国际走 Open-Meteo）
     if (pathname === "/api/weather" && method === "GET") {
       const qCity = String(url.searchParams.get("city") || "").trim();
+      const qProvince = String(url.searchParams.get("province") || "").trim();
+      const qDistrict = String(url.searchParams.get("district") || "").trim();
       const qCountry = String(url.searchParams.get("country") || "").trim();
       const qLat = url.searchParams.get("lat");
       const qLon = url.searchParams.get("lon");
       const info = await resolveWeatherInfo({
         city: qCity,
+        province: qProvince,
+        district: qDistrict,
         country: qCountry,
         lat: qLat !== null && qLat !== "" ? Number(qLat) : NaN,
         lon: qLon !== null && qLon !== "" ? Number(qLon) : NaN
       });
       return send(res, 200, info);
+    }
+
+    // 中国完整省-市-区/县级联数据（离线本地 geo-cn.json）
+    if (pathname === "/api/geo/cn" && method === "GET") {
+      return send(res, 200, { ok: true, data: loadCnGeoJson() });
     }
 
     // 全球省（州）/ 城市级联数据（零依赖按需拉取并缓存 24 小时）
