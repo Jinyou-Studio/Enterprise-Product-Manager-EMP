@@ -30,8 +30,40 @@ const APP_BUILD = "2026.12.26";
 const USER_DATA_HOME = process.platform === "linux"
   ? path.join(os.homedir(), "OpenProductDB Data")
   : path.join(os.homedir(), "Documents", "OpenProductDB Data");
-const LEGACY_DATA_DIR = path.join(ROOT, "data");
-const LEGACY_STORAGE_CONFIG_FILE = path.join(ROOT, "storage-config.json");
+const LEGACY_DATA_CANDIDATES = (() => {
+  const list = [];
+  if (process.env.OPDB_LEGACY_DATA_DIR) {
+    String(process.env.OPDB_LEGACY_DATA_DIR).split(path.delimiter).forEach(p => {
+      const s = String(p || "").trim();
+      if (s) list.push(path.resolve(s));
+    });
+  }
+  list.push(path.join(ROOT, "data"));
+  const seen = new Set();
+  return list.filter(p => {
+    const r = path.resolve(p);
+    if (seen.has(r) || r === path.resolve(USER_DATA_HOME)) return false;
+    seen.add(r);
+    return true;
+  });
+})();
+const LEGACY_STORAGE_CONFIG_CANDIDATES = (() => {
+  const list = [];
+  if (process.env.OPDB_LEGACY_STORAGE_CONFIG_FILE) {
+    String(process.env.OPDB_LEGACY_STORAGE_CONFIG_FILE).split(path.delimiter).forEach(p => {
+      const s = String(p || "").trim();
+      if (s) list.push(path.resolve(s));
+    });
+  }
+  list.push(path.join(ROOT, "storage-config.json"));
+  const seen = new Set();
+  return list.filter(p => {
+    const r = path.resolve(p);
+    if (seen.has(r)) return false;
+    seen.add(r);
+    return true;
+  });
+})();
 const STORAGE_CONFIG_FILE = process.env.STORAGE_CONFIG_FILE
   ? path.resolve(process.env.STORAGE_CONFIG_FILE)
   : path.join(USER_DATA_HOME, "storage-config.json");
@@ -73,10 +105,10 @@ function hasValidBusinessData(dir) {
     if (!fs.existsSync(fp)) continue;
     try {
       const raw = fs.readFileSync(fp, "utf8").trim();
-      if (raw) {
-        JSON.parse(raw);
-        return true;
-      }
+      if (!raw) continue;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return true;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && Object.keys(parsed).length > 0) return true;
     } catch (e) {}
   }
   const upDir = path.join(dir, "uploads");
@@ -108,14 +140,20 @@ function readStorageConfigFile(filePath) {
   } catch (e) { return {}; }
 }
 
+function readFirstLegacyStorageConfig() {
+  for (const cfgPath of LEGACY_STORAGE_CONFIG_CANDIDATES) {
+    if (path.resolve(cfgPath) === path.resolve(STORAGE_CONFIG_FILE)) continue;
+    const leg = readStorageConfigFile(cfgPath);
+    if (leg.customDataDir || leg.dataDir) return { path: cfgPath, cfg: leg };
+  }
+  return null;
+}
+
 function readStorageConfig() {
   const cur = readStorageConfigFile(STORAGE_CONFIG_FILE);
   if (cur.customDataDir || cur.dataDir) return cur;
-  if (path.resolve(STORAGE_CONFIG_FILE) !== path.resolve(LEGACY_STORAGE_CONFIG_FILE)) {
-    const leg = readStorageConfigFile(LEGACY_STORAGE_CONFIG_FILE);
-    if (leg.customDataDir || leg.dataDir) return leg;
-  }
-  return cur;
+  const leg = readFirstLegacyStorageConfig();
+  return leg ? leg.cfg : cur;
 }
 
 function formatMigrationStamp() {
@@ -129,7 +167,32 @@ function initExternalStorageAndMigrate() {
     ensureDirWritable(DEFAULT_DATA_DIR, "DATA_DIR 数据目录");
     return;
   }
-  // 1. 先判外置目录是否已有有效业务数据：只要有，立即跳过迁移（防标记丢失导致覆盖）
+
+  // 1. 先判外部存储配置（USER_DATA_HOME/storage-config.json 或旧 storage-config.json）：
+  // 只要已配置外部目录（如 NAS / 外接硬盘），直接信任配置并跳过 ROOT/data 迁移，避免 NAS 离线时产生多余副本或无条件创建用户文档目录
+  const curCfg = readStorageConfigFile(STORAGE_CONFIG_FILE);
+  const curCustomDir = String(curCfg.customDataDir || curCfg.dataDir || "").trim();
+  if (curCustomDir && path.resolve(curCustomDir) !== path.resolve(USER_DATA_HOME)) {
+    return;
+  }
+  const legHit = readFirstLegacyStorageConfig();
+  const legCustomDir = legHit ? String(legHit.cfg.customDataDir || legHit.cfg.dataDir || "").trim() : "";
+  if (legCustomDir && path.resolve(legCustomDir) !== path.resolve(USER_DATA_HOME)) {
+    ensureDirWritable(path.dirname(STORAGE_CONFIG_FILE), "配置目录");
+    try {
+      fs.writeFileSync(STORAGE_CONFIG_FILE, JSON.stringify({
+        customDataDir: path.resolve(legCustomDir),
+        migratedFrom: legHit.path,
+        updatedAt: new Date().toISOString()
+      }, null, 2));
+    } catch (e) {
+      console.error("[致命错误] 无法保存外部存储配置到 " + STORAGE_CONFIG_FILE + "：" + e.message);
+      process.exit(1);
+    }
+    return;
+  }
+
+  // 2. 再判外置目录是否已有有效业务数据（非空数组/非空对象或有 uploads 文件）：只要有，立即跳过迁移
   if (hasValidBusinessData(USER_DATA_HOME)) {
     ensureDirWritable(USER_DATA_HOME, "默认数据目录");
     const markerFile = path.join(USER_DATA_HOME, ".migrated");
@@ -141,45 +204,23 @@ function initExternalStorageAndMigrate() {
     return;
   }
 
-  // 2. 再判旧 ROOT/storage-config.json（或外置 storage-config.json）是否已指向外部有效目录（如 NAS / 外接硬盘）
-  const curCfg = readStorageConfigFile(STORAGE_CONFIG_FILE);
-  const legCfg = path.resolve(STORAGE_CONFIG_FILE) !== path.resolve(LEGACY_STORAGE_CONFIG_FILE)
-    ? readStorageConfigFile(LEGACY_STORAGE_CONFIG_FILE)
-    : {};
-  const configuredDir = String(curCfg.customDataDir || curCfg.dataDir || legCfg.customDataDir || legCfg.dataDir || "").trim();
-  if (configuredDir && path.resolve(configuredDir) !== path.resolve(USER_DATA_HOME) && hasValidBusinessData(path.resolve(configuredDir))) {
-    ensureDirWritable(USER_DATA_HOME, "配置目录");
-    if (!curCfg.customDataDir && legCfg && (legCfg.customDataDir || legCfg.dataDir)) {
-      try {
-        fs.writeFileSync(STORAGE_CONFIG_FILE, JSON.stringify({
-          customDataDir: path.resolve(configuredDir),
-          migratedFrom: LEGACY_STORAGE_CONFIG_FILE,
-          updatedAt: new Date().toISOString()
-        }, null, 2));
-      } catch (e) {
-        console.error("[致命错误] 无法保存外部存储配置到 " + STORAGE_CONFIG_FILE + "：" + e.message);
-        process.exit(1);
-      }
-    }
-    return;
-  }
-
-  // 3. 仅当外置目录无有效数据、且未配置外部目录时，才检查旧 ROOT/data 是否需要迁移
+  // 3. 仅当外置目录无有效数据、且未配置外部目录时，才依次检查候选旧 data/ 目录并迁移
   ensureDirWritable(USER_DATA_HOME, "默认数据目录");
-  if (path.resolve(LEGACY_DATA_DIR) !== path.resolve(USER_DATA_HOME) && hasValidBusinessData(LEGACY_DATA_DIR)) {
+  const legacySource = LEGACY_DATA_CANDIDATES.find(dir => hasValidBusinessData(dir));
+  if (legacySource) {
     const backupDir = path.join(path.dirname(USER_DATA_HOME), "OpenProductDB Data.migration-backup-" + formatMigrationStamp());
     try {
-      console.log("[数据迁移] 检测到旧版数据目录：" + LEGACY_DATA_DIR);
+      console.log("[数据迁移] 检测到旧版数据目录：" + legacySource);
       console.log("[数据迁移] 正在生成迁移前备份：" + backupDir);
-      fs.cpSync(LEGACY_DATA_DIR, backupDir, { recursive: true, force: false });
+      fs.cpSync(legacySource, backupDir, { recursive: true, force: false });
       console.log("[数据迁移] 正在复制数据至外置目录：" + USER_DATA_HOME);
-      fs.cpSync(LEGACY_DATA_DIR, USER_DATA_HOME, { recursive: true, force: true });
+      fs.cpSync(legacySource, USER_DATA_HOME, { recursive: true, force: true });
       if (!hasValidBusinessData(USER_DATA_HOME)) {
         throw new Error("迁移校验未通过：目标目录未检测到有效业务数据");
       }
       fs.writeFileSync(path.join(USER_DATA_HOME, ".migrated"), JSON.stringify({
         migratedAt: new Date().toISOString(),
-        source: LEGACY_DATA_DIR,
+        source: legacySource,
         backup: backupDir
       }, null, 2));
       console.log("[数据迁移] 迁移完成，旧目录已保留未删除。");

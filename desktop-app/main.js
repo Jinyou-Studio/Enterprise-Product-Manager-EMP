@@ -205,6 +205,41 @@ function getBuiltinServerPath() {
     : path.join(__dirname, "..", "server.js");
 }
 
+function findLegacyServerPaths() {
+  const home = os.homedir();
+  const exeDir = path.dirname(process.execPath);
+  const candidateRoots = [
+    path.resolve(exeDir),
+    path.resolve(exeDir, ".."),
+    path.resolve(exeDir, "..", ".."),
+    path.resolve(exeDir, "..", "..", ".."),
+    path.join(home, "Desktop", "OpenProductDB"),
+    path.join(home, "Downloads", "OpenProductDB"),
+    path.join(home, "Documents", "OpenProductDB"),
+    path.join(home, "Documents", "Antigravity", "OpenProductDB"),
+    path.join(home, "OpenProductDB")
+  ];
+  if (process.platform === "win32") {
+    candidateRoots.push("D:\\OpenProductDB", "C:\\OpenProductDB", "E:\\OpenProductDB");
+  }
+  if (!app.isPackaged) {
+    candidateRoots.unshift(path.resolve(__dirname, ".."));
+  }
+  const seen = new Set();
+  const dataDirs = [];
+  const cfgFiles = [];
+  for (const rootDir of candidateRoots) {
+    const resolved = path.resolve(rootDir);
+    if (seen.has(resolved)) continue;
+    seen.add(resolved);
+    const dataPath = path.join(resolved, "data");
+    if (fs.existsSync(dataPath)) dataDirs.push(dataPath);
+    const cfgPath = path.join(resolved, "storage-config.json");
+    if (fs.existsSync(cfgPath)) cfgFiles.push(cfgPath);
+  }
+  return { dataDirs, cfgFiles };
+}
+
 function findFreePort(preferredPort) {
   const tryListen = p => new Promise((resolve, reject) => {
     const srv = net.createServer();
@@ -242,10 +277,17 @@ async function startBuiltinServer() {
   const targetUrl = "http://127.0.0.1:" + port;
   builtinServerStderr = "";
 
+  const legacy = findLegacyServerPaths();
   const env = Object.assign({}, process.env, {
     ELECTRON_RUN_AS_NODE: "1",
     PORT: String(port)
   });
+  if (legacy.dataDirs.length > 0 && !env.OPDB_LEGACY_DATA_DIR) {
+    env.OPDB_LEGACY_DATA_DIR = legacy.dataDirs.join(path.delimiter);
+  }
+  if (legacy.cfgFiles.length > 0 && !env.OPDB_LEGACY_STORAGE_CONFIG_FILE) {
+    env.OPDB_LEGACY_STORAGE_CONFIG_FILE = legacy.cfgFiles.join(path.delimiter);
+  }
   // 不硬传 DATA_DIR，由 server.js 自行按 DATA_DIR > USER_DATA_HOME/storage-config.json > USER_DATA_HOME 解析
   delete env.DATA_DIR;
 
