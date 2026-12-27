@@ -6761,9 +6761,9 @@ body.app-mobile .mobile-tabbar{
     },
     SG: { "新加坡": ["Singapore"] }
   };
-  var geoStatesMem = {}, geoCitiesMem = {}, cnGeoTreeCache = null;
+  var geoStatesMem = {}, geoCitiesMem = {}, cnGeoTreeCache = {{CN_GEO_JSON}};
   function loadCnGeoTree(){
-    if(cnGeoTreeCache) return Promise.resolve(cnGeoTreeCache);
+    if(cnGeoTreeCache && Object.keys(cnGeoTreeCache).length) return Promise.resolve(cnGeoTreeCache);
     if(SERVER_MODE){
       return api("/api/geo/cn").then(function(d){
         if(d && d.data && Object.keys(d.data).length){ cnGeoTreeCache = d.data; return cnGeoTreeCache; }

@@ -12,6 +12,7 @@ out_path = os.path.join(ROOT, "index.html")
 mark_path = os.path.join(ROOT, "logo-mark.png")
 full_path = os.path.join(ROOT, "logo-full.png")
 ver_path = os.path.join(ROOT, "VERSION")
+geo_cn_path = os.path.join(ROOT, "geo-cn.json")
 
 app_version = "0.0.1"
 if os.path.exists(ver_path):
@@ -26,14 +27,21 @@ with open(mark_path, "rb") as f:
 with open(full_path, "rb") as f:
     full_uri = "data:image/png;base64," + base64.b64encode(f.read()).decode("ascii")
 
+geo_cn_json = "{}"
+if os.path.exists(geo_cn_path):
+    with open(geo_cn_path, "r", encoding="utf-8") as gf:
+        geo_cn_json = gf.read().strip() or "{}"
+
 assert "{{LOGO_MARK_DATA_URI}}" in html, "Missing {{LOGO_MARK_DATA_URI}}"
 assert "{{LOGO_FULL_DATA_URI}}" in html, "Missing {{LOGO_FULL_DATA_URI}}"
 assert "{{APP_VERSION}}" in html, "Missing {{APP_VERSION}}"
+assert "{{CN_GEO_JSON}}" in html, "Missing {{CN_GEO_JSON}}"
 
 assembled = (
     html.replace("{{LOGO_MARK_DATA_URI}}", mark_uri)
     .replace("{{LOGO_FULL_DATA_URI}}", full_uri)
     .replace("{{APP_VERSION}}", app_version)
+    .replace("{{CN_GEO_JSON}}", geo_cn_json)
 )
 
 with open(out_path, "w", encoding="utf-8") as f:
