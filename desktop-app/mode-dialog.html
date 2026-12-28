@@ -2,14 +2,16 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<title>连接服务端 · OpenProductDB</title>
+<title>切换服务端地址 · OpenProductDB</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0;padding:24px;font-family:"Noto Sans SC","Source Han Sans SC",sans-serif;background:#fff;color:#1D1D1F}
   body.os-mac{padding-top:42px;-webkit-app-region:no-drag}
   body.os-mac h2{-webkit-app-region:drag}
   h2{margin:0 0 6px;font-size:18px;font-weight:700}
-  p.sub{margin:0 0 18px;font-size:12.5px;color:#6E6E73;line-height:1.5}
+  p.sub{margin:0 0 16px;font-size:12.5px;color:#6E6E73;line-height:1.5}
+  .current{padding:10px 12px;border-radius:10px;background:#F5F5F7;font-size:12px;color:#48484A;margin-bottom:14px;line-height:1.5}
+  .current strong{color:#1D1D1F;font-weight:600;word-break:break-all}
   .panel{padding:14px;border-radius:12px;background:#F5F5F7}
   label{display:block;font-size:12px;font-weight:600;color:#48484A;margin-bottom:6px}
   .row{display:flex;gap:8px}
@@ -21,24 +23,28 @@
   .host-item:hover{border-color:#0071E3}
   .host-item small{color:#6E6E73;font-family:"Noto Sans Mono","DejaVu Sans Mono",monospace}
   .tip{margin-top:10px;font-size:11.5px;color:#6E6E73;line-height:1.5}
-  .err{margin-top:10px;font-size:12px;color:#D70015;min-height:18px;line-height:1.45}
-  .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+  .err{margin-top:10px;font-size:12px;min-height:18px;line-height:1.45}
+  .err.error{color:#D70015}
+  .err.info{color:#6E6E73}
+  .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
   button.btn{height:36px;padding:0 16px;border-radius:10px;font-size:13.5px;font-weight:600;cursor:pointer;border:1px solid rgba(60,60,67,.16);background:#fff;color:#1D1D1F}
   button.btn.primary{background:#0071E3;border-color:#0071E3;color:#fff}
 </style>
 </head>
 <body>
-  <h2>连接 OpenProductDB 服务端</h2>
-  <p class="sub">软件平时会自动连接，无需手动配置地址。仅当本机服务与共享主机都无法启动时才需要在此指定地址。</p>
+  <h2>切换服务端地址</h2>
+  <p class="sub">软件平时会自动连接本机服务或共享主机，无需手动配置。需要接入另一台共享主机或自建服务器时，在此选择或输入地址。</p>
+
+  <div class="current" id="currentBox">当前使用：<strong id="currentUrl">读取中…</strong></div>
 
   <div class="panel">
     <label for="serverUrl">服务端地址</label>
     <div class="row">
       <input id="serverUrl" type="url" placeholder="例如 http://192.168.1.100:8080">
-      <button type="button" class="scan-btn" id="scanBtn">自动搜索服务端</button>
+      <button type="button" class="scan-btn" id="scanBtn">自动搜索共享主机</button>
     </div>
     <div class="hosts" id="hostsList"></div>
-    <div class="tip">换电脑、换网络不需要配置：数据保存在「文档/OpenProductDB Data」，把它放进同步盘或移动硬盘即可随人走；回到公司局域网时会自动连回共享主机。</div>
+    <div class="tip">换电脑、换网络无需配置：回到公司局域网时会自动连回共享主机；也可在此手动指定共享主机或云服务器地址。</div>
   </div>
 
   <div class="err" id="err"></div>
@@ -54,48 +60,55 @@
   const scanBtn = document.getElementById("scanBtn");
   const hostsList = document.getElementById("hostsList");
   const errEl = document.getElementById("err");
+  const currentUrl = document.getElementById("currentUrl");
+
+  function setMsg(text, kind) {
+    errEl.textContent = text || "";
+    errEl.className = "err" + (kind ? " " + kind : "");
+  }
 
   async function scanHosts(){
     if (!window.OPDB_DESKTOP || !window.OPDB_DESKTOP.discoverHosts) return;
-    errEl.textContent = "";
+    setMsg("");
     scanBtn.disabled = true;
     scanBtn.textContent = "搜索中…";
     hostsList.innerHTML = "";
     try{
       const list = await window.OPDB_DESKTOP.discoverHosts();
       if (!list || !list.length) {
-        errEl.textContent = "未搜到运行中的服务端，请先确认共享主机已开机并启动服务，或手动输入地址。";
+        setMsg("局域网内暂未发现其他共享主机；若已知地址可直接手动输入。", "info");
       } else {
         list.forEach(h => {
           const el = document.createElement("div");
           el.className = "host-item";
           el.innerHTML = `<strong>${h.hostname || "OpenProductDB 服务端"}</strong><small>${h.url}</small>`;
-          el.addEventListener("click", () => { serverUrl.value = h.url; errEl.textContent = ""; });
+          el.addEventListener("click", () => { serverUrl.value = h.url; setMsg(""); });
           hostsList.appendChild(el);
         });
         if (!serverUrl.value.trim()) serverUrl.value = list[0].url;
       }
     }catch(e){
-      errEl.textContent = "搜索失败：" + ((e && e.message) || e);
+      setMsg("搜索失败：" + ((e && e.message) || e), "error");
     }finally{
       scanBtn.disabled = false;
-      scanBtn.textContent = "自动搜索服务端";
+      scanBtn.textContent = "自动搜索共享主机";
     }
   }
   scanBtn.addEventListener("click", scanHosts);
 
   if(window.OPDB_DESKTOP){
     window.OPDB_DESKTOP.getConfig().then(c => {
-      if(c && c.serverUrl) serverUrl.value = c.serverUrl;
-      scanHosts();
+      const cur = (c && (c.serverUrl || c.hostUrl)) || "";
+      currentUrl.textContent = cur || "本机内置服务（自动）";
+      serverUrl.value = cur;
     });
   }
   document.getElementById("saveBtn").addEventListener("click", async () => {
-    errEl.textContent = "";
+    setMsg("");
     try{
       await window.OPDB_DESKTOP.saveConfig({ serverUrl: serverUrl.value.trim() });
     }catch(e){
-      errEl.textContent = (e && e.message) || "连接失败";
+      setMsg((e && e.message) || "连接失败，请检查地址是否正确", "error");
     }
   });
 </script>
