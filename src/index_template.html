@@ -55,6 +55,19 @@
 @font-face{font-family:"Noto Sans Mono";src:url("/fonts/NotoSansMono-subset.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
 
 *,*::before,*::after{box-sizing:border-box}
+/* 细滚动条：默认隐藏，鼠标移入可滚动区域才显示 */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:transparent;border-radius:999px}
+*:hover::-webkit-scrollbar-thumb{background:rgba(15,23,42,.22)}
+*:hover::-webkit-scrollbar-thumb:hover{background:rgba(15,23,42,.38)}
+body.theme-dark *:hover::-webkit-scrollbar-thumb{background:rgba(255,255,255,.24)}
+body.theme-dark *:hover::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.40)}
+@supports not selector(::-webkit-scrollbar){
+  *{scrollbar-width:thin;scrollbar-color:transparent transparent}
+  *:hover{scrollbar-color:rgba(15,23,42,.22) transparent}
+  body.theme-dark *:hover{scrollbar-color:rgba(255,255,255,.24) transparent}
+}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;background:var(--bg)}
 @media (pointer:fine){html{overscroll-behavior:none}}
@@ -283,8 +296,7 @@ body.theme-dark .top-logo{background:var(--surface-subtle)}
 .app-shell.side-collapsed .side-brand-main{display:none}
 .mobile-menu-btn{display:none}
 
-.side-nav{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:6px 14px 14px;overscroll-behavior:contain;scrollbar-width:none}
-.side-nav::-webkit-scrollbar{width:0}
+.side-nav{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:6px 14px 14px;overscroll-behavior:contain}
 .side-group{
   padding:18px 12px 8px;font-size:12.5px;font-weight:500;
   letter-spacing:.04em;color:var(--ink-3);white-space:nowrap;
@@ -1420,13 +1432,19 @@ body.theme-dark .po-studio-stage{background:#111113}
 }
 
 /* 打印已切换为纯净隔离 iframe，避免浏览器插件与主页面背景色干扰 */
-.modal-head{flex:none;padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px}
-.modal-title{margin:0;font-size:17px;font-weight:650;letter-spacing:-.015em;color:var(--ink)}
+.modal-head{flex:none;position:relative;padding:16px 56px 16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.modal-head > .modal-close{position:absolute;top:12px;right:14px}
+.modal-title,.modal-head h3{margin:0;font-size:17px;font-weight:650;letter-spacing:-.015em;color:var(--ink)}
 .modal-sub{margin:2px 0 0;font-size:12px;color:var(--ink-2)}
 .modal-close{
-  width:32px;height:32px;border:0;border-radius:999px;background:rgba(0,0,0,.055);
-  color:var(--ink-2);font-size:18px;display:grid;place-items:center;flex:none;
+  width:32px;height:32px;border:0;border-radius:8px;background:transparent;
+  color:var(--ink-2);font-size:19px;line-height:1;display:grid;place-items:center;flex:none;
+  transition:background-color 120ms ease,color 120ms ease;
 }
+.modal-close:hover,.modal-close:focus-visible{background:rgba(15,23,42,.08);color:var(--ink);outline:none;box-shadow:none}
+.modal-close:active{background:rgba(15,23,42,.13)}
+body.theme-dark .modal-close:hover,body.theme-dark .modal-close:focus-visible{background:rgba(255,255,255,.12)}
+body.theme-dark .modal-close:active{background:rgba(255,255,255,.18)}
 .modal-form{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
 .modal-body{flex:1;min-height:0;overflow-y:auto;padding:18px 20px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .modal-foot{flex:none;padding:12px 20px;border-top:1px solid var(--border);background:var(--surface-subtle);display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
@@ -1558,7 +1576,9 @@ body.theme-dark .po-studio-stage{background:#111113}
 .lb-img{display:block;max-width:calc(min(92vw,860px) - 24px);max-height:74dvh;min-width:min(340px,78vw);min-height:min(280px,46dvh);object-fit:contain;border-radius:12px;background:var(--surface-subtle)}
 .lb-bar{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:2px 6px}
 .lb-cap{font-size:13px;font-weight:600;color:var(--ink)}
-.lb-close{position:absolute;top:-12px;right:-12px;width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:19px;display:grid;place-items:center;box-shadow:var(--shadow-md)}
+.lb-close{position:absolute;top:8px;right:8px;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--ink-2);font-size:19px;line-height:1;display:grid;place-items:center;transition:background-color 120ms ease,color 120ms ease}
+.lb-close:hover,.lb-close:focus-visible{background:rgba(15,23,42,.08);color:var(--ink);outline:none}
+body.theme-dark .lb-close:hover,body.theme-dark .lb-close:focus-visible{background:rgba(255,255,255,.12)}
 
 /* Toast */
 .toast{
@@ -1704,6 +1724,10 @@ body.theme-dark .po-studio-stage{background:#111113}
 .desk-user-dock,.desk-user-pop,.mobile-appbar,.mobile-tabbar{display:none}
 body.app-desktop .topbar{-webkit-app-region:drag;padding-left:20px;padding-right:18px}
 body.app-desktop .topbar button,body.app-desktop .topbar input,body.app-desktop .topbar a{-webkit-app-region:no-drag}
+body.app-desktop.os-win .topbar{padding-right:146px}
+body.app-desktop.os-win #loginView{padding-top:60px;-webkit-app-region:drag}
+body.app-desktop.os-win #loginView button,body.app-desktop.os-win #loginView input,body.app-desktop.os-win #loginView a{-webkit-app-region:no-drag}
+body.app-desktop.os-win .side-brand{padding-top:0;height:62px}
 body.app-desktop .side-brand{-webkit-app-region:drag;padding-top:34px;height:96px;align-items:flex-end;padding-bottom:10px}
 body.app-desktop .side-brand button{-webkit-app-region:no-drag}
 body.app-desktop .user-menu-wrap{display:none}
@@ -1750,7 +1774,8 @@ body.density-compact .side-item{min-height:36px;padding:6px 12px}
   box-shadow:0 24px 64px rgba(15,23,42,.18)!important;
 }
 body.theme-dark .set-win{background:#161618!important;border-color:rgba(255,255,255,.10)!important}
-.set-win-close{position:absolute;top:14px;right:14px;z-index:10}
+.set-win-close{position:absolute;top:10px;right:10px;z-index:10}
+body:not(.os-mac) .set-main{padding-top:48px}
 .set-side{
   width:212px;flex:none;padding:18px 12px 16px;background:#F4F6FA;
   display:flex;flex-direction:column;gap:4px;overflow-y:auto;
@@ -2698,7 +2723,7 @@ body.app-mobile .mobile-tabbar{
 <!-- AI Agent 接入详细教程弹窗（面向普通员工的通俗手把手向导） -->
 <div id="aiTutorialOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="aiTutTitle">
   <div class="modal" style="max-width:700px;padding:26px 28px;overflow-y:auto">
-    <button id="aiTutClose" class="modal-close" type="button" aria-label="关闭教程">×</button>
+    <button id="aiTutClose" class="modal-close" type="button" aria-label="关闭教程" style="position:absolute;top:12px;right:12px">×</button>
     <h2 id="aiTutTitle" style="margin:0 0 4px;font-size:20px;font-weight:700;color:var(--ink)">AI Agent 接入操作教程</h2>
     <p style="margin:0 0 18px;font-size:13px;color:#6E6E73">按下面 3 步操作，你的 AI 助手就能直接帮你把产品录入OpenProductDB 数据库、查库存、改价格。</p>
 
@@ -11251,6 +11276,8 @@ body.app-mobile .mobile-tabbar{
     else if(isMobileApp) document.body.classList.add("app-mobile");
     if(isDesktopApp && ((window.OPDB_DESKTOP && window.OPDB_DESKTOP.platform === "darwin") || /Mac/i.test(navigator.platform || ""))){
       document.body.classList.add("os-mac");
+    }else if(isDesktopApp && ((window.OPDB_DESKTOP && window.OPDB_DESKTOP.platform === "win32") || /Win/i.test(navigator.platform || ""))){
+      document.body.classList.add("os-win");
     }
 
     var deskDock = $("deskUserDock"), deskPop = $("deskUserPop");
@@ -11402,6 +11429,7 @@ body.app-mobile .mobile-tabbar{
     function savePrefs(p){ try{ localStorage.setItem(PREFS_KEY, JSON.stringify(p)); }catch(e){} }
     function applyPrefs(p){
       p = p || readPrefs();
+      if(window.OPDB_DESKTOP && window.OPDB_DESKTOP.setLanguage) window.OPDB_DESKTOP.setLanguage(p.lang || "zh-CN");
       var fs = FONT_SCALES[p.fontSize] || FONT_SCALES[2];
       document.documentElement.style.zoom = fs.z;
       if($("prefFontHint")) $("prefFontHint").textContent = "当前：" + fs.label;
@@ -11431,6 +11459,7 @@ body.app-mobile .mobile-tabbar{
       ap = ap || readAp();
       var dark = ap.theme === "dark" || (ap.theme === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
       document.body.classList.toggle("theme-dark", !!dark);
+      if(window.OPDB_DESKTOP && window.OPDB_DESKTOP.setTitleBarTheme) window.OPDB_DESKTOP.setTitleBarTheme(!!dark);
       document.body.classList.toggle("density-compact", ap.density === "compact");
       if(ap.accent){
         document.documentElement.style.setProperty("--accent", ap.accent);
