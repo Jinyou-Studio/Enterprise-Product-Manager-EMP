@@ -150,8 +150,9 @@ jobs:
 
   release:
     name: Publish GitHub Release
-    # iOS 未签名包依赖 macOS runner；排队拥堵时不应阻塞 Windows/macOS/Linux/Android 正式交付
-    needs: [desktop-mac, desktop-win, desktop-linux, mobile-android]
+    # macOS runner 排队拥堵时不应阻塞 Windows/Linux/Android 正式交付；
+    # 若本轮 macOS 产物可用，会随 download-artifact 一并发布
+    needs: [desktop-win, desktop-linux, mobile-android]
     if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_tag != ''
     runs-on: ubuntu-latest
     steps:
