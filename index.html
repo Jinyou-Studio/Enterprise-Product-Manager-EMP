@@ -3103,6 +3103,10 @@ body.app-mobile .mobile-tabbar{
       <span class="desk-pop-item-l"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4.2" rx="1.4"/><path d="M5 8.2v9.8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.2"/><path d="M12 11v5m0 0-2.5-2.5M12 16l2.5-2.5"/></svg>导出完整备份包</span>
       <span class="desk-pop-item-r">.zip</span>
     </button>
+    <button class="desk-pop-item" id="deskShareBtn" type="button" hidden>
+      <span class="desk-pop-item-l"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7.5h.01M7 17h.01"/></svg>共享数据设置</span>
+      <span class="desk-pop-item-r">仅管理员</span>
+    </button>
     <div class="desk-pop-sep"></div>
     <button class="desk-pop-item" id="deskSettingsBtn" type="button">
       <span class="desk-pop-item-l"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>设置</span>
@@ -4051,6 +4055,7 @@ body.app-mobile .mobile-tabbar{
           <button class="m-me-row" type="button" id="mMeLanBtn"><span>局域网服务端连接</span><span class="m-me-row-sub" id="mMeHostVal">已连接 ›</span></button>
           <button class="m-me-row" type="button" id="mMeSwitchHostBtn" hidden><span>切换服务端地址</span><span class="m-me-row-sub">重连 / 自动搜索 ›</span></button>
           <button class="m-me-row" type="button" id="mMeBackupBtn" hidden><span>导出完整备份包 (.zip)</span><span class="m-me-row-sub">›</span></button>
+          <button class="m-me-row" type="button" id="mMeShareBtn" hidden><span>共享数据设置</span><span class="m-me-row-sub">仅管理员 ›</span></button>
           <button class="m-me-row" type="button" id="mMePwdBtn"><span>修改登录密码</span><span class="m-me-row-sub">›</span></button>
           <button class="m-me-row" type="button" id="mMeFeedbackBtn"><span>意见反馈</span><span class="m-me-row-sub">›</span></button>
           <button class="m-me-row" type="button" id="mMeUpdateBtn"><span>检查更新</span><span class="m-me-row-sub">v0.0.28 ›</span></button>
@@ -4403,6 +4408,43 @@ body.app-mobile .mobile-tabbar{
         <button id="accountSave" class="btn btn-primary" type="submit">保存账号</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- 共享数据设置弹窗（仅管理员老板账号可见/可调用） -->
+<div id="shareOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+  <div class="modal md">
+    <div class="modal-head">
+      <div><h2 id="shareTitle" class="modal-title">共享数据设置</h2><p class="modal-sub">仅管理员（老板）可设置；员工账号不可见也不可修改</p></div>
+      <button id="shareClose" class="modal-close" type="button" aria-label="关闭弹窗">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="shareError" class="login-error" role="alert"></div>
+      <div id="shareCurrent" class="form-grid" style="grid-template-columns:1fr;margin-bottom:14px"></div>
+      <div class="f-item" style="margin-bottom:12px">
+        <label for="shareHostUrl">共享主机地址（局域网自动发现，或填公司云服务器域名）</label>
+        <input id="shareHostUrl" type="text" placeholder="例如 http://192.168.1.50:8080 或 https://db.yourcompany.com" spellcheck="false">
+        <div id="shareDiscovered" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px"></div>
+      </div>
+      <div class="form-grid" style="grid-template-columns:1fr 1fr;gap:12px">
+        <div class="f-item">
+          <label for="sharePairCode">一次性配对码（首次绑定新主机时填写）</label>
+          <input id="sharePairCode" type="text" placeholder="6 位数字，显示在共享主机窗口" spellcheck="false">
+        </div>
+        <div class="f-item">
+          <label for="shareAdminPwd">当前管理员密码（仅同步管理员到新主机时使用）</label>
+          <input id="shareAdminPwd" type="password" placeholder="输入老板账号密码" autocomplete="current-password">
+        </div>
+      </div>
+      <p style="font-size:12.5px;color:var(--ink-2);margin:12px 0 0;line-height:1.7">
+        使用方法：在无人看管的共享电脑或公司云服务器上，用同一个安装包启动「共享主机」模式（Windows 开始菜单「OpenProductDB 共享主机」或托盘「把本机设为共享主机」；macOS / Linux 托盘同项），屏幕会显示一次性配对码；在此输入地址与配对码即可完成绑定，员工装同一个客户端会自动连接。
+      </p>
+    </div>
+    <div class="modal-foot">
+      <button id="shareCopyBtn" class="btn" type="button">复制员工连接地址</button>
+      <button id="shareConnectBtn" class="btn" type="button">仅连接已配对主机</button>
+      <button id="shareBindBtn" class="btn btn-primary" type="button">配对并设为共享主机</button>
+    </div>
   </div>
 </div>
 
@@ -6034,9 +6076,10 @@ body.app-mobile .mobile-tabbar{
     if(!state.currentUser) return [];
     var roles = getRolesList(), actor = getRoleObj(state.currentUser.role);
     var list = Array.isArray(actor.manageableRoles) ? actor.manageableRoles : [];
-    if(list.indexOf("*") >= 0) return roles.map(function(r){ return r.id; });
+    if(list.indexOf("*") >= 0) return roles.map(function(r){ return r.id; }).filter(function(id){ return id !== "admin"; });
     var set = new Set(list);
     if(actor.id === "manager") roles.forEach(function(r){ if(!r.builtin) set.add(r.id); });
+    set.delete("admin");
     return Array.from(set);
   }
   function canManageTargetRole(targetRole){ return getManageableRoles().indexOf(normalizeRoleId(targetRole)) >= 0; }
@@ -6588,6 +6631,7 @@ body.app-mobile .mobile-tabbar{
       if($("deskUserRole")) $("deskUserRole").textContent = roleLabel(u.role);
       if($("deskPopMeta")) $("deskPopMeta").textContent = uMeta + " · " + roleLabel(u.role);
       if($("deskBackupBtn")) $("deskBackupBtn").hidden = !(adm && SERVER_MODE);
+      if($("deskShareBtn")) $("deskShareBtn").hidden = !(adm && SERVER_MODE);
       if($("deskSwitchModeBtn")) $("deskSwitchModeBtn").hidden = !window.OPDB_DESKTOP;
       if($("deskHostTag")) $("deskHostTag").textContent = window.OPDB_DESKTOP ? (location.hostname === "127.0.0.1" || location.hostname === "localhost" ? "本机服务" : location.hostname) : (SERVER_MODE ? "局域网" : "本地");
       if($("mMeAvatar")) paintAvatar($("mMeAvatar"), u);
@@ -6597,6 +6641,7 @@ body.app-mobile .mobile-tabbar{
       if($("mMeBillsRow")) $("mMeBillsRow").hidden = !canBill;
       if($("mMeAcctsRow")) $("mMeAcctsRow").hidden = !canAcct;
       if($("mMeBackupBtn")) $("mMeBackupBtn").hidden = !(adm && SERVER_MODE);
+      if($("mMeShareBtn")) $("mMeShareBtn").hidden = !(adm && SERVER_MODE);
       if($("mMeAiKeysBtn")) $("mMeAiKeysBtn").hidden = !(adm && SERVER_MODE);
       if($("mMeAiTutBtn")) $("mMeAiTutBtn").hidden = !SERVER_MODE;
       var hasCapHost = !!(sessionStorage.getItem("opdb_cap_origin") || new URLSearchParams(location.search).get("capOrigin"));
@@ -6653,7 +6698,7 @@ body.app-mobile .mobile-tabbar{
     var name = state.currentUser ? state.currentUser.name : "";
     var rem = readRemember();
     closeUserMenu();
-    ["formOverlay","detailOverlay","stockOverlay","batchEditOverlay","taxOverlay","supOverlay","orderOverlay","poPreviewOverlay","poTplOverlay","poSettleOverlay","billDetailOverlay","billPayOverlay","accountOverlay","confirmOverlay","pwdOverlay"].forEach(closeOverlay);
+    ["formOverlay","detailOverlay","stockOverlay","batchEditOverlay","taxOverlay","supOverlay","orderOverlay","poPreviewOverlay","poTplOverlay","poSettleOverlay","billDetailOverlay","billPayOverlay","accountOverlay","shareOverlay","confirmOverlay","pwdOverlay"].forEach(closeOverlay);
     closeLightbox();
     if(SERVER_MODE){ api("/api/logout", {method:"POST", body:{rememberToken: rem && rem.token ? rem.token : ""}}).catch(function(){}); setToken(""); }
     clearRemember();
@@ -10997,9 +11042,14 @@ body.app-mobile .mobile-tabbar{
     if(!hasPerm("acct:manage")) return;
     var allowed = getManageableRoles();
     if(!allowed.length){ toast("当前岗位无可分配的下级角色", "error"); return; }
-    var roles = getRolesList().filter(function(r){ return allowed.indexOf(r.id) >= 0; });
-    $("a_role").innerHTML = roles.map(function(r){ return '<option value="'+esc(r.id)+'">'+esc(r.name)+'</option>'; }).join("");
-    $("accountModalSub").textContent = "可开通岗位：" + roles.map(function(r){ return r.name; }).join("、");
+    var allRoles = getRolesList();
+    var roles = allRoles.filter(function(r){ return allowed.indexOf(r.id) >= 0; });
+    $("a_role").innerHTML = allRoles.map(function(r){
+      var ok = allowed.indexOf(r.id) >= 0;
+      var suffix = r.id === "admin" ? "（唯一，不可分配）" : "";
+      return '<option value="'+esc(r.id)+'"'+(ok ? "" : " disabled")+'>'+esc(r.name + suffix)+'</option>';
+    }).join("");
+    $("accountModalSub").textContent = "可开通岗位：" + roles.map(function(r){ return r.name; }).join("、") + " · 管理员（老板）账号唯一，不可再分配";
 
     var task = SERVER_MODE
       ? accountList().then(function(l){ return l.find(function(a){ return a.account === key; }) || null; })
@@ -11010,7 +11060,7 @@ body.app-mobile .mobile-tabbar{
       $("a_name").value = a ? a.name : ""; $("a_no").value = a ? a.no : "";
       $("a_account").value = a ? a.account : "";
       if($("a_phone")) $("a_phone").value = a ? (a.phone || "") : "";
-      $("a_role").value = a && allowed.indexOf(normalizeRoleId(a.role)) >= 0 ? normalizeRoleId(a.role) : roles[0].id;
+      $("a_role").value = a && allowed.indexOf(normalizeRoleId(a.role)) >= 0 ? normalizeRoleId(a.role) : (roles[0] ? roles[0].id : "");
       $("a_password").value = ""; $("a_password").placeholder = a ? "留空保持原密码" : "至少 4 位";
       if($("a_pwdReq")) $("a_pwdReq").hidden = !!a;
       $("accountEditorError").classList.remove("show");
@@ -11022,6 +11072,7 @@ body.app-mobile .mobile-tabbar{
     var account = $("a_account").value.trim(), no = $("a_no").value.trim(), name = $("a_name").value.trim() || account,
         phone = ($("a_phone") && $("a_phone").value || "").trim(),
         password = $("a_password").value.trim(), role = normalizeRoleId($("a_role").value);
+    if(role === "admin"){ toast("管理员（老板）账号唯一，不可再分配", "error"); return; }
     var isEdit = !!state.accountEditorKey;
     var showErr = function(m){ $("accountEditorError").textContent = m; $("accountEditorError").classList.add("show"); };
     if(!account || !no) return showErr("请填写登录账号与工号");
@@ -11369,6 +11420,92 @@ body.app-mobile .mobile-tabbar{
       $("lanUrlList").innerHTML = '<div style="font-size:13px;color:var(--red)">获取失败：' + esc((e && e.message) || "请重试") + '</div>';
     });
   }
+  /* 管理员专属：共享数据设置（绑定无人值守共享主机 / 公司云服务器） */
+  function shareErr(msg){
+    var el = $("shareError");
+    if(el){ el.textContent = msg || ""; el.classList.toggle("show", !!msg); }
+  }
+  function normalizeShareUrl(raw){
+    var u = String(raw || "").trim().replace(/\/+$/, "");
+    if(!u) return "";
+    if(!/^https?:\/\//i.test(u)) u = "http://" + u;
+    return u;
+  }
+  function openShareModal(){
+    closeUserMenu();
+    if(!isAdmin()){ toast("仅管理员（老板）账号可设置共享数据位置", "error"); return; }
+    if(!SERVER_MODE){ toast("请先启动服务端后再设置共享数据", "error"); return; }
+    shareErr("");
+    $("sharePairCode").value = "";
+    $("shareAdminPwd").value = "";
+    $("shareDiscovered").innerHTML = '<span style="font-size:12.5px;color:var(--ink-2)">正在搜索局域网共享主机…</span>';
+    $("shareCurrent").innerHTML = '<div style="font-size:13px;color:var(--ink-2)">正在读取当前共享配置…</div>';
+    openOverlay("shareOverlay");
+    api("/api/admin/share-config").then(function(cfg){
+      var sc = cfg.shareConfig || {};
+      $("shareCurrent").innerHTML =
+        '<div class="f-item"><label>当前数据来源</label><div style="font-size:14px;font-weight:600;color:var(--ink)">' +
+        (sc.mode === "remote" && sc.hostUrl ? esc((sc.hostName ? sc.hostName + " · " : "") + sc.hostUrl) : "本机服务端（数据保存在这台电脑）") +
+        '</div></div>';
+      if(sc.hostUrl) $("shareHostUrl").value = sc.hostUrl;
+      else if(!$("shareHostUrl").value) $("shareHostUrl").value = window.location.origin;
+    }).catch(function(e){ shareErr((e && e.message) || "读取共享配置失败"); });
+    var disc = window.OPDB_DESKTOP && typeof window.OPDB_DESKTOP.discoverHosts === "function"
+      ? window.OPDB_DESKTOP.discoverHosts() : Promise.resolve([]);
+    Promise.resolve(disc).then(function(list){
+      var arr = Array.isArray(list) ? list : [];
+      if(!arr.length){ $("shareDiscovered").innerHTML = '<span style="font-size:12.5px;color:var(--ink-2)">未发现局域网共享主机；可直接在上方填写公司云服务器域名。</span>'; return; }
+      $("shareDiscovered").innerHTML = arr.map(function(h){
+        var u = String(h.url || "");
+        return '<button class="btn btn-sm btn-secondary" type="button" data-share-pick="' + esc(u) + '">' + esc((h.hostname || h.ip || "共享主机") + " · " + u) + '</button>';
+      }).join("");
+    }).catch(function(){ $("shareDiscovered").innerHTML = ""; });
+  }
+  function switchToShareHost(url){
+    var u = normalizeShareUrl(url);
+    if(!u){ shareErr("请先选择或填写共享主机地址"); return false; }
+    if(window.OPDB_DESKTOP && typeof window.OPDB_DESKTOP.saveConfig === "function"){
+      return window.OPDB_DESKTOP.saveConfig({ serverUrl: u }).then(function(){ return true; })
+        .catch(function(e){ shareErr((e && e.message) || "切换失败"); return false; });
+    }
+    try{ sessionStorage.setItem("opdb_pending_relogin", JSON.stringify({ identifier: state.currentUser.account, password: $("shareAdminPwd").value.trim() })); }catch(e){}
+    window.location.href = u + "/?app=web";
+    return true;
+  }
+  function bindShareHost(){
+    shareErr("");
+    if(!state.currentUser || !isAdmin()){ shareErr("仅管理员（老板）账号可绑定共享主机"); return; }
+    var u = normalizeShareUrl($("shareHostUrl").value);
+    var code = String($("sharePairCode").value || "").replace(/[\s-]/g, "");
+    var pwd = String($("shareAdminPwd").value || "").trim();
+    if(!u){ shareErr("请先选择或填写共享主机地址"); return; }
+    if(!/^\d{6}$/.test(code)){ shareErr("请输入共享主机窗口显示的 6 位一次性配对码"); return; }
+    if(pwd.length < 4){ shareErr("请输入当前管理员账号密码，用于把老板账号同步到共享主机"); return; }
+    var btn = $("shareBindBtn");
+    btn.disabled = true; btn.textContent = "绑定中…";
+    fetch(u + "/api/host/pair", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+      body: JSON.stringify({
+        code: code, account: state.currentUser.account, name: state.currentUser.name,
+        no: state.currentUser.no, password: pwd
+      })
+    }).then(function(r){ return r.text().then(function(txt){
+      var d = {}; try{ d = txt ? JSON.parse(txt) : {}; }catch(e){}
+      if(!r.ok) throw new Error(d.error || ("HTTP " + r.status));
+      return d;
+    }); }).then(function(){
+      try{ sessionStorage.setItem("opdb_pending_relogin", JSON.stringify({ identifier: state.currentUser.account, password: pwd })); }catch(e){}
+      return switchToShareHost(u);
+    }).then(function(ok){
+      btn.disabled = false; btn.textContent = "配对并设为共享主机";
+      if(ok) toast("共享主机已绑定，正在切换到共享数据…");
+    }).catch(function(e){
+      btn.disabled = false; btn.textContent = "配对并设为共享主机";
+      shareErr((e && e.message) || "绑定失败，请检查地址与配对码");
+    });
+  }
   /* 桌面软件 / 手机软件 原生外壳检测与交互绑定（普通网页访问完全不受影响） */
   (function initNativeAppShell(){
     var params = new URLSearchParams(window.location.search || "");
@@ -11408,6 +11545,19 @@ body.app-mobile .mobile-tabbar{
     var closeDeskPop = function(){ if(deskPop) deskPop.classList.remove("open"); };
     if($("deskLanBtn")) $("deskLanBtn").addEventListener("click", function(){ closeDeskPop(); openLanInfoModal(); });
     if($("deskBackupBtn")) $("deskBackupBtn").addEventListener("click", function(){ closeDeskPop(); downloadServerBackup(); });
+    if($("deskShareBtn")) $("deskShareBtn").addEventListener("click", function(){ closeDeskPop(); openShareModal(); });
+    if($("shareClose")) $("shareClose").addEventListener("click", function(){ closeOverlay("shareOverlay"); });
+    if($("shareBindBtn")) $("shareBindBtn").addEventListener("click", bindShareHost);
+    if($("shareConnectBtn")) $("shareConnectBtn").addEventListener("click", function(){ shareErr(""); switchToShareHost($("shareHostUrl").value); });
+    if($("shareCopyBtn")) $("shareCopyBtn").addEventListener("click", function(){
+      var u = normalizeShareUrl($("shareHostUrl").value) || window.location.origin;
+      if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(u).then(function(){ toast("员工连接地址已复制：" + u); }); }
+      else toast("员工连接地址：" + u);
+    });
+    if($("shareDiscovered")) $("shareDiscovered").addEventListener("click", function(e){
+      var b = e.target.closest("[data-share-pick]");
+      if(b){ $("shareHostUrl").value = b.getAttribute("data-share-pick"); shareErr(""); }
+    });
     function checkAppUpdate(){
       var curVer = "0.0.28", curBuild = "2026.12.26";
       var checkRemoteRelease = function(localVer, localBuild){
@@ -12855,6 +13005,7 @@ body.app-mobile .mobile-tabbar{
       window.location.href = capOrig.replace(/\/+$/, "") + "/?reset=1";
     });
     if($("mMeBackupBtn")) $("mMeBackupBtn").addEventListener("click", downloadServerBackup);
+    if($("mMeShareBtn")) $("mMeShareBtn").addEventListener("click", openShareModal);
     if($("mMePwdBtn")) $("mMePwdBtn").addEventListener("click", function(){ $("menuPwdBtn").click(); });
     if($("mMeUpdateBtn")) $("mMeUpdateBtn").addEventListener("click", checkAppUpdate);
     if($("mMeAboutBtn")) $("mMeAboutBtn").addEventListener("click", function(){ $("menuAboutBtn").click(); });
@@ -14743,6 +14894,17 @@ body.app-mobile .mobile-tabbar{
     };
     var rem = readRemember();
     if(SERVER_MODE){
+      var pendingRelogin = null;
+      try{
+        var pr = sessionStorage.getItem("opdb_pending_relogin");
+        if(pr){ pendingRelogin = JSON.parse(pr); sessionStorage.removeItem("opdb_pending_relogin"); }
+      }catch(e){}
+      if(pendingRelogin && pendingRelogin.identifier && pendingRelogin.password){
+        api("/api/login", {method:"POST", body:{identifier:pendingRelogin.identifier, password:pendingRelogin.password}}).then(function(d){
+          setToken(d.token); restore(d.user, false);
+        }).catch(function(){ renderAuth(); });
+        return;
+      }
       if(getToken()){
         api("/api/me").then(function(d){ restore(d.user, false); }).catch(function(){ setToken(""); clearSession(); renderAuth(); });
         return;
