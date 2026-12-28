@@ -72,3 +72,17 @@ npm run dist:linux  # 输出 Linux .AppImage 与 .deb
 - **Android `.apk`**：进入 `mobile-app/` 执行 `npm install && npm run sync:android`，随后在 `mobile-app/android/` 运行 `./gradlew assembleDebug`（或在 Android Studio 中构建）。
 - **iOS `.ipa` / Xcode 工程**：在装有 Xcode 的 macOS 上进入 `mobile-app/` 执行 `npm install && npm run add:ios && npm run sync:ios`，再用 Xcode 打开 `mobile-app/ios/App` 签名打包。
 - **iPhone 免签名快捷安装（PWA）**：iPhone Safari 打开 `http://<主机IP>:8080` → 底部分享按钮 →「添加到主屏幕」，即可进入全屏移动端工作台。
+
+---
+
+## 场景 4：网页端「下载客户端」（局域网离线可用）
+
+登录页与系统内的「下载客户端」入口由服务端直接提供安装包，客户无需访问 GitHub、无需下载源码 ZIP：
+
+1. 将各平台安装包（保持 Release 原名）放入外置数据目录下的 `client-packages/`：
+   - `~/Documents/OpenProductDB Data/client-packages/`（macOS / Windows）
+   - `~/OpenProductDB Data/client-packages/`（Linux）
+   - 或由 `CLIENT_PACKAGES_DIR` 环境变量指定其他目录（如 NAS）
+2. 支持的文件名后缀：`-win-x64-Setup.exe`、`-mac-arm64.dmg`、`-mac-x64.dmg`、`-linux-amd64.deb`、`-linux-x86_64.AppImage`、`-android.apk`；其他文件一律忽略，不对外暴露。
+3. 网页端自动读取该目录，按访问设备推荐对应平台，显示版本号与文件大小，点击即下载；目录为空时提示联系管理员。
+4. 仓库公开后，可另设 `CLIENT_DOWNLOAD_URL` 提供「打开官方下载页」备用入口；私有仓库阶段留空即可，不会发起任何外网请求。
