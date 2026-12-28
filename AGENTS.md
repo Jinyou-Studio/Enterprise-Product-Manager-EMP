@@ -80,7 +80,7 @@ Clean up `/tmp/opdb_test_*` immediately after tests finish.
 - When `user._viaAi` is true, `actorLabel(user)` tags audit entries with `· AI[<label>]`.
 
 ### Authentication, Permissions & Public Routes
-- Public routes before `authFromReq` are strictly minimal: `/`, `/index.html`, `/manifest.webmanifest`, `/favicon.ico`, `/logo-*.png`, `/app-icon.png`, `/fonts/*` (whitelist only, path traversal blocked), `/uploads/*`, `/data/uploads/*`, `/api/health`, `/api/brand`, `/api/auth/has-admin`, `/api/auth/register-admin`, `/api/login`, `/api/login/token`, `/api/openapi.json`, `/api/ai/skill.md`, `/api/ai/bridge.js`.
+- Public routes before `authFromReq` are strictly minimal: `/`, `/index.html`, `/manifest.webmanifest`, `/favicon.ico`, `/logo-*.png`, `/app-icon.png`, `/fonts/*` (whitelist only, path traversal blocked), `/uploads/*`, `/data/uploads/*`, `/api/health`, `/api/client-packages`, `/api/client-packages/download/*` (whitelist IDs from `client-packages/` only, path traversal blocked), `/api/brand`, `/api/auth/has-admin`, `/api/auth/register-admin`, `/api/login`, `/api/login/token`, `/api/openapi.json`, `/api/ai/skill.md`, `/api/ai/bridge.js`.
 - Never expose `data/*.json`, `backups/`, `storage-config.json`, or `scripts/` via HTTP.
 - All protected endpoints must validate `authFromReq(req, url)` and appropriate `hasPerm(...)` / `normalizeRoleId(user.role) === "admin"` checks.
 - Employee AI keys (`sk_opdb_...`) resolve permissions dynamically from the bound account's current role.

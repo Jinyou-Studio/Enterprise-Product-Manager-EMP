@@ -87,6 +87,57 @@ let ORDERS_FILE = path.join(DATA_DIR, "orders.json");
 let FEEDBACK_FILE = path.join(DATA_DIR, "feedback.json");
 let API_KEYS_FILE = path.join(DATA_DIR, "api_keys.json");
 const INDEX_FILE = path.join(ROOT, "index.html");
+const CLIENT_DOWNLOAD_URL = String(process.env.CLIENT_DOWNLOAD_URL || "").trim();
+const CLIENT_PACKAGE_RULES = [
+  { id: "win-x64-setup", platform: "win", label: "Windows 安装程序（64 位）", match: /-win-x64-Setup\.exe$/i, mime: "application/vnd.microsoft.portable-executable" },
+  { id: "mac-arm64-dmg", platform: "mac-arm64", label: "macOS 安装包（Apple Silicon）", match: /-mac-arm64\.dmg$/i, mime: "application/x-apple-diskimage" },
+  { id: "mac-x64-dmg", platform: "mac-x64", label: "macOS 安装包（Intel）", match: /-mac-x64\.dmg$/i, mime: "application/x-apple-diskimage" },
+  { id: "linux-amd64-deb", platform: "linux-deb", label: "Linux DEB（AMD64）", match: /-linux-amd64\.deb$/i, mime: "application/vnd.debian.binary-package" },
+  { id: "linux-x86_64-appimage", platform: "linux-appimage", label: "Linux AppImage（x86_64）", match: /-linux-x86_64\.AppImage$/i, mime: "application/octet-stream" },
+  { id: "android-apk", platform: "android", label: "Android 安装包（APK）", match: /-android\.apk$/i, mime: "application/vnd.android.package-archive" }
+];
+
+function getClientPackagesDir() {
+  return process.env.CLIENT_PACKAGES_DIR
+    ? path.resolve(process.env.CLIENT_PACKAGES_DIR)
+    : path.join(DATA_DIR, "client-packages");
+}
+
+function listClientPackages() {
+  const dir = getClientPackagesDir();
+  const best = new Map();
+  let entries = [];
+  try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { entries = []; }
+  for (const ent of entries) {
+    if (!ent.isFile()) continue;
+    const fname = ent.name;
+    const rule = CLIENT_PACKAGE_RULES.find(r => r.match.test(fname));
+    if (!rule) continue;
+    const fullPath = path.join(dir, fname);
+    let size = 0;
+    try { size = fs.statSync(fullPath).size; } catch (e) { continue; }
+    const vm = fname.match(/(\d+\.\d+\.\d+)/);
+    const pkg = {
+      id: rule.id,
+      platform: rule.platform,
+      label: rule.label,
+      version: vm ? vm[1] : "",
+      filename: fname,
+      size: size,
+      mime: rule.mime,
+      url: "/api/client-packages/download/" + encodeURIComponent(rule.id)
+    };
+    const prev = best.get(rule.id);
+    if (!prev || pkg.version > prev.version || (pkg.version === prev.version && pkg.size > prev.size)) {
+      best.set(rule.id, pkg);
+    }
+  }
+  return { packages: Array.from(best.values()), externalUrl: CLIENT_DOWNLOAD_URL };
+}
+
+function findClientPackage(id) {
+  return listClientPackages().packages.find(p => p.id === id) || null;
+}
 
 const BUSINESS_JSON_FILES = [
   "products.json",
@@ -2555,6 +2606,32 @@ const server = http.createServer(async (req, res) => {
     if (pathname === "/api/health" && method === "GET") {
       const cache = readJson(CACHE_FILE, []);
       return send(res, 200, { ok: true, tableId: TABLE_ID, version: APP_VERSION, build: APP_BUILD, hostname: os.hostname(), cachedRecords: cache.length, time: stamp() });
+    }
+
+    // 客户端安装包下载：仅从外置 client-packages 目录按白名单 id 提供，客户无需访问 GitHub
+    if (pathname === "/api/client-packages" && method === "GET") {
+      return send(res, 200, listClientPackages());
+    }
+    if (pathname.startsWith("/api/client-packages/download/") && (method === "GET" || method === "HEAD")) {
+      let id = "";
+      try { id = decodeURIComponent(pathname.slice("/api/client-packages/download/".length)); }
+      catch (e) { return send(res, 400, { error: "安装包标识无效" }); }
+      const pkg = findClientPackage(id);
+      if (!pkg) return send(res, 404, { error: "客户端安装包不存在" });
+      const fullPath = path.join(getClientPackagesDir(), pkg.filename);
+      if (!fs.existsSync(fullPath)) return send(res, 404, { error: "客户端安装包不存在" });
+      const stat = fs.statSync(fullPath);
+      const safeName = path.basename(pkg.filename).replace(/[^\x20-\x7e]/g, "_").replace(/"/g, "");
+      res.writeHead(200, {
+        "Content-Type": pkg.mime || "application/octet-stream",
+        "Content-Length": stat.size,
+        "Content-Disposition": "attachment; filename=\"" + safeName + "\"",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Access-Control-Allow-Origin": "*"
+      });
+      if (method === "HEAD") return res.end();
+      return fs.createReadStream(fullPath).pipe(res);
     }
 
     if (pathname === "/api/auth/has-admin" && method === "GET") {

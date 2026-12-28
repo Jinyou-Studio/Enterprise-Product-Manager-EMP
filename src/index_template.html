@@ -2187,6 +2187,7 @@ body.app-mobile .mobile-tabbar{
       </div>
       <button id="loginSubmit" class="btn btn-primary login-submit" type="submit">登 录</button>
       <button id="openAdminRegBtn" class="btn btn-secondary login-submit" type="button" style="margin-top:8px">注册管理员账号</button>
+      <button id="loginDownloadClientBtn" class="btn btn-secondary login-submit" type="button" style="margin-top:8px">下载客户端</button>
     </form>
 
     <form id="adminRegForm" novalidate hidden>
@@ -2225,6 +2226,20 @@ body.app-mobile .mobile-tabbar{
   </div>
   <div class="login-copyright">OpenProductDB v{{APP_VERSION}} · MIT Open Source License</div>
 </section>
+
+<div id="clientDownloadOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="clientDownloadTitle">
+  <div class="modal" style="max-width:520px;border-radius:20px">
+    <div class="modal-head">
+      <h3 id="clientDownloadTitle">下载客户端</h3>
+      <button id="clientDownloadClose" class="modal-close" type="button" aria-label="关闭弹窗">×</button>
+    </div>
+    <div class="modal-body" style="padding:16px 22px 22px;display:flex;flex-direction:column;gap:10px">
+      <div id="clientDownloadHint" style="font-size:13px;color:var(--ink-2);line-height:1.6">正在读取可用安装包…</div>
+      <div id="clientDownloadList" style="display:flex;flex-direction:column;gap:8px"></div>
+      <div id="clientDownloadExternal" hidden style="padding-top:6px"></div>
+    </div>
+  </div>
+</div>
 
 <div id="adminExistsOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="adminExistsTitle">
   <div class="modal" style="max-width:380px;border-radius:20px;padding:28px 26px 24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.18)">
@@ -2670,6 +2685,7 @@ body.app-mobile .mobile-tabbar{
           </div>
           <div style="display:flex;justify-content:center;gap:10px;margin:18px 0">
             <button class="flat-dd-btn" id="setCheckUpdBtn" type="button" style="min-width:auto;padding:0 16px">检查更新</button>
+            <button class="flat-dd-btn" id="setDownloadClientBtn" type="button" style="min-width:auto;padding:0 16px">下载客户端</button>
             <button class="flat-dd-btn" id="setFeedbackBtn" type="button" style="min-width:auto;padding:0 16px">意见反馈</button>
           </div>
           <div style="font-size:11.5px;line-height:1.65;color:#8E96A4">当前企业抬头与 Logo 可在「设置 → 企业信息」随时修改<br>Copyright © 2026 Jinyou Studio · MIT License</div>
@@ -3027,6 +3043,10 @@ body.app-mobile .mobile-tabbar{
     <button class="desk-pop-item" id="deskUpdateBtn" type="button">
       <span class="desk-pop-item-l"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16V8m0 0-3 3m3-3 3 3"/></svg>检查更新</span>
       <span class="desk-pop-item-r">v{{APP_VERSION}}</span>
+    </button>
+    <button class="desk-pop-item" id="deskDownloadClientBtn" type="button">
+      <span class="desk-pop-item-l"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>下载客户端</span>
+      <span class="desk-pop-item-r">›</span>
     </button>
     <button class="desk-pop-item" id="deskAboutBtn" type="button">
       <span class="desk-pop-item-l"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 11.2v4.6"/><circle cx="12" cy="8.2" r="1.05" fill="currentColor" stroke="none"/></svg>关于本软件</span>
@@ -3939,6 +3959,7 @@ body.app-mobile .mobile-tabbar{
           <button class="m-me-row" type="button" id="mMePwdBtn"><span>修改登录密码</span><span class="m-me-row-sub">›</span></button>
           <button class="m-me-row" type="button" id="mMeFeedbackBtn"><span>意见反馈</span><span class="m-me-row-sub">›</span></button>
           <button class="m-me-row" type="button" id="mMeUpdateBtn"><span>检查更新</span><span class="m-me-row-sub">v{{APP_VERSION}} ›</span></button>
+          <button class="m-me-row" type="button" id="mMeDownloadClientBtn"><span>下载客户端</span><span class="m-me-row-sub">Windows / macOS / Linux / Android ›</span></button>
           <button class="m-me-row" type="button" id="mMeAboutBtn"><span>关于本软件</span><span class="m-me-row-sub">›</span></button>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -11291,6 +11312,85 @@ body.app-mobile .mobile-tabbar{
         toast("检查更新失败，请确认与局域网主机连接正常", "error");
       });
     }
+    /* 网页端下载客户端（服务端本地安装包目录，离线可用） */
+    function fmtClientSize(bytes){
+      var n = Number(bytes) || 0;
+      if(n < 1024) return n + " B";
+      if(n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+      return (n / (1024 * 1024)).toFixed(1) + " MB";
+    }
+    function detectClientPlatform(){
+      var ua = navigator.userAgent || "";
+      if(/Windows/i.test(ua)) return "win";
+      if(/Android/i.test(ua)) return "android";
+      if(/Macintosh|Mac OS X/i.test(ua)) return "mac-arm64";
+      if(/Linux/i.test(ua)) return "linux-deb";
+      return "win";
+    }
+    function openClientDownloadModal(){
+      var ov = $("clientDownloadOverlay");
+      if(!ov) return;
+      ov.classList.add("open");
+      var hint = $("clientDownloadHint"), list = $("clientDownloadList"), extBox = $("clientDownloadExternal");
+      hint.textContent = "正在读取可用安装包…";
+      list.innerHTML = "";
+      extBox.innerHTML = "";
+      extBox.hidden = true;
+      fetch("/api/client-packages", {cache:"no-store"}).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+        var pkgs = (d && Array.isArray(d.packages)) ? d.packages : [];
+        var externalUrl = (d && d.externalUrl) || "";
+        var rec = detectClientPlatform();
+        if(!pkgs.length && !externalUrl){
+          hint.textContent = "当前服务端未配置客户端安装包，请联系管理员获取安装文件。";
+          return;
+        }
+        hint.textContent = "选择与你设备对应的安装包，下载后双击安装即可；覆盖安装不会删除已有数据。";
+        if(pkgs.length){
+          var ordered = pkgs.slice().sort(function(a,b){ return (a.platform === rec ? -1 : 0) - (b.platform === rec ? -1 : 0); });
+          ordered.forEach(function(p){
+            var row = document.createElement("a");
+            row.className = "m-me-row";
+            row.href = p.url;
+            row.setAttribute("download", p.filename || "");
+            row.style.textDecoration = "none";
+            row.style.borderRadius = "10px";
+            var isRec = p.platform === rec;
+            if(isRec) row.style.background = "var(--surface-subtle)";
+            var l = document.createElement("span");
+            l.textContent = p.label + (isRec ? " · 推荐" : "");
+            var r = document.createElement("span");
+            r.className = "m-me-row-sub";
+            r.textContent = (p.version ? "v" + p.version + " · " : "") + fmtClientSize(p.size) + " · 下载 ›";
+            row.appendChild(l); row.appendChild(r);
+            list.appendChild(row);
+          });
+        }else{
+          var empty = document.createElement("div");
+          empty.style.cssText = "font-size:13px;color:var(--ink-2)";
+          empty.textContent = "服务端暂未内置安装包，可从官方下载页获取。";
+          list.appendChild(empty);
+        }
+        if(externalUrl){
+          extBox.hidden = false;
+          var link = document.createElement("a");
+          link.className = "btn btn-secondary";
+          link.style.cssText = "width:100%;justify-content:center";
+          link.href = externalUrl;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "打开官方下载页 ↗";
+          extBox.appendChild(link);
+        }
+      }).catch(function(){
+        hint.textContent = "读取安装包列表失败，请确认与服务端连接正常。";
+      });
+    }
+    function closeClientDownloadModal(){ var ov = $("clientDownloadOverlay"); if(ov) ov.classList.remove("open"); }
+    if($("clientDownloadClose")) $("clientDownloadClose").addEventListener("click", closeClientDownloadModal);
+    if($("clientDownloadOverlay")) $("clientDownloadOverlay").addEventListener("click", function(e){ if(e.target === this) closeClientDownloadModal(); });
+    ["loginDownloadClientBtn","setDownloadClientBtn","deskDownloadClientBtn","mMeDownloadClientBtn"].forEach(function(id){
+      if($(id)) $(id).addEventListener("click", function(){ if(deskPop) deskPop.classList.remove("open"); openClientDownloadModal(); });
+    });
     /* 设置 / 外观 / 意见反馈 / 切换账号 全端共用逻辑 */
     var PREFS_KEY = "opdb_prefs_v1", AP_KEY = "opdb_appearance_v1", FB_LOCAL_KEY = "opdb_feedback_v1";
     var FONT_SCALES = { 1:{z:"0.92", label:"小（92%）"}, 2:{z:"1", label:"默认（100%）"}, 3:{z:"1.05", label:"中大（105%）"}, 4:{z:"1.10", label:"大（110%）"}, 5:{z:"1.16", label:"特大（116%）"} };
