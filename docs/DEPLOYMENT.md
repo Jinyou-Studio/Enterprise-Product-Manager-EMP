@@ -6,6 +6,8 @@ OpenProductDB 采用「单中心服务端 + 多终端客户端」模式：
 1. **服务端（仅需运行在 1 台共享主机 / NAS / 服务器上）**：保存所有产品数据、本地图片（`data/uploads/`）、账号权限、采购订货单与每日备份。
 2. **多终端客户端（网页 / Windows / macOS / Android / iPhone PWA）**：自身不存数据库，通过局域网自动发现并直连服务端。
 
+> **单机使用无需单独部署服务端**：桌面安装包（Windows `Setup.exe` / macOS `.dmg` / Linux `.deb`、`.AppImage`）已内置服务端，双击安装即可独立运行，数据保存在用户目录的 `OpenProductDB Data`；只有需要多人共享同一数据库时，才按下面的场景 1 搭建一台常开的共享主机。
+
 ---
 
 ## 场景 1：局域网无头共享主机（撤掉显示器、断电重启自动服务）
@@ -46,13 +48,14 @@ OpenProductDB 采用「单中心服务端 + 多终端客户端」模式：
 
 ### 方式 A：GitHub Actions 全平台自动出包（推荐）
 项目已内置 [`.github/workflows/build-packages.yml`](../.github/workflows/build-packages.yml)，支持在 **Private（私有）或 Public（公开）仓库** 中一键构建全部桌面端与移动端安装包：
-- **手动触发**：在 GitHub 仓库进入 **Actions → Build Multi-OS Installers → Run workflow**，构建完成后在产物列表下载：
-  - **Windows**：`OpenProductDB-<版本>-win-x64.exe`（NSIS 安装包 & 绿色便携版）
+- **手动触发（开发验证）**：在 GitHub 仓库进入 **Actions → Build Multi-OS Installers → Run workflow**，构建完成后在产物列表下载；
+- **正式交付（客户下载）**：从 **Releases** 页面下载对应平台的单个安装包，不需要下载源码 ZIP：
+  - **Windows**：`OpenProductDB-<版本>-win-x64-Setup.exe`（NSIS 标准安装向导，自动创建桌面与开始菜单快捷方式，含卸载入口；数据外置在 `~/Documents/OpenProductDB Data`，覆盖安装与卸载均不删除数据）
   - **macOS**：`OpenProductDB-<版本>-mac-arm64.dmg`（Apple Silicon）、`OpenProductDB-<版本>-mac-x64.dmg`（Intel）
   - **Linux**：`OpenProductDB-<版本>-linux-x64.AppImage`、`OpenProductDB-<版本>-linux-x64.deb`
   - **Android**：`OpenProductDB-<版本>-android.apk`（可直接安装）
   - **iOS**：`OpenProductDB-<版本>-ios-unsigned.ipa`（未签名包，可通过 AltStore/Sideloadly 签名安装或使用 Xcode 签名）
-- **标签自动发布**：执行 `git tag v0.0.27 && git push origin v0.0.27` 后自动创建 GitHub Release 并附带上述全部安装包。
+- **标签自动发布**：执行 `git tag vX.Y.Z && git push origin vX.Y.Z` 后自动创建 GitHub Release 并附带上述全部安装包。
 
 ### 方式 B：本地手动打包
 #### 桌面端（Electron · macOS / Windows / Linux）
@@ -61,7 +64,7 @@ cd desktop-app
 npm install
 npm start           # 本地调试预览
 npm run dist:mac    # 输出 macOS .dmg（dist/ 目录）
-npm run dist:win    # 输出 Windows .exe 安装包与便携版
+npm run dist:win    # 输出 Windows NSIS Setup 安装程序
 npm run dist:linux  # 输出 Linux .AppImage 与 .deb
 ```
 
