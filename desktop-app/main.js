@@ -28,24 +28,33 @@ let handlingAutoReinstall = false;
 let builtinServerProc = null;
 let builtinServerUrl = "";
 let builtinServerStderr = "";
+let currentMode = "";        // "builtin" | "shared"
+let currentServerUrl = "";
+let reconnectBusy = false;
+let reconnectMisses = 0;
 
 function loadConfig() {
   try {
     const d = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8"));
-    return Object.assign({ serverUrl: "", language: "zh-CN", darkTitleBar: false }, d);
+    return Object.assign({ serverUrl: "", language: "zh-CN", darkTitleBar: false, preferLocal: false }, d);
   } catch (e) {
-    return { serverUrl: "", language: "zh-CN", darkTitleBar: false };
+    return { serverUrl: "", language: "zh-CN", darkTitleBar: false, preferLocal: false };
   }
 }
 function saveConfig(cfg) {
   const prev = loadConfig();
   const nextLang = (cfg && cfg.language) ? cfg.language : prev.language;
   const nextDark = (cfg && typeof cfg.darkTitleBar === "boolean") ? cfg.darkTitleBar : prev.darkTitleBar;
+  const nextPreferLocal = (cfg && typeof cfg.preferLocal === "boolean") ? cfg.preferLocal : prev.preferLocal;
+  const nextServerUrl = (cfg && Object.prototype.hasOwnProperty.call(cfg, "serverUrl"))
+    ? String(cfg.serverUrl || "").trim().replace(/\/+$/, "")
+    : String(prev.serverUrl || "").trim().replace(/\/+$/, "");
   fs.mkdirSync(path.dirname(CONFIG_PATH), { recursive: true });
   fs.writeFileSync(CONFIG_PATH, JSON.stringify({
-    serverUrl: String((cfg && cfg.serverUrl) || "").trim().replace(/\/+$/, ""),
+    serverUrl: nextServerUrl,
     language: nextLang === "en" ? "en" : "zh-CN",
-    darkTitleBar: !!nextDark
+    darkTitleBar: !!nextDark,
+    preferLocal: !!nextPreferLocal
   }, null, 2), "utf8");
 }
 
@@ -92,20 +101,52 @@ function getBroadcastTargets() {
   return Array.from(targets);
 }
 
-function discoverServers(timeoutMs) {
-  const wait = Number(timeoutMs) || 1600;
-  return new Promise(async resolve => {
-    const found = new Map();
-    // 1. 优先检查本机 localhost:8080（适配在共享主机或开发机本机直接打开客户端）
-    if (await checkHealth("http://127.0.0.1:8080", 500)) {
-      found.set("http://127.0.0.1:8080", {
-        url: "http://127.0.0.1:8080",
-        ip: "127.0.0.1",
-        port: 8080,
-        hostname: os.hostname() + "（本机服务）"
-      });
+function getLocalIpv4Prefixes() {
+  const prefixes = new Set();
+  const nets = os.networkInterfaces();
+  Object.keys(nets).forEach(name => {
+    (nets[name] || []).forEach(n => {
+      if (n.family === "IPv4" && !n.internal) {
+        const m = /^(\d+\.\d+\.\d+)\.\d+$/.exec(n.address);
+        if (m) prefixes.add(m[1] + ".");
+      }
+    });
+  });
+  return Array.from(prefixes);
+}
+
+async function scanSubnetForHost(portNum, timeoutMs) {
+  const prefixes = getLocalIpv4Prefixes();
+  const p = Number(portNum) || 8080;
+  const perHost = Number(timeoutMs) || 240;
+  if (await checkHealth("http://127.0.0.1:" + p, 350)) return "http://127.0.0.1:" + p;
+  for (const pref of prefixes) {
+    let found = "";
+    for (let start = 1; start <= 254 && !found; start += 64) {
+      const end = Math.min(254, start + 63);
+      const tasks = [];
+      for (let i = start; i <= end; i++) {
+        const u = "http://" + pref + i + ":" + p;
+        tasks.push(checkHealth(u, perHost).then(ok => { if (ok && !found) found = u; }));
+      }
+      await Promise.all(tasks);
     }
-    // 2. UDP 41234 广播自动发现局域网服务端
+    if (found) return found;
+  }
+  return "";
+}
+
+async function probeHealthyUrls(urls, timeoutMs) {
+  const list = Array.from(new Set(urls.filter(Boolean)));
+  if (!list.length) return "";
+  const results = await Promise.all(list.map(u => checkHealth(u, timeoutMs || 700).then(ok => (ok ? u : ""))));
+  return results.find(Boolean) || "";
+}
+
+function discoverUdpHosts(timeoutMs) {
+  const wait = Number(timeoutMs) || 1400;
+  return new Promise(resolve => {
+    const found = new Map();
     let done = false;
     let sock;
     const finish = () => {
@@ -125,13 +166,13 @@ function discoverServers(timeoutMs) {
           const ip = rinfo.address || (Array.isArray(d.ips) && d.ips[0]) || "";
           if (!ip) return;
           const url = "http://" + ip + ":" + port;
-          if (!found.has("http://127.0.0.1:" + port) || ip !== "127.0.0.1") {
+          if (!found.has(url)) {
             found.set(url, {
               url,
               ip,
               port,
               hostname: d.hostname || ip,
-              version: d.version || "0.0.27"
+              version: d.version || ""
             });
           }
         } catch (e) {}
@@ -153,10 +194,54 @@ function discoverServers(timeoutMs) {
   });
 }
 
+async function discoverServers(timeoutMs, allowSubnetScan) {
+  const wait = Number(timeoutMs) || 1600;
+  const found = new Map();
+  // 1. 优先检查本机 localhost:8080（适配在共享主机或开发机本机直接打开客户端）
+  if (await checkHealth("http://127.0.0.1:8080", 450)) {
+    found.set("http://127.0.0.1:8080", {
+      url: "http://127.0.0.1:8080",
+      ip: "127.0.0.1",
+      port: 8080,
+      hostname: os.hostname() + "（本机服务）"
+    });
+  }
+  // 2. UDP 41234 广播自动发现局域网服务端；IP 会变，优先验证稳定的主机名地址
+  const udpHosts = await discoverUdpHosts(Math.max(600, wait - 200));
+  for (const h of udpHosts) {
+    const names = [];
+    if (h.hostname && h.hostname !== h.ip) {
+      const raw = String(h.hostname).split(".")[0];
+      if (raw) {
+        names.push("http://" + raw + ":" + h.port);
+        names.push("http://" + raw + ".local:" + h.port);
+      }
+      names.push("http://" + h.hostname + ":" + h.port);
+    }
+    names.push(h.url);
+    const stableUrl = await probeHealthyUrls(names, 650);
+    const chosen = stableUrl || h.url;
+    if (!found.has(chosen)) {
+      found.set(chosen, Object.assign({}, h, { url: chosen }));
+    }
+  }
+  // 3. 路由器禁用 UDP 广播时的兜底：按本机网段扫描 8080（或已记忆地址的端口）
+  if (found.size === 0 && allowSubnetScan !== false) {
+    const saved = loadConfig().serverUrl;
+    let savedPort = 8080;
+    try { savedPort = Number(new URL(saved).port) || 8080; } catch (e) {}
+    const fallback = await scanSubnetForHost(savedPort, 220);
+    if (fallback) {
+      found.set(fallback, { url: fallback, hostname: fallback, port: savedPort });
+    }
+  }
+  return Array.from(found.values());
+}
+
 function updateTrayMenu() {
   if (!tray) return;
   const cfg = loadConfig();
-  const activeUrl = builtinServerUrl || cfg.serverUrl || "";
+  const activeUrl = currentServerUrl || builtinServerUrl || cfg.serverUrl || "";
   const menu = Menu.buildFromTemplate([
     { label: activeUrl ? ("已连接：" + activeUrl) : "OpenProductDB 客户端", enabled: false },
     { type: "separator" },
@@ -167,11 +252,18 @@ function updateTrayMenu() {
         else { mainWin.show(); mainWin.focus(); }
       }
     },
-    { label: "切换服务端地址…", click: () => openServerDialog(false) },
+    { label: "切换服务端地址…", click: () => { saveConfig({ preferLocal: false }); openServerDialog(false); } },
+    {
+      label: "重新搜索共享主机",
+      click: async () => {
+        saveConfig({ preferLocal: false });
+        await tryConnectSharedHost(true);
+      }
+    },
     {
       label: "使用本机内置服务",
       click: async () => {
-        saveConfig({ serverUrl: "" });
+        saveConfig({ preferLocal: true });
         await connectAndLoadWorkspace();
       }
     },
@@ -229,6 +321,18 @@ function findLegacyServerPaths() {
   }
   if (!app.isPackaged) {
     candidateRoots.unshift(path.resolve(__dirname, ".."));
+  }
+  // 常见同步盘根目录，便于旧版外部存储配置迁移
+  const syncHint = /onedrive|dropbox|google\s*drive|icloud|nutstore|坚果云|百度网盘|baidunetdisk|aliyundrive|阿里云盘|wps|同步|syncthing|nextcloud/i;
+  try {
+    fs.readdirSync(home, { withFileTypes: true }).forEach(d => {
+      if (d.isDirectory() && syncHint.test(d.name)) candidateRoots.push(path.join(home, d.name));
+    });
+  } catch (e) {}
+  if (process.platform === "darwin") {
+    try {
+      fs.readdirSync("/Volumes").forEach(n => candidateRoots.push(path.join("/Volumes", n)));
+    } catch (e) {}
   }
   const seen = new Set();
   const dataDirs = [];
@@ -338,11 +442,61 @@ async function startBuiltinServer() {
   throw new Error("内置服务端启动超时（端口 " + port + "）：\n" + (builtinServerStderr.trim() || "健康检查未通过"));
 }
 
+function loadWorkspaceUrl(target, mode) {
+  currentServerUrl = String(target || "").replace(/\/+$/, "");
+  currentMode = mode || "";
+  reconnectMisses = 0;
+  updateTrayMenu();
+  if (!currentServerUrl) return;
+  if (!mainWin || mainWin.isDestroyed()) {
+    createMainWindow(currentServerUrl);
+  } else {
+    mainWin.loadURL(currentServerUrl + "/?app=desktop");
+    if (!mainWin.isVisible()) mainWin.show();
+  }
+  try {
+    if (mainWin && !mainWin.isDestroyed() && mainWin.webContents) {
+      mainWin.webContents.send("desktop:server-status", { mode: currentMode, url: currentServerUrl });
+    }
+  } catch (e) {}
+}
+
+function startBuiltinWorkspace(fallbackOnError) {
+  return startBuiltinServer().then(url => {
+    loadWorkspaceUrl(url, "builtin");
+    return url;
+  }).catch(e => {
+    if (fallbackOnError) {
+      dialog.showErrorBox("OpenProductDB 启动失败", (e && e.message) ? e.message : String(e));
+      openServerDialog(true);
+    }
+    return "";
+  });
+}
+
+async function tryConnectSharedHost(forceDiscover, allowSubnetScan) {
+  const cfg = loadConfig();
+  if (cfg.preferLocal) return false;
+  if (!forceDiscover && cfg.serverUrl && await checkHealth(cfg.serverUrl, 1000)) {
+    saveConfig({ serverUrl: cfg.serverUrl });
+    loadWorkspaceUrl(cfg.serverUrl, "shared");
+    return true;
+  }
+  const found = await discoverServers(forceDiscover ? 1800 : 1000, allowSubnetScan);
+  if (found.length > 0) {
+    saveConfig({ serverUrl: found[0].url });
+    loadWorkspaceUrl(found[0].url, "shared");
+    return true;
+  }
+  return false;
+}
+
 async function resolveTargetServer() {
   const cfg = loadConfig();
-  if (cfg.serverUrl && await checkHealth(cfg.serverUrl, 1600)) {
-    return cfg.serverUrl;
-  }
+  // 客户明确选择「使用本机内置服务」时不探测地址，换网络完全无感
+  if (cfg.preferLocal) return await startBuiltinServer();
+  if (cfg.serverUrl && await checkHealth(cfg.serverUrl, 1200)) return cfg.serverUrl;
+  // IP 变化 / 换网络后自动重发现（主机名 -> UDP -> 子网扫描），找不到静默回本机，绝不弹配置窗
   const found = await discoverServers(1600);
   if (found.length > 0) {
     saveConfig({ serverUrl: found[0].url });
@@ -360,17 +514,30 @@ async function connectAndLoadWorkspace() {
     openServerDialog(true);
     return;
   }
-  updateTrayMenu();
-  if (!target) {
-    openServerDialog(true);
-    return;
-  }
-  if (!mainWin || mainWin.isDestroyed()) {
-    createMainWindow(target);
-  } else {
-    mainWin.loadURL(target.replace(/\/+$/, "") + "/?app=desktop");
-    if (!mainWin.isVisible()) mainWin.show();
-  }
+  loadWorkspaceUrl(target, target === builtinServerUrl ? "builtin" : "shared");
+}
+
+// 后台静默重连：离开公司自动切本机数据，回到公司自动连回共享主机，全程不弹配置窗
+function startAutoReconnect() {
+  setInterval(async () => {
+    if (isQuitting || reconnectBusy || !mainWin || mainWin.isDestroyed()) return;
+    const cfg = loadConfig();
+    reconnectBusy = true;
+    try {
+      if (currentMode === "builtin" && !cfg.preferLocal) {
+        if (await tryConnectSharedHost(false, false)) return;
+      } else if (currentMode === "shared") {
+        const alive = currentServerUrl && await checkHealth(currentServerUrl, 900);
+        if (alive) { reconnectMisses = 0; return; }
+        reconnectMisses++;
+        if (reconnectMisses >= 2) {
+          const url = await startBuiltinServer();
+          loadWorkspaceUrl(url, "builtin");
+        }
+      }
+    } catch (e) {}
+    finally { reconnectBusy = false; }
+  }, 15000).unref();
 }
 
 // macOS 原生应用菜单：随软件语言设置同步中英文，默认简体中文
@@ -647,16 +814,10 @@ ipcMain.handle("desktop:save-config", async (_ev, next) => {
   if (!ok) {
     throw new Error("无法连接到该服务端地址，请确认公司服务端已启动且在同一局域网内");
   }
-  const merged = { serverUrl: url };
+  const merged = { serverUrl: url, preferLocal: false };
   saveConfig(merged);
-  updateTrayMenu();
   if (serverDlg && !serverDlg.isDestroyed()) serverDlg.close();
-  if (!mainWin || mainWin.isDestroyed()) {
-    createMainWindow(url);
-  } else {
-    mainWin.loadURL(url + "/?app=desktop");
-    if (!mainWin.isVisible()) mainWin.show();
-  }
+  loadWorkspaceUrl(url, "shared");
   return merged;
 });
 
@@ -679,6 +840,7 @@ app.whenReady().then(() => {
   if (process.platform === "darwin") Menu.setApplicationMenu(buildAppMenu(loadConfig().language));
   startMacDmgWatcher();
   ensureTray();
+  startAutoReconnect();
   connectAndLoadWorkspace();
   app.on("activate", () => {
     if (!mainWin || mainWin.isDestroyed()) connectAndLoadWorkspace();

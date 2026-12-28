@@ -200,6 +200,45 @@ function readFirstLegacyStorageConfig() {
   return null;
 }
 
+const SYNC_DIR_HINT = /onedrive|dropbox|google\s*drive|icloud|nutstore|坚果云|百度网盘|baidunetdisk|aliyundrive|阿里云盘|wps|同步|syncthing|nextcloud|tresorit|box/i;
+
+/* 换电脑零配置：扫描常见网盘同步目录、移动硬盘/U 盘中的「OpenProductDB Data」 */
+function getPortableDataCandidates() {
+  const out = [];
+  const seen = new Set();
+  const push = p => {
+    if (!p) return;
+    const r = path.resolve(p);
+    if (seen.has(r) || r === path.resolve(USER_DATA_HOME)) return;
+    seen.add(r);
+    out.push(r);
+  };
+  const home = os.homedir();
+  try {
+    fs.readdirSync(home, { withFileTypes: true }).forEach(d => {
+      if (!d.isDirectory() || !SYNC_DIR_HINT.test(d.name)) return;
+      const root = path.join(home, d.name);
+      push(path.join(root, "OpenProductDB Data"));
+      push(path.join(root, "OpenProductDB", "OpenProductDB Data"));
+    });
+  } catch (e) {}
+  push(path.join(home, "Library", "Mobile Documents", "com~apple~CloudDocs", "OpenProductDB Data"));
+  if (process.platform === "darwin") {
+    try {
+      fs.readdirSync("/Volumes").forEach(n => {
+        if (n !== home) push(path.join("/Volumes", n, "OpenProductDB Data"));
+      });
+    } catch (e) {}
+  } else if (process.platform === "win32") {
+    for (let c = 68; c <= 90; c++) push(path.join(String.fromCharCode(c) + ":\\", "OpenProductDB Data"));
+  } else {
+    ["/mnt", "/media"].forEach(base => {
+      try { fs.readdirSync(base).forEach(n => push(path.join(base, n, "OpenProductDB Data"))); } catch (e) {}
+    });
+  }
+  return out;
+}
+
 function readStorageConfig() {
   const cur = readStorageConfigFile(STORAGE_CONFIG_FILE);
   if (cur.customDataDir || cur.dataDir) return cur;
@@ -224,7 +263,12 @@ function initExternalStorageAndMigrate() {
   const curCfg = readStorageConfigFile(STORAGE_CONFIG_FILE);
   const curCustomDir = String(curCfg.customDataDir || curCfg.dataDir || "").trim();
   if (curCustomDir && path.resolve(curCustomDir) !== path.resolve(USER_DATA_HOME)) {
-    return;
+    // 便携数据目录（同步盘/移动硬盘）暂时拔掉或离线时，回退到本机默认目录，不产生空壳副本
+    if (curCfg.adoptedFrom === "portable-data" && !fs.existsSync(curCustomDir)) {
+      try { fs.unlinkSync(STORAGE_CONFIG_FILE); } catch (e) {}
+    } else {
+      return;
+    }
   }
   const legHit = readFirstLegacyStorageConfig();
   const legCustomDir = legHit ? String(legHit.cfg.customDataDir || legHit.cfg.dataDir || "").trim() : "";
@@ -255,8 +299,25 @@ function initExternalStorageAndMigrate() {
     return;
   }
 
-  // 3. 仅当外置目录无有效数据、且未配置外部目录时，才依次检查候选旧 data/ 目录并迁移
   ensureDirWritable(USER_DATA_HOME, "默认数据目录");
+
+  // 3. 本机无数据时，自动接管同步盘 / 移动硬盘里的「OpenProductDB Data」，账号与数据随人走
+  const portableDir = getPortableDataCandidates().find(dir => hasValidBusinessData(dir));
+  if (portableDir) {
+    try {
+      fs.writeFileSync(STORAGE_CONFIG_FILE, JSON.stringify({
+        customDataDir: portableDir,
+        adoptedFrom: "portable-data",
+        updatedAt: new Date().toISOString()
+      }, null, 2));
+      console.log("[便携数据] 已自动接管：" + portableDir);
+    } catch (e) {
+      console.warn("[便携数据] 无法写入外部存储配置：" + e.message);
+    }
+    return;
+  }
+
+  // 4. 仅当外置目录无有效数据、且未配置外部目录时，才依次检查候选旧 data/ 目录并迁移
   const legacySource = LEGACY_DATA_CANDIDATES.find(dir => hasValidBusinessData(dir));
   if (legacySource) {
     const backupDir = path.join(path.dirname(USER_DATA_HOME), "OpenProductDB Data.migration-backup-" + formatMigrationStamp());

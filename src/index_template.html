@@ -11378,6 +11378,17 @@ body.app-mobile .mobile-tabbar{
     var isMobileApp = appParam === "mobile" || !!window.Capacitor || (isStandalonePwa && window.innerWidth <= 920);
     if(isDesktopApp) document.body.classList.add("app-desktop");
     else if(isMobileApp) document.body.classList.add("app-mobile");
+    if(isDesktopApp && window.OPDB_DESKTOP && window.OPDB_DESKTOP.onServerStatus){
+      var lastStatusMode = "";
+      window.OPDB_DESKTOP.onServerStatus(function(st){
+        if(!st || !st.mode || st.mode === lastStatusMode) return;
+        lastStatusMode = st.mode;
+        setTimeout(function(){
+          if(st.mode === "shared") toast("已自动连接共享主机，无需手动配置地址");
+          else if(st.mode === "builtin") toast("已切换为本机数据模式，联网后会自动重连共享主机");
+        }, 600);
+      });
+    }
     if(isDesktopApp && ((window.OPDB_DESKTOP && window.OPDB_DESKTOP.platform === "darwin") || /Mac/i.test(navigator.platform || ""))){
       document.body.classList.add("os-mac");
     }else if(isDesktopApp && ((window.OPDB_DESKTOP && window.OPDB_DESKTOP.platform === "win32") || /Win/i.test(navigator.platform || ""))){

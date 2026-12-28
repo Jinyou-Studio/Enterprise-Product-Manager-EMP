@@ -29,7 +29,7 @@
 </head>
 <body>
   <h2>连接 OpenProductDB 服务端</h2>
-  <p class="sub">默认自动运行本机内置服务（数据保存在「文档/OpenProductDB Data」）；如需连接公司局域网共享主机，可在此搜索或输入地址。</p>
+  <p class="sub">软件平时会自动连接，无需手动配置地址。仅当本机服务与共享主机都无法启动时才需要在此指定地址。</p>
 
   <div class="panel">
     <label for="serverUrl">服务端地址</label>
@@ -38,7 +38,7 @@
       <button type="button" class="scan-btn" id="scanBtn">自动搜索服务端</button>
     </div>
     <div class="hosts" id="hostsList"></div>
-    <div class="tip">若公司共享主机未开机，请先通电开启服务端（Mac 运行 <code>启动服务.command</code>，Windows 安装 <code>install-windows-service.bat</code>）。</div>
+    <div class="tip">换电脑、换网络不需要配置：数据保存在「文档/OpenProductDB Data」，把它放进同步盘或移动硬盘即可随人走；回到公司局域网时会自动连回共享主机。</div>
   </div>
 
   <div class="err" id="err"></div>

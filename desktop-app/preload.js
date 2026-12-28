@@ -16,6 +16,12 @@ contextBridge.exposeInMainWorld("OPDB_DESKTOP", {
   pickDataDir: curPath => ipcRenderer.invoke("desktop:pick-data-dir", curPath),
   openLocalPath: dirPath => ipcRenderer.invoke("desktop:open-local-path", dirPath),
   getUpdateConfig: () => ipcRenderer.invoke("desktop:get-update-config"),
+  onServerStatus: cb => {
+    if (typeof cb !== "function") return () => {};
+    const listener = (_ev, status) => cb(status);
+    ipcRenderer.on("desktop:server-status", listener);
+    return () => ipcRenderer.removeListener("desktop:server-status", listener);
+  },
   setLanguage: lang => ipcRenderer.invoke("desktop:set-language", lang),
   setTitleBarTheme: dark => ipcRenderer.invoke("desktop:set-titlebar-theme", { dark: !!dark })
 });
