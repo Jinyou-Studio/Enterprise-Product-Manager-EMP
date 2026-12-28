@@ -86,6 +86,12 @@ let AUDIT_FILE = path.join(DATA_DIR, "audit.json");
 let ORDERS_FILE = path.join(DATA_DIR, "orders.json");
 let FEEDBACK_FILE = path.join(DATA_DIR, "feedback.json");
 let API_KEYS_FILE = path.join(DATA_DIR, "api_keys.json");
+let HOST_STATE_FILE = path.join(DATA_DIR, "host-state.json");
+let HOST_KEY_FILE = path.join(DATA_DIR, "host-key.bin");
+let ACCOUNTS_SIG_FILE = path.join(DATA_DIR, "accounts.sig");
+let hostState = null;
+let accountsTampered = false;
+let pairCodePlain = "";
 const INDEX_FILE = path.join(ROOT, "index.html");
 const CLIENT_DOWNLOAD_URL = String(process.env.CLIENT_DOWNLOAD_URL || "").trim();
 const CLIENT_PACKAGE_RULES = [
@@ -358,6 +364,9 @@ function applyDataPaths(customDir) {
   ORDERS_FILE = path.join(DATA_DIR, "orders.json");
   FEEDBACK_FILE = path.join(DATA_DIR, "feedback.json");
   API_KEYS_FILE = path.join(DATA_DIR, "api_keys.json");
+  HOST_STATE_FILE = path.join(DATA_DIR, "host-state.json");
+  HOST_KEY_FILE = path.join(DATA_DIR, "host-key.bin");
+  ACCOUNTS_SIG_FILE = path.join(DATA_DIR, "accounts.sig");
   ensureDirWritable(DATA_DIR, "数据目录");
   fs.mkdirSync(UPLOADS_DIR, { recursive: true });
   fs.mkdirSync(BACKUP_DIR, { recursive: true });
@@ -365,6 +374,7 @@ function applyDataPaths(customDir) {
 initExternalStorageAndMigrate();
 const initCfg = readStorageConfig();
 applyDataPaths(process.env.DATA_DIR ? "" : (initCfg.customDataDir || initCfg.dataDir));
+initHostState();
 const TEXT_FIELDS = ["产品货号", "产品中文名称", "SKU号", "产品规格", "成本单位", "负责人", "备注", "小包装", "装箱规格", "录入账号"];
 const IMAGE_FIELDS = ["产品主图", "产品SKU图"];
 const REQUIRED = ["产品货号", "产品中文名称", "产品规格", "成本货币", "成本单位"];
@@ -886,6 +896,8 @@ function appendAudit(entry) {
     id: "log_" + Date.now() + "_" + crypto.randomBytes(3).toString("hex"),
     time: stamp()
   }, entry);
+  item.prevHash = String(arr[0] && arr[0].hash || "");
+  item.hash = crypto.createHash("sha256").update(item.prevHash + JSON.stringify(item)).digest("hex");
   arr.unshift(item);
   if (arr.length > 1000) arr.length = 1000;
   writeJsonAtomic(AUDIT_FILE, arr);
@@ -1254,13 +1266,108 @@ function startDiscoveryResponder() {
     console.warn("[" + stamp() + "] 局域网广播初始化跳过：" + e.message);
   }
 }
+function writeTextAtomic(file, text) {
+  const tmp = file + ".tmp-" + process.pid + "-" + Date.now();
+  const fd = fs.openSync(tmp, "w");
+  try { fs.writeSync(fd, text, 0, "utf8"); fs.fsyncSync(fd); }
+  finally { fs.closeSync(fd); }
+  fs.renameSync(tmp, file);
+}
+function getHostKey() {
+  try {
+    if (fs.existsSync(HOST_KEY_FILE)) return fs.readFileSync(HOST_KEY_FILE);
+    const key = crypto.randomBytes(32);
+    fs.writeFileSync(HOST_KEY_FILE, key, { mode: 0o600 });
+    try { fs.chmodSync(HOST_KEY_FILE, 0o600); } catch (e) {}
+    return key;
+  } catch (e) { return null; }
+}
+function accountsSignature(raw) {
+  const key = getHostKey();
+  if (!key) return "";
+  return crypto.createHmac("sha256", key).update(raw).digest("hex");
+}
 function loadAccounts() {
-  const arr = readJson(ACCOUNTS_FILE, null);
-  return Array.isArray(arr) ? arr : [];
+  let raw = "";
+  try { raw = fs.readFileSync(ACCOUNTS_FILE, "utf8"); } catch (e) { return []; }
+  let arr;
+  try { arr = JSON.parse(raw); } catch (e) { arr = null; }
+  if (!Array.isArray(arr)) {
+    accountsTampered = true;
+    return [];
+  }
+  if (fs.existsSync(ACCOUNTS_SIG_FILE)) {
+    let sig = "";
+    try { sig = fs.readFileSync(ACCOUNTS_SIG_FILE, "utf8").trim(); } catch (e) {}
+    if (!sig || sig !== accountsSignature(raw)) {
+      if (!accountsTampered) {
+        accountsTampered = true;
+        try { appendAudit({ action: "security.accounts_tamper_detected" }); } catch (e) {}
+        console.error("[" + stamp() + "] [安全] 检测到账号文件被外部修改，已锁定账号接口：" + ACCOUNTS_FILE);
+      }
+    }
+  }
+  return arr;
 }
 function saveAccounts(arr) {
+  const raw = JSON.stringify(arr, null, 2);
   writeJsonAtomic(ACCOUNTS_FILE, arr);
+  writeTextAtomic(ACCOUNTS_SIG_FILE, accountsSignature(raw));
   broadcastChange("accounts");
+}
+function defaultHostState() {
+  return {
+    hostId: crypto.randomBytes(8).toString("hex"),
+    paired: false,
+    pairedAt: "",
+    pairedAccount: "",
+    pairCodeHash: "",
+    pairCodeExp: 0,
+    pairAttempts: 0,
+    shareConfig: { mode: "local", hostUrl: "", hostName: "" }
+  };
+}
+function saveHostState() {
+  if (!hostState) return;
+  writeJsonAtomic(HOST_STATE_FILE, hostState);
+}
+function newPairCode() {
+  const code = String(crypto.randomInt(100000, 1000000));
+  pairCodePlain = code;
+  hostState.pairCodeHash = crypto.createHash("sha256").update(code).digest("hex");
+  hostState.pairCodeExp = Date.now() + 15 * 60 * 1000;
+  hostState.pairAttempts = 0;
+  saveHostState();
+  console.log("\n====================================================");
+  console.log("  OpenProductDB 共享主机一次性配对码：" + code.slice(0, 3) + " " + code.slice(3));
+  console.log("  有效期 15 分钟；仅在管理员绑定时使用一次即失效");
+  console.log("====================================================\n");
+}
+function initHostState() {
+  const keyExisted = fs.existsSync(HOST_KEY_FILE);
+  getHostKey();
+  const saved = readJson(HOST_STATE_FILE, null);
+  hostState = saved && typeof saved === "object" ? Object.assign(defaultHostState(), saved) : defaultHostState();
+  if (!hostState.shareConfig || typeof hostState.shareConfig !== "object") {
+    hostState.shareConfig = { mode: "local", hostUrl: "", hostName: "" };
+  }
+  if (fs.existsSync(ACCOUNTS_FILE) && !fs.existsSync(ACCOUNTS_SIG_FILE) && !keyExisted) {
+    try { writeTextAtomic(ACCOUNTS_SIG_FILE, accountsSignature(fs.readFileSync(ACCOUNTS_FILE, "utf8"))); } catch (e) {}
+  }
+  if (!hostState.paired) {
+    try {
+      const accs = JSON.parse(fs.readFileSync(ACCOUNTS_FILE, "utf8"));
+      if (Array.isArray(accs) && accs.some(a => normalizeRoleId(a.role) === "admin")) {
+        hostState.paired = true;
+        hostState.pairedAt = stamp();
+        hostState.pairedAccount = String(accs.find(a => normalizeRoleId(a.role) === "admin").account || "");
+        hostState.pairCodeHash = "";
+        hostState.pairCodeExp = 0;
+      }
+    } catch (e) {}
+  }
+  if (!hostState.paired) newPairCode();
+  else { pairCodePlain = ""; saveHostState(); }
 }
 function publicAccount(a) {
   return { account: a.account, name: a.name, no: a.no, phone: String(a.phone || "").trim(), role: a.role, avatar: String(a.avatar || "").trim() };
@@ -2680,6 +2787,9 @@ const server = http.createServer(async (req, res) => {
   if (!pathname.startsWith("/api/")) return send(res, 404, { error: "页面不存在" });
 
   try {
+    if (accountsTampered && !["/api/health", "/api/host/status", "/api/host/pair-code"].includes(pathname)) {
+      return send(res, 423, { error: "检测到账号文件被外部修改，已锁定数据访问，请从备份恢复" });
+    }
     if (pathname === "/api/health" && method === "GET") {
       const cache = readJson(CACHE_FILE, []);
       return send(res, 200, { ok: true, tableId: TABLE_ID, version: APP_VERSION, build: APP_BUILD, hostname: os.hostname(), cachedRecords: cache.length, time: stamp() });
@@ -2714,6 +2824,113 @@ const server = http.createServer(async (req, res) => {
     if (pathname === "/api/auth/has-admin" && method === "GET") {
       const hasAdmin = loadAccounts().some(a => normalizeRoleId(a.role) === "admin");
       return send(res, 200, { hasAdmin });
+    }
+
+    // ===== 共享主机配对与管理员专属配置（跨平台：macOS / Windows / Linux 统一走 HTTP） =====
+    const isLoopbackReq = () => {
+      const ip = String(req.socket.remoteAddress || "");
+      return ip === "127.0.0.1" || ip === "::1" || ip === "::ffff:127.0.0.1";
+    };
+    const requireAdmin = (reqObj, urlObj) => {
+      const user = authFromReq(reqObj, urlObj || url);
+      if (!user) return { error: { status: 401, message: "请先登录" } };
+      if (normalizeRoleId(user.role) !== "admin") return { error: { status: 403, message: "仅管理员可配置共享数据位置" } };
+      return { user };
+    };
+
+    if (pathname === "/api/host/status" && method === "GET") {
+      return send(res, 200, {
+        hostId: hostState.hostId,
+        paired: !!hostState.paired,
+        pairedAccount: hostState.pairedAccount || "",
+        hostname: os.hostname(),
+        version: APP_VERSION,
+        dataDir: DATA_DIR,
+        shareConfig: hostState.shareConfig
+      });
+    }
+    if (pathname === "/api/host/pair-code" && method === "GET") {
+      if (!isLoopbackReq()) return send(res, 403, { error: "配对码仅允许在本机查看" });
+      return send(res, 200, {
+        paired: !!hostState.paired,
+        code: (!hostState.paired && pairCodePlain) ? pairCodePlain : "",
+        expiresAt: (!hostState.paired && pairCodePlain) ? hostState.pairCodeExp : 0,
+        hostId: hostState.hostId,
+        dataDir: DATA_DIR
+      });
+    }
+    if (pathname === "/api/host/pair-code/refresh" && method === "POST") {
+      if (!isLoopbackReq()) return send(res, 403, { error: "配对码仅允许在本机刷新" });
+      if (hostState.paired) return send(res, 409, { error: "此主机已完成配对" });
+      newPairCode();
+      return send(res, 200, { code: pairCodePlain, expiresAt: hostState.pairCodeExp });
+    }
+    if (pathname === "/api/host/pair" && method === "POST") {
+      if (hostState.paired) return send(res, 409, { error: "此主机已绑定管理员，不能重复配对" });
+      const body = await readBody(req);
+      const code = String(body.code || "").replace(/[\s-]/g, "");
+      if (!hostState.pairCodeHash || hostState.pairCodeExp < Date.now()) {
+        return send(res, 410, { error: "配对码已过期，请在本机共享主机窗口刷新后重试" });
+      }
+      const codeHash = crypto.createHash("sha256").update(code).digest("hex");
+      if (codeHash !== hostState.pairCodeHash) {
+        hostState.pairAttempts = (hostState.pairAttempts || 0) + 1;
+        if (hostState.pairAttempts >= 5) newPairCode();
+        else saveHostState();
+        return send(res, 403, { error: "配对码不正确" });
+      }
+      const accs = loadAccounts();
+      let admin = accs.find(a => normalizeRoleId(a.role) === "admin");
+      if (!admin) {
+        const account = String(body.account || "").trim();
+        const password = String(body.password || "").trim();
+        if (!account || password.length < 4) return send(res, 400, { error: "请提供管理员登录账号与至少 4 位密码" });
+        admin = {
+          account,
+          name: String(body.name || "").trim() || account,
+          no: String(body.no || "A001").trim() || "A001",
+          phone: String(body.phone || "").trim(),
+          password,
+          role: "admin"
+        };
+        accs.push(admin);
+        saveAccounts(accs);
+      }
+      hostState.paired = true;
+      hostState.pairedAt = stamp();
+      hostState.pairedAccount = admin.account;
+      hostState.pairCodeHash = "";
+      hostState.pairCodeExp = 0;
+      pairCodePlain = "";
+      saveHostState();
+      appendAudit({ action: "host.pair", account: admin.account, hostId: hostState.hostId });
+      return send(res, 200, { ok: true, hostId: hostState.hostId, user: publicAccount(admin), token: issueToken(admin) });
+    }
+    if (pathname === "/api/admin/share-config" && (method === "GET" || method === "POST")) {
+      const auth = requireAdmin(req, url);
+      if (auth.error) return send(res, auth.error.status, { error: auth.error.message });
+      if (method === "GET") {
+        return send(res, 200, { shareConfig: hostState.shareConfig, paired: !!hostState.paired, hostId: hostState.hostId, hostname: os.hostname() });
+      }
+      const body = await readBody(req);
+      const mode = body.mode === "remote" ? "remote" : "local";
+      let hostUrl = "";
+      const hostName = String(body.hostName || "").trim().slice(0, 120);
+      if (mode === "remote") {
+        hostUrl = String(body.hostUrl || "").trim().replace(/\/+$/, "");
+        let u;
+        try { u = new URL(hostUrl); } catch (e) { return send(res, 400, { error: "共享主机地址格式无效" }); }
+        if (!/^https?:$/i.test(u.protocol)) return send(res, 400, { error: "仅支持 http/https 地址" });
+        hostUrl = u.origin + (u.pathname === "/" ? "" : u.pathname.replace(/\/+$/, ""));
+      }
+      hostState.shareConfig = { mode, hostUrl, hostName };
+      saveHostState();
+      appendAudit({ action: "admin.share_config", account: auth.user.account, mode, hostUrl });
+      broadcastChange("meta");
+      return send(res, 200, { ok: true, shareConfig: hostState.shareConfig });
+    }
+    if (pathname === "/api/host/share-config" && method === "GET") {
+      return send(res, 200, { shareConfig: hostState.shareConfig, hostId: hostState.hostId, hostname: os.hostname() });
     }
 
     if (pathname === "/api/brand" && method === "GET") {
@@ -3104,15 +3321,22 @@ const server = http.createServer(async (req, res) => {
     if (pathname.startsWith("/api/accounts")) {
       if (!hasPerm(user, "acct:manage")) return send(res, 403, { error: "当前岗位无权管理员工账号" });
       let accounts = loadAccounts();
-      const allowedRoles = getManageableRoleIds(user);
+      const allowedRoles = getManageableRoleIds(user).filter(r => r !== "admin");
+      const adminExists = accounts.some(a => normalizeRoleId(a.role) === "admin");
       if (pathname === "/api/accounts" && method === "GET") {
         const visible = accounts.filter(a => allowedRoles.includes(normalizeRoleId(a.role)));
-        return send(res, 200, { accounts: visible.map(publicAccount), manageableRoles: allowedRoles });
+        return send(res, 200, {
+          accounts: visible.map(publicAccount),
+          manageableRoles: allowedRoles,
+          adminExists,
+          adminLocked: true
+        });
       }
 
       if (pathname === "/api/accounts" && method === "POST") {
         const body = await readBody(req);
         const targetRole = normalizeRoleId(body.role);
+        if (targetRole === "admin") return send(res, 403, { error: "管理员（老板）账号唯一，不可再开通第二个管理员账号" });
         if (!allowedRoles.includes(targetRole)) return send(res, 403, { error: "无权开通「" + getRoleObj(targetRole).name + "」账号" });
         const account = String(body.account || "").trim();
         const rec = {
@@ -3148,6 +3372,10 @@ const server = http.createServer(async (req, res) => {
         }
         const body = await readBody(req);
         const nextRole = normalizeRoleId(body.role || accounts[idx].role);
+        const curRole = normalizeRoleId(accounts[idx].role);
+        if (curRole === "admin" || nextRole === "admin") {
+          return send(res, 403, { error: "管理员（老板）账号唯一，不可分配或变更该岗位" });
+        }
         if (!allowedRoles.includes(nextRole)) return send(res, 403, { error: "无权将账号分配至「" + getRoleObj(nextRole).name + "」" });
         const nextAccount = String(body.account || key).trim();
         const rec = {
