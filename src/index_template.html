@@ -171,6 +171,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   background:var(--red-soft);color:var(--red);font-size:12.5px;font-weight:500;line-height:1.45;
 }
 .login-error.show{display:block}
+.scan-secure-tip{
+  margin-top:10px;padding:10px 12px;border-radius:10px;
+  background:var(--surface-hover);border:1px solid var(--border);
+  color:var(--ink-2);font-size:12px;line-height:1.55;
+}
+.scan-secure-tip[hidden]{display:none!important}
+.scan-secure-tip strong{color:var(--ink)}
 .login-field{margin-bottom:16px}
 .login-field label{display:block;font-size:12.5px;font-weight:500;color:var(--ink-2);margin-bottom:6px}
 .input-wrap{position:relative;display:flex;align-items:center}
@@ -3605,7 +3612,7 @@ body.app-mobile .mobile-tabbar{
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
             <div>
               <strong style="font-size:15px">扫码入库 / 出库 / 盘点（核对确认模式）</strong>
-              <div style="font-size:12px;color:var(--ink-3);margin-top:2px">支持 USB/蓝牙扫描枪（扫码自动回车）、Android 与 iPhone 摄像头实时扫码或拍照识别</div>
+              <div style="font-size:12px;color:var(--ink-3);margin-top:2px">支持 USB/蓝牙扫描枪（扫码自动回车）、拍照 / 相册离线识码；实时摄像头需 HTTPS 或 localhost</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <button id="scanCamBtn" class="btn btn-primary btn-sm" type="button">开启摄像头扫码</button>
@@ -3630,6 +3637,10 @@ body.app-mobile .mobile-tabbar{
             </div>
           </div>
           <div id="scanAlert" class="login-error" role="alert"></div>
+          <div id="scanSecureTip" class="scan-secure-tip" hidden>
+            <strong>手机浏览器通过局域网地址访问时，系统禁止实时调用摄像头。</strong>
+            请点上方「拍照 / 相册识码」离线识别条码（无需外网），或聚焦下方输入框使用 USB / 蓝牙扫描枪；实时摄像头需通过 HTTPS 或 localhost 访问。
+          </div>
         </div>
 
         <!-- 扫描匹配到同货号多 SKU 时的快捷选择区 -->
@@ -8462,17 +8473,24 @@ body.app-mobile .mobile-tabbar{
     if(window.ZXingBrowser) return Promise.resolve(window.ZXingBrowser);
     return new Promise(function(resolve, reject){
       var s = document.createElement("script");
-      s.src = "https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js";
-      s.onload = function(){ window.ZXingBrowser ? resolve(window.ZXingBrowser) : reject(new Error("扫码库初始化失败")); };
-      s.onerror = function(){ reject(new Error("离线环境无法加载 iOS 兼容扫码组件，请改用扫描枪或输入货号")); };
+      s.src = "/assets/zxing-browser.min.js";
+      s.onload = function(){ window.ZXingBrowser ? resolve(window.ZXingBrowser) : reject(new Error("本地扫码组件初始化失败")); };
+      s.onerror = function(){ reject(new Error("本地扫码组件加载失败，请改用扫描枪或输入货号")); };
       document.head.appendChild(s);
     });
+  }
+  function syncScanSecureTip(){
+    var tip = $("scanSecureTip");
+    if(!tip) return;
+    var blocked = !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia;
+    tip.hidden = !blocked;
+    if(blocked && $("scanCamBtn")) $("scanCamBtn").title = "局域网 HTTP 下浏览器禁用实时摄像头，请使用「拍照 / 相册识码」或扫描枪";
   }
   function startScanCamera(){
     $("scanAlert").classList.remove("show");
     if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-      $("scanAlert").textContent = "当前浏览器不允许调用摄像头（手机端需通过 HTTPS 或 localhost 访问）";
-      $("scanAlert").classList.add("show");
+      syncScanSecureTip();
+      toast("请使用「拍照 / 相册识码」或 USB/蓝牙扫描枪", "error");
       return;
     }
     stopScanCamera();
@@ -8530,12 +8548,13 @@ body.app-mobile .mobile-tabbar{
         }).catch(function(){ done(); });
       }else{
         loadZxingFallback().then(function(ZX){
-          return new ZX.BrowserMultiFormatReader().decodeFromImageUrl(url);
+          var reader = new ZX.BrowserMultiFormatReader();
+          return reader.decodeFromImageElement(img).catch(function(){ return reader.decodeFromImageUrl(url); });
         }).then(function(res){
           done();
           if(res && res.getText) handleScannedCode(res.getText());
-          else toast("未识别到条码", "error");
-        }).catch(function(err){ done(); toast(err.message || "未识别到条码", "error"); });
+          else toast("未识别到条码，请对准清晰重拍", "error");
+        }).catch(function(err){ done(); toast(err && err.message ? "识码失败：" + err.message : "未识别到条码，请使用扫描枪或输入货号", "error"); });
       }
     };
     img.src = url;
@@ -8620,6 +8639,7 @@ body.app-mobile .mobile-tabbar{
       state.scanAction = canIn ? "in" : (canOut ? "out" : "set");
     }
     syncScanTabs();
+    syncScanSecureTip();
     $("sc_submitBtn").disabled = !(canIn || canOut || canAdj);
     $("scanSessionBody").innerHTML = state.scanLogs.length ? state.scanLogs.map(function(l){
       var cls = l.type === "入库" ? "received" : (l.type === "出库" ? "draft" : "ordered");

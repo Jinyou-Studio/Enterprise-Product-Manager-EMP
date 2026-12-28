@@ -43,7 +43,8 @@
       { "from": "../app-icon.png", "to": "server/app-icon.png" },
       { "from": "../logo-mark.png", "to": "server/logo-mark.png" },
       { "from": "../logo-full.png", "to": "server/logo-full.png" },
-      { "from": "../fonts", "to": "server/fonts" }
+      { "from": "../fonts", "to": "server/fonts" },
+      { "from": "../assets", "to": "server/assets" }
     ],
     "mac": {
       "category": "public.app-category.business",

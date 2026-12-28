@@ -2550,6 +2550,22 @@ const server = http.createServer(async (req, res) => {
     return res.end(method === "HEAD" ? undefined : fs.readFileSync(fullPath));
   }
 
+  // 本地离线扫码组件（ZXing UMD，MIT），不依赖外网 CDN
+  if (pathname.startsWith("/assets/")) {
+    if (method !== "GET" && method !== "HEAD") return send(res, 405, { error: "不支持的方法" });
+    const fname = pathname.slice("/assets/".length);
+    const allowed = ["zxing-browser.min.js", "ZXING-LICENSE.txt"];
+    if (!allowed.includes(fname)) return send(res, 404, { error: "资源不存在" });
+    const fullPath = path.join(ROOT, "assets", fname);
+    if (!fs.existsSync(fullPath)) return send(res, 404, { error: "资源不存在" });
+    res.writeHead(200, {
+      "Content-Type": fname.endsWith(".js") ? "application/javascript; charset=utf-8" : "text/plain; charset=utf-8",
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "X-Content-Type-Options": "nosniff"
+    });
+    return res.end(method === "HEAD" ? undefined : fs.readFileSync(fullPath));
+  }
+
   // 静态页面：仅允许 index.html，绝不暴露 data/ 与脚本文件
   if (pathname === "/" || pathname === "/index.html") {
     if (method !== "GET" && method !== "HEAD") return send(res, 405, { error: "不支持的方法" });
