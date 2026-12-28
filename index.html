@@ -433,11 +433,13 @@ body.app-desktop .web-only,body.app-mobile .web-only{display:none!important}
 /* User Popover */
 .user-menu-wrap{position:relative}
 .user-trigger{
-  display:inline-flex;align-items:center;gap:7px;height:36px;padding:3px 10px 3px 4px;
-  border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--ink);
+  display:inline-flex;align-items:center;justify-content:center;gap:0;
+  width:36px;height:36px;padding:3px;
+  border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--ink);
   font-size:13px;font-weight:500;
   transition:background-color 150ms ease,border-color 150ms ease,transform 100ms var(--ease-out);
 }
+.user-trigger #userLabel,.user-trigger .chev{display:none!important}
 @media (hover:hover) and (pointer:fine){
   .user-trigger:hover{background:var(--surface-hover);border-color:var(--border-strong)}
 }
@@ -1729,8 +1731,7 @@ body.theme-dark .lb-close:hover,body.theme-dark .lb-close:focus-visible{backgrou
   #topExportBtn,#syncBtn,.top-search{display:none!important}
   #topDownloadClientBtn span{display:none}
   #addBtn{height:34px;padding:0 11px;font-size:12.5px}
-  .user-trigger{height:34px;padding:3px 8px 3px 3px;gap:5px}
-  #userLabel{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .user-trigger{width:34px;height:34px;padding:3px;gap:0}
   .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .kpi-card{padding:14px 12px;border-radius:14px}
   .kpi-val{font-size:24px}
@@ -1760,8 +1761,7 @@ body.theme-dark .lb-close:hover,body.theme-dark .lb-close:focus-visible{backgrou
   .po-items-table,.import-preview table{min-width:0!important}
 }
 @media (max-width:420px){
-  #userLabel{display:none}
-  .user-trigger{padding:3px 6px 3px 3px}
+  .user-trigger{width:34px;height:34px;padding:3px}
 }
 
 /* =========================================================
