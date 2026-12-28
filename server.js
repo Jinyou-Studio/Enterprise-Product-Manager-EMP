@@ -2834,6 +2834,13 @@ const server = http.createServer(async (req, res) => {
       const ip = String(req.socket.remoteAddress || "");
       return ip === "127.0.0.1" || ip === "::1" || ip === "::ffff:127.0.0.1";
     };
+    const lanUrl = () => {
+      const ips = getLanIps().sort((a, b) => {
+        const score = x => (/^192\.168\./.test(x) ? 0 : /^10\./.test(x) ? 1 : /^172\.(1[6-9]|2\d|3[01])\./.test(x) ? 2 : 3);
+        return score(a) - score(b);
+      });
+      return ips.length ? ("http://" + ips[0] + ":" + PORT) : ("http://" + os.hostname() + ":" + PORT);
+    };
     const requireAdmin = (reqObj, urlObj) => {
       const user = authFromReq(reqObj, urlObj || url);
       if (!user) return { error: { status: 401, message: "请先登录" } };
@@ -2848,18 +2855,46 @@ const server = http.createServer(async (req, res) => {
         pairedAccount: hostState.pairedAccount || "",
         hostname: os.hostname(),
         version: APP_VERSION,
+        lanUrl: lanUrl(),
         dataDir: DATA_DIR,
         shareConfig: hostState.shareConfig
       });
     }
     if (pathname === "/api/host/pair-code" && method === "GET") {
       if (!isLoopbackReq()) return send(res, 403, { error: "配对码仅允许在本机查看" });
+      const code = (!hostState.paired && pairCodePlain) ? pairCodePlain : "";
       return send(res, 200, {
         paired: !!hostState.paired,
-        code: (!hostState.paired && pairCodePlain) ? pairCodePlain : "",
-        expiresAt: (!hostState.paired && pairCodePlain) ? hostState.pairCodeExp : 0,
+        code,
+        expiresAt: code ? hostState.pairCodeExp : 0,
         hostId: hostState.hostId,
+        lanUrl: lanUrl(),
+        shareText: code ? ("员工连接地址：" + lanUrl() + "\n一次性加入码：" + code.slice(0, 3) + " " + code.slice(3)) : "",
         dataDir: DATA_DIR
+      });
+    }
+    // 自己电脑当共享主机：仅本机一键开启，自动绑定已注册的唯一老板账号，无需配对码
+    if (pathname === "/api/host/local-bind" && method === "POST") {
+      if (!isLoopbackReq()) return send(res, 403, { error: "仅允许在共享主机本机一键开启" });
+      if (accountsTampered) return send(res, 423, { error: "检测到账号文件被外部修改，已锁定数据访问" });
+      const accs = loadAccounts();
+      const admin = accs.find(a => normalizeRoleId(a.role) === "admin");
+      if (!admin) return send(res, 409, { error: "请先在本机注册老板管理员账号，再开启共享" });
+      if (!hostState.paired) {
+        hostState.paired = true;
+        hostState.pairedAt = stamp();
+        hostState.pairedAccount = admin.account;
+        hostState.pairCodeHash = "";
+        hostState.pairCodeExp = 0;
+        pairCodePlain = "";
+        saveHostState();
+        appendAudit({ action: "host.local_bind", account: admin.account, hostId: hostState.hostId });
+      }
+      return send(res, 200, {
+        ok: true,
+        hostId: hostState.hostId,
+        pairedAccount: hostState.pairedAccount || admin.account,
+        lanUrl: lanUrl()
       });
     }
     if (pathname === "/api/host/pair-code/refresh" && method === "POST") {

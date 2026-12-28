@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld("OPDB_DESKTOP", {
   saveConfig: cfg => ipcRenderer.invoke("desktop:save-config", cfg),
   openModeDialog: () => ipcRenderer.invoke("desktop:open-mode-dialog"),
   discoverHosts: () => ipcRenderer.invoke("desktop:discover-hosts"),
+  localBindHost: () => ipcRenderer.invoke("desktop:host-local-bind"),
+  copyText: text => ipcRenderer.invoke("desktop:host-copy-text", text),
   pickDataDir: curPath => ipcRenderer.invoke("desktop:pick-data-dir", curPath),
   openLocalPath: dirPath => ipcRenderer.invoke("desktop:open-local-path", dirPath),
   getUpdateConfig: () => ipcRenderer.invoke("desktop:get-update-config"),

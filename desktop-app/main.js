@@ -1,5 +1,5 @@
 "use strict";
-const { app, BrowserWindow, ipcMain, dialog, shell, Tray, Menu, nativeImage } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, shell, Tray, Menu, nativeImage, clipboard } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
@@ -261,7 +261,7 @@ function updateTrayMenu() {
       { label: "共享主机运行中（无人值守）", enabled: false },
       { label: url ? ("服务地址：" + url) : "服务启动中", enabled: false },
       { type: "separator" },
-      { label: "显示配对码窗口", click: () => createHostWindow(url) },
+      { label: "查看员工连接地址", click: () => createHostWindow(url) },
       {
         label: autostart ? "取消开机自启" : "设为开机自启",
         click: () => {
@@ -307,20 +307,44 @@ function updateTrayMenu() {
       }
     },
     {
-      label: "把本机设为共享主机…",
-        click: () => {
-          const r = dialog.showMessageBoxSync({
-            type: "info",
-            buttons: ["取消", "设为共享主机"],
-            defaultId: 1,
-            cancelId: 0,
-            title: "设为共享主机",
-            message: "将本机切换为无人值守共享主机？",
-            detail: "切换后本机不再显示登录与业务界面，只显示一次性配对码；老板在另一台电脑的管理员账号中输入配对码即可绑定，员工安装同一个安装包即可自动连接。"
-          });
-          if (r === 1) { app.relaunch({ args: ["--host-service"] }); app.quit(); }
+      label: "让其他电脑连我（一键开启）",
+      click: async () => {
+        const url = builtinServerUrl || currentServerUrl || "";
+        const r = await fetchHostApi(url, "/api/host/local-bind", "POST", {});
+        if (!r || !r.ok) {
+          dialog.showMessageBoxSync({ type: "warning", title: "无法开启共享", message: (r && r.error) || "请先注册老板管理员账号，再点此开启" });
+          return;
         }
-      },
+        saveConfig({ preferLocal: true });
+        const address = r.lanUrl || url;
+        writeStartupLog("已一键开启本机共享，员工连接地址：" + address);
+        const pick = dialog.showMessageBoxSync({
+          type: "info",
+          buttons: ["复制员工连接地址", "知道了"],
+          defaultId: 0,
+          cancelId: 1,
+          title: "已开启，其他电脑可以连我了",
+          message: "员工安装同一个客户端后会自动搜到这台电脑，无需输入地址或配对码。",
+          detail: "如需手动填写，员工连接地址：" + address
+        });
+        if (pick === 0) clipboard.writeText(address);
+      }
+    },
+    {
+      label: "设为无人值守共享主机…",
+      click: () => {
+        const r = dialog.showMessageBoxSync({
+          type: "info",
+          buttons: ["取消", "设为共享主机"],
+          defaultId: 1,
+          cancelId: 0,
+          title: "设为无人值守共享主机",
+          message: "把这台电脑设为专门给别人连的共享主机？",
+          detail: "切换后本机不再显示登录与业务界面，只显示员工连接地址和给老板的一次性加入码；适合无人操作的专用电脑、公司主机或云服务器。"
+        });
+        if (r === 1) { isQuitting = true; app.relaunch({ args: ["--host-service"] }); app.quit(); }
+      }
+    },
       { type: "separator" },
     {
       label: "退出软件",
@@ -542,7 +566,7 @@ async function startHostService() {
   const info = await fetchHostApi(url, "/api/host/pair-code", "GET");
   writeStartupLog("共享主机模式运行中：" + url + " 数据目录：" + (info && info.dataDir ? info.dataDir : "默认") + " 状态：" + (info && info.paired ? "已配对" : "待配对"));
   if (info && !info.paired && info.code) {
-    writeStartupLog("一次性配对码：" + String(info.code).slice(0, 3) + " " + String(info.code).slice(3));
+    writeStartupLog("员工连接地址：" + (info.lanUrl || url) + " 一次性加入码：" + String(info.code).slice(0, 3) + " " + String(info.code).slice(3));
   }
   ensureTray();
   if (!HOST_SILENT) createHostWindow(url);
@@ -552,9 +576,9 @@ function createHostWindow(baseUrl) {
   if (hostWin && !hostWin.isDestroyed()) { hostWin.show(); hostWin.focus(); return; }
   hostWin = new BrowserWindow({
     width: 480,
-    height: 520,
+    height: 580,
     minWidth: 420,
-    minHeight: 420,
+    minHeight: 460,
     backgroundColor: "#FBF7F0",
     title: "OpenProductDB 共享主机",
     webPreferences: {
@@ -924,6 +948,23 @@ ipcMain.handle("desktop:host-status", async () => {
   let autostart = false;
   try { autostart = app.getLoginItemSettings().openAtLogin; } catch (e) {}
   return Object.assign({ url, autostart }, info || {});
+});
+ipcMain.handle("desktop:host-local-bind", async () => {
+  const url = builtinServerUrl || currentServerUrl || "";
+  let host = "";
+  try { host = new URL(url).hostname; } catch (e) {}
+  if (!["127.0.0.1", "::1", "[::1]", "localhost"].includes(host)) {
+    return { error: "仅允许在本机一键开启共享" };
+  }
+  const r = await fetchHostApi(url, "/api/host/local-bind", "POST", {});
+  if (r && r.ok) {
+    saveConfig({ preferLocal: true });
+    writeStartupLog("已一键开启本机共享，员工连接地址：" + (r.lanUrl || url));
+  }
+  return r || { error: "连接本机服务失败，请确认客户端已启动" };
+});
+ipcMain.handle("desktop:host-copy-text", async (_ev, text) => {
+  try { clipboard.writeText(String(text || "")); return true; } catch (e) { return false; }
 });
 ipcMain.handle("desktop:host-refresh-code", async () => {
   const url = currentServerUrl || builtinServerUrl || "";

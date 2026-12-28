@@ -11,6 +11,7 @@
   .card{background:#FFFFFF;border:1px solid #D9D2C7;border-radius:12px;padding:20px 22px;margin-bottom:16px}
   .label{font-size:12px;color:#2b3a38;margin-bottom:8px}
   .code{font-size:38px;font-weight:700;letter-spacing:5px;color:#1C3B33;font-variant-numeric:tabular-nums}
+  .addr{font-size:17px;font-weight:700;color:#1C3B33;word-break:break-all;letter-spacing:.2px}
   .done{font-size:20px;font-weight:600;color:#1C3B33}
   .hint{font-size:12.5px;color:#2b3a38;margin-top:10px}
   .row{display:flex;gap:10px;flex-wrap:wrap}
@@ -30,15 +31,19 @@
 <p class="sub">无人值守运行中 · 无需登录账号 · 不要关闭此服务</p>
 
 <div class="card">
-  <div class="label">一次性配对码（15 分钟有效，仅 boss 管理员首次绑定使用）</div>
-  <div id="code" class="code">读取中…</div>
-  <div class="hint" id="hint">在老板电脑的管理员账号中，打开「共享数据设置」，输入此配对码即可完成绑定。</div>
+  <div class="label" id="cardLabel">员工连接地址</div>
+  <div id="code" class="addr">读取中…</div>
+  <div class="hint" id="hint">正在读取共享主机信息…</div>
+  <div class="row" style="margin-top:12px">
+    <button id="copyBtn" type="button">一键复制给老板 / 员工</button>
+  </div>
   <div class="err" id="err"></div>
+  <div class="ok" id="copyMsg"></div>
 </div>
 
 <div class="card">
   <div class="row">
-    <button id="refreshBtn" type="button" class="sec">刷新配对码</button>
+    <button id="refreshBtn" type="button" class="sec">刷新加入码</button>
     <button id="autostartBtn" type="button" class="sec">设为开机自启</button>
     <button id="dataBtn" type="button" class="sec">打开数据目录</button>
     <button id="resetPwdBtn" type="button" class="sec" disabled>重置老板密码</button>
@@ -66,27 +71,42 @@ const $ = id => document.getElementById(id);
 let status = {};
 function render(s) {
   status = s || {};
+  const addr = status.lanUrl || status.url || "";
+  $("code").className = "addr";
   if (status.paired) {
-    $("code").className = "done";
-    $("code").textContent = "已完成配对 · 管理员：" + (status.pairedAccount || "已绑定");
-    $("hint").textContent = "此主机已绑定老板的管理员账号，不可重复配对。员工安装同一个客户端即可自动连接。";
+    $("cardLabel").textContent = "员工连接地址（已绑定管理员：" + (status.pairedAccount || "已绑定") + "）";
+    $("code").textContent = addr || "读取中…";
+    $("hint").textContent = "员工安装同一个客户端会自动搜到这台电脑，无需输入地址或加入码。若需手动填写，复制上面的地址即可。";
+    $("copyBtn").textContent = "一键复制员工连接地址";
     $("refreshBtn").disabled = true;
     $("resetPwdBtn").disabled = false;
   } else if (status.code) {
     const c = String(status.code);
-    $("code").className = "code";
-    $("code").textContent = c.slice(0, 3) + " " + c.slice(3);
+    $("cardLabel").textContent = "给老板的加入信息（一键复制，不用手抄）";
+    $("code").textContent = addr || "读取中…";
+    $("hint").textContent = "一次性加入码：" + c.slice(0, 3) + " " + c.slice(3) + "（15 分钟有效，仅老板首次绑定用）。老板在自己电脑的向导里粘贴即可。若老板就在这台电脑上，从左下角头像点「让其他电脑连我」即可，不需要码。";
+    $("copyBtn").textContent = "一键复制加入信息";
     $("refreshBtn").disabled = false;
     $("resetPwdBtn").disabled = true;
   } else {
-    $("code").className = "done";
-    $("code").textContent = "配对码已过期";
+    $("cardLabel").textContent = "加入码已过期";
+    $("code").textContent = addr || "读取中…";
+    $("hint").textContent = "点下方「刷新加入码」生成新的加入信息。";
+    $("copyBtn").textContent = "一键复制员工连接地址";
     $("refreshBtn").disabled = false;
     $("resetPwdBtn").disabled = true;
   }
   $("autostartBtn").textContent = status.autostart ? "已开启开机自启（点击取消）" : "设为开机自启";
-  $("meta").textContent = "服务地址：" + (status.url || "") + "\n数据目录：" + (status.dataDir || "");
+  $("meta").textContent = "本机地址：" + (status.url || "") + "\n数据目录：" + (status.dataDir || "");
 }
+$("copyBtn").onclick = async () => {
+  const text = (!status.paired && status.shareText) ? status.shareText : (status.lanUrl || status.url || "");
+  if (!text) { $("copyMsg").textContent = "信息尚未读取完成，请稍候"; return; }
+  try {
+    const ok = await window.OPDB_HOST.copyText(text);
+    $("copyMsg").textContent = ok ? "已复制，直接粘贴到老板电脑的向导里即可" : "复制失败，请手动选中复制";
+  } catch (e) { $("copyMsg").textContent = "复制失败，请手动选中复制"; }
+};
 async function load() {
   try { render(await window.OPDB_HOST.getStatus()); }
   catch (e) { $("err").textContent = "读取状态失败：" + e.message; }
