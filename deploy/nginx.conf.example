@@ -1,0 +1,40 @@
+# OpenProductDB Nginx 反向代理 + HTTPS 示例
+# 公网部署时建议将 systemd 中的 HOST 改为 127.0.0.1，只由 Nginx 对外提供服务
+
+server {
+    listen 80;
+    server_name db.example.com;
+    # 证书申请通过后再开启 HTTPS 跳转
+    # return 301 https://$host$request_uri;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # 实时数据推送（SSE）需要关闭缓冲
+        proxy_buffering off;
+        proxy_read_timeout 3600s;
+        client_max_body_size 50m;
+    }
+}
+
+# server {
+#     listen 443 ssl http2;
+#     server_name db.example.com;
+#     ssl_certificate     /etc/letsencrypt/live/db.example.com/fullchain.pem;
+#     ssl_certificate_key /etc/letsencrypt/live/db.example.com/privkey.pem;
+#     location / {
+#         proxy_pass http://127.0.0.1:8080;
+#         proxy_http_version 1.1;
+#         proxy_set_header Host $host;
+#         proxy_set_header X-Real-IP $remote_addr;
+#         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+#         proxy_set_header X-Forwarded-Proto https;
+#         proxy_buffering off;
+#         proxy_read_timeout 3600s;
+#         client_max_body_size 50m;
+#     }
+# }

@@ -145,6 +145,96 @@ function findClientPackage(id) {
   return listClientPackages().packages.find(p => p.id === id) || null;
 }
 
+// 服务器部署包：零依赖打包程序文件与 Linux / NAS / 机房部署脚本，客户端向导内可直接下载
+const DEPLOY_CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[i] = c >>> 0;
+  }
+  return t;
+})();
+function deployCrc32(buf) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < buf.length; i++) c = DEPLOY_CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function buildDeployZip() {
+  const files = [];
+  ["server.js", "VERSION", "index.html"].forEach(f => {
+    const p = path.join(ROOT, f);
+    if (fs.existsSync(p)) files.push({ name: f, data: fs.readFileSync(p) });
+  });
+  ["assets", "deploy"].forEach(dir => {
+    const scan = (abs, rel) => {
+      let ents = [];
+      try { ents = fs.readdirSync(abs, { withFileTypes: true }); } catch (e) { return; }
+      for (const ent of ents) {
+        if (ent.name.startsWith(".")) continue;
+        const full = path.join(abs, ent.name);
+        const r = rel ? (rel + "/" + ent.name) : ent.name;
+        if (ent.isDirectory()) scan(full, r);
+        else if (ent.isFile()) files.push({ name: r, data: fs.readFileSync(full) });
+      }
+    };
+    scan(path.join(ROOT, dir), dir);
+  });
+  const d = new Date();
+  const dosTime = ((d.getHours() & 31) << 11) | ((d.getMinutes() & 63) << 5) | (Math.floor(d.getSeconds() / 2) & 31);
+  const dosDate = (((Math.max(1980, d.getFullYear()) - 1980) & 127) << 9) | (((d.getMonth() + 1) & 15) << 5) | (d.getDate() & 31);
+  const locals = [], centrals = [];
+  let offset = 0;
+  for (const f of files) {
+    const nameBuf = Buffer.from(f.name, "utf8");
+    const crc = deployCrc32(f.data);
+    const lh = Buffer.alloc(30);
+    lh.writeUInt32LE(0x04034b50, 0);
+    lh.writeUInt16LE(20, 4);
+    lh.writeUInt16LE(0x0800, 6);
+    lh.writeUInt16LE(0, 8);
+    lh.writeUInt16LE(dosTime, 10);
+    lh.writeUInt16LE(dosDate, 12);
+    lh.writeUInt32LE(crc, 14);
+    lh.writeUInt32LE(f.data.length, 18);
+    lh.writeUInt32LE(f.data.length, 22);
+    lh.writeUInt16LE(nameBuf.length, 26);
+    lh.writeUInt16LE(0, 28);
+    locals.push(lh, nameBuf, f.data);
+    const ch = Buffer.alloc(46);
+    ch.writeUInt32LE(0x02014b50, 0);
+    ch.writeUInt16LE(20, 4);
+    ch.writeUInt16LE(20, 6);
+    ch.writeUInt16LE(0x0800, 8);
+    ch.writeUInt16LE(0, 10);
+    ch.writeUInt16LE(dosTime, 12);
+    ch.writeUInt16LE(dosDate, 14);
+    ch.writeUInt32LE(crc, 16);
+    ch.writeUInt32LE(f.data.length, 20);
+    ch.writeUInt32LE(f.data.length, 24);
+    ch.writeUInt16LE(nameBuf.length, 28);
+    ch.writeUInt16LE(0, 30);
+    ch.writeUInt16LE(0, 32);
+    ch.writeUInt16LE(0, 34);
+    ch.writeUInt16LE(0, 36);
+    ch.writeUInt32LE(0, 38);
+    ch.writeUInt32LE(offset, 42);
+    centrals.push(ch, nameBuf);
+    offset += lh.length + nameBuf.length + f.data.length;
+  }
+  const cd = Buffer.concat(centrals);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(0, 4);
+  eocd.writeUInt16LE(0, 6);
+  eocd.writeUInt16LE(files.length, 8);
+  eocd.writeUInt16LE(files.length, 10);
+  eocd.writeUInt32LE(cd.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  eocd.writeUInt16LE(0, 20);
+  return Buffer.concat([...locals, cd, eocd]);
+}
+
 const BUSINESS_JSON_FILES = [
   "products.json",
   "meta.json",
@@ -2801,6 +2891,16 @@ const server = http.createServer(async (req, res) => {
     // 客户端安装包下载：仅从外置 client-packages 目录按白名单 id 提供，客户无需访问 GitHub
     if (pathname === "/api/client-packages" && method === "GET") {
       return send(res, 200, listClientPackages());
+    }
+    if (pathname === "/api/deploy-package" && (method === "GET" || method === "HEAD")) {
+      const zip = buildDeployZip();
+      res.writeHead(200, {
+        "Content-Type": "application/zip",
+        "Content-Length": zip.length,
+        "Content-Disposition": "attachment; filename=\"OpenProductDB-Server-Deploy.zip\"",
+        "Cache-Control": "no-store"
+      });
+      return res.end(method === "HEAD" ? undefined : zip);
     }
     if (pathname.startsWith("/api/client-packages/download/") && (method === "GET" || method === "HEAD")) {
       let id = "";
