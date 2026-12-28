@@ -433,7 +433,7 @@ function buildAppMenu(lang) {
         { label: t.selectAll, role: "selectAll" },
         { type: "separator" },
         {
-          label: t.substitutions, role: "substitutions",
+          label: t.substitutions,
           submenu: [
             { label: t.showSubstitutions, role: "showSubstitutions" },
             { type: "separator" },
@@ -443,7 +443,7 @@ function buildAppMenu(lang) {
           ]
         },
         {
-          label: t.speech, role: "speech",
+          label: t.speech,
           submenu: [
             { label: t.startSpeaking, role: "startSpeaking" },
             { label: t.stopSpeaking, role: "stopSpeaking" }
