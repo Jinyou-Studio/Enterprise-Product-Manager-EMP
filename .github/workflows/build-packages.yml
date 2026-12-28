@@ -29,14 +29,14 @@ jobs:
           path: desktop-app/dist/*.dmg
 
   desktop-win:
-    name: Desktop (Windows EXE)
+    name: Desktop (Windows NSIS Setup)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Install & build Windows installers (NSIS + Portable)
+      - name: Install & build Windows NSIS Setup installer
         working-directory: desktop-app
         run: |
           npm install --no-audit --no-fund
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-windows
-          path: desktop-app/dist/*.exe
+          path: desktop-app/dist/*-Setup.exe
 
   desktop-linux:
     name: Desktop (Linux AppImage + DEB)
