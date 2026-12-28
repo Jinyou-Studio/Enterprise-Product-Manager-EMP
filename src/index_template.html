@@ -439,7 +439,20 @@ body.app-desktop .web-only,body.app-mobile .web-only{display:none!important}
   width:28px;height:28px;border-radius:50%;
   background:linear-gradient(145deg,#1D1D1F,#424245);color:#fff;
   font-size:12px;font-weight:600;display:grid;place-items:center;flex:none;
+  overflow:hidden;
 }
+.user-avatar.has-avatar,.ov-hero-avatar.has-avatar,.prof-avatar.has-avatar{
+  background-color:var(--surface-hover);background-repeat:no-repeat;background-position:center;background-size:cover;
+  color:transparent;border-color:var(--border);
+}
+.prof-avatar-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.prof-avatar{
+  width:64px;height:64px;border-radius:50%;flex:none;overflow:hidden;
+  background:linear-gradient(145deg,#1D1D1F,#424245);color:#fff;
+  font-size:24px;font-weight:650;display:grid;place-items:center;
+}
+.prof-avatar-ops{display:flex;flex-direction:column;gap:6px;min-width:0}
+.prof-avatar-tip{font-size:11.5px;color:var(--ink-3);line-height:1.4}
 .user-trigger .chev{width:13px;height:13px;color:var(--ink-3);transition:transform 180ms var(--ease-out)}
 .user-trigger[aria-expanded="true"] .chev{transform:rotate(180deg)}
 
@@ -2244,22 +2257,16 @@ body.app-mobile .mobile-tabbar{
     <form id="adminRegForm" novalidate hidden>
       <div id="adminRegError" class="login-error" role="alert"></div>
       <div class="login-field">
+        <label for="regAdminName">姓名</label>
+        <div class="input-wrap"><input id="regAdminName" class="input-apple" type="text" placeholder="请输入姓名" autocomplete="name"></div>
+      </div>
+      <div class="login-field">
         <label for="regAdminAccount">登录账号<span class="req">*</span></label>
         <div class="input-wrap"><input id="regAdminAccount" class="input-apple" type="text" placeholder="请输入登录账号" autocomplete="username" spellcheck="false"></div>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <div class="login-field">
-          <label for="regAdminNo">工号<span class="req">*</span></label>
-          <div class="input-wrap"><input id="regAdminNo" class="input-apple" type="text" value="A001" placeholder="请输入工号" spellcheck="false"></div>
-        </div>
-        <div class="login-field">
-          <label for="regAdminName">姓名</label>
-          <div class="input-wrap"><input id="regAdminName" class="input-apple" type="text" placeholder="请输入姓名" autocomplete="name"></div>
-        </div>
-      </div>
       <div class="login-field">
-        <label for="regAdminPhone">手机号</label>
-        <div class="input-wrap"><input id="regAdminPhone" class="input-apple" type="tel" placeholder="请输入手机号" autocomplete="tel"></div>
+        <label for="regAdminNo">工号<span class="req">*</span></label>
+        <div class="input-wrap"><input id="regAdminNo" class="input-apple" type="text" value="A001" placeholder="请输入工号" spellcheck="false"></div>
       </div>
       <div class="login-field">
         <label for="regAdminPwd">登录密码<span class="req">*</span></label>
@@ -2268,6 +2275,10 @@ body.app-mobile .mobile-tabbar{
       <div class="login-field">
         <label for="regAdminPwd2">确认密码<span class="req">*</span></label>
         <div class="input-wrap"><input id="regAdminPwd2" class="input-apple" type="password" placeholder="请再次输入密码" autocomplete="new-password"></div>
+      </div>
+      <div class="login-field">
+        <label for="regAdminPhone">手机号</label>
+        <div class="input-wrap"><input id="regAdminPhone" class="input-apple" type="tel" placeholder="请输入手机号" autocomplete="tel"></div>
       </div>
       <button id="adminRegSubmit" class="btn btn-primary login-submit" type="submit">完成注册并登录</button>
       <button id="backToLoginBtn" class="btn btn-secondary login-submit" type="button" style="margin-top:8px">返回登录</button>
@@ -2517,13 +2528,24 @@ body.app-mobile .mobile-tabbar{
       <!-- 个人资料 -->
       <div class="set-pane" data-set-pane="profile" hidden>
         <div class="set-card">
-          <div class="set-row" style="flex-direction:column;align-items:stretch;gap:14px" data-set-kw="个人资料 姓名 手机号 账号 工号 profile name phone">
+          <div class="set-row" style="flex-direction:column;align-items:stretch;gap:14px" data-set-kw="个人资料 头像 姓名 手机号 账号 工号 岗位角色 profile avatar name phone">
             <div class="set-row-l"><strong>个人资料</strong></div>
+            <div class="prof-avatar-row">
+              <span class="prof-avatar" id="profAvatar">?</span>
+              <div class="prof-avatar-ops">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <button class="flat-dd-btn" id="profAvatarUploadBtn" type="button" style="min-width:auto;padding:0 14px">上传头像</button>
+                  <button class="flat-dd-btn" id="profAvatarRemoveBtn" type="button" style="min-width:auto;padding:0 14px" hidden>移除头像</button>
+                </div>
+                <div class="prof-avatar-tip" id="profAvatarTip">支持 PNG / JPG / WebP，不超过 2 MB；未上传时默认显示姓名首字</div>
+              </div>
+              <input id="profAvatarFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+            </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              <div><label for="profNameInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">姓名</label><input id="profNameInp" class="ai-input" type="text" placeholder="请输入姓名"></div>
               <div><label for="profAccountInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">登录账号</label><input id="profAccountInp" class="ai-input" type="text" disabled style="background:var(--surface-hover);color:var(--ink-3);user-select:none;-webkit-user-select:none;pointer-events:none"></div>
               <div><label for="profNoInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">工号</label><input id="profNoInp" class="ai-input" type="text" disabled style="background:var(--surface-hover);color:var(--ink-3);user-select:none;-webkit-user-select:none;pointer-events:none"></div>
-              <div style="grid-column:1 / -1"><label for="profRoleInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">岗位角色</label><input id="profRoleInp" class="ai-input" type="text" disabled style="background:var(--surface-hover);color:var(--ink-3);user-select:none;-webkit-user-select:none;pointer-events:none"></div>
-              <div><label for="profNameInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">姓名</label><input id="profNameInp" class="ai-input" type="text" placeholder="请输入姓名"></div>
+              <div><label for="profRoleInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">岗位角色</label><input id="profRoleInp" class="ai-input" type="text" disabled style="background:var(--surface-hover);color:var(--ink-3);user-select:none;-webkit-user-select:none;pointer-events:none"></div>
               <div><label for="profPhoneInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">手机号</label><input id="profPhoneInp" class="ai-input" type="tel" placeholder="请输入手机号"></div>
             </div>
             <div style="display:flex;justify-content:flex-end;padding-top:4px">
@@ -4354,15 +4376,15 @@ body.app-mobile .mobile-tabbar{
       <div class="modal-body">
         <div id="accountEditorError" class="login-error" role="alert"></div>
         <div class="form-grid" style="grid-template-columns:1fr">
+          <div class="f-item"><label for="a_name">姓名</label><input id="a_name" type="text" placeholder="请输入姓名"></div>
           <div class="f-item"><label for="a_account">登录账号<span class="req">*</span></label><input id="a_account" type="text" placeholder="请输入登录账号" spellcheck="false"></div>
           <div class="f-item"><label for="a_no">工号<span class="req">*</span></label><input id="a_no" type="text" placeholder="请输入工号" spellcheck="false"></div>
-          <div class="f-item"><label for="a_name">姓名</label><input id="a_name" type="text" placeholder="请输入姓名"></div>
-          <div class="f-item"><label for="a_phone">手机号</label><input id="a_phone" type="tel" placeholder="请输入手机号"></div>
+          <div class="f-item"><label for="a_password">登录密码<span class="req" id="a_pwdReq">*</span></label><input id="a_password" type="text" placeholder="至少 4 位" spellcheck="false"></div>
           <div class="f-item">
             <label for="a_role">分配岗位角色<span class="req">*</span></label>
             <select id="a_role"></select>
           </div>
-          <div class="f-item"><label for="a_password">登录密码<span class="req" id="a_pwdReq">*</span></label><input id="a_password" type="text" placeholder="至少 4 位" spellcheck="false"></div>
+          <div class="f-item"><label for="a_phone">手机号</label><input id="a_phone" type="tel" placeholder="请输入手机号"></div>
         </div>
       </div>
       <div class="modal-foot">
@@ -6140,8 +6162,33 @@ body.app-mobile .mobile-tabbar{
       account: String(a.account || "").trim(), name: String(a.name || "").trim(),
       no: String(a.no || "").trim(), phone: String(a.phone || "").trim(),
       password: String(a.password || ""),
+      avatar: String(a.avatar || "").trim(),
       role: normalizeRoleId(a.role)
     };
+  }
+  /* 头像：未上传时英文名取首字母、中文名取姓；已上传则全端统一显示图片 */
+  function avatarInitial(u){
+    return String((u && (u.name || u.account)) || "?").trim().slice(0, 1) || "?";
+  }
+  function avatarUrl(u){
+    var av = String((u && u.avatar) || "").trim();
+    if(!av) return "";
+    if(/^data\/uploads\/avatar-[a-zA-Z0-9._-]+$/.test(av)) return "/uploads/" + av.slice("data/uploads/".length);
+    if(/^data:image\/(?:png|jpeg|jpg|webp);base64,/i.test(av)) return av;
+    return "";
+  }
+  function paintAvatar(el, u){
+    if(!el) return;
+    var url = avatarUrl(u);
+    if(url){
+      el.classList.add("has-avatar");
+      el.style.backgroundImage = 'url("' + url + '")';
+      el.textContent = "";
+    }else{
+      el.classList.remove("has-avatar");
+      el.style.backgroundImage = "";
+      el.textContent = avatarInitial(u);
+    }
   }
   function loadAccounts(){
     try{
@@ -6484,7 +6531,7 @@ body.app-mobile .mobile-tabbar{
       var canTax = hasPerm("tax:manage"), canPo = hasPerm("po:manage"), canBill = hasPerm("bill:manage");
       var canInv = hasPerm("inv:in") || hasPerm("inv:out") || hasPerm("inv:adjust");
       var canBc = hasPerm("barcode:print"), canExp = hasPerm("io:export");
-      $("userAvatar").textContent = String(u.name || u.account || "?").slice(0,1);
+      paintAvatar($("userAvatar"), u);
       $("userLabel").textContent = u.name || u.account;
       $("popUserName").textContent = u.name || u.account;
       $("popUserMeta").textContent = u.account + (u.no ? " · 工号 " + u.no : "");
@@ -6520,11 +6567,11 @@ body.app-mobile .mobile-tabbar{
       var qOrd = document.querySelector('[data-ov-quick="order"]'); if(qOrd) qOrd.hidden = !canPo;
       var qExp = document.querySelector('[data-ov-quick="export"]'); if(qExp) qExp.hidden = !canExp;
       /* 同步桌面软件底部账号卡片 & 手机软件「我的」界面 */
-      var uInit = String(u.name || u.account || "?").slice(0,1);
+      var uInit = avatarInitial(u);
       var uName = u.name || u.account;
       var uMeta = u.account + (u.no ? " · 工号 " + u.no : "");
-      if($("deskAvatar")) $("deskAvatar").textContent = uInit;
-      if($("deskPopAvatar")) $("deskPopAvatar").textContent = uInit;
+      if($("deskAvatar")) paintAvatar($("deskAvatar"), u);
+      if($("deskPopAvatar")) paintAvatar($("deskPopAvatar"), u);
       if($("deskUserName")) $("deskUserName").textContent = uName;
       if($("deskPopName")) $("deskPopName").textContent = uName;
       if($("deskUserRole")) $("deskUserRole").textContent = roleLabel(u.role);
@@ -6532,7 +6579,7 @@ body.app-mobile .mobile-tabbar{
       if($("deskBackupBtn")) $("deskBackupBtn").hidden = !(adm && SERVER_MODE);
       if($("deskSwitchModeBtn")) $("deskSwitchModeBtn").hidden = !window.OPDB_DESKTOP;
       if($("deskHostTag")) $("deskHostTag").textContent = window.OPDB_DESKTOP ? (location.hostname === "127.0.0.1" || location.hostname === "localhost" ? "本机服务" : location.hostname) : (SERVER_MODE ? "局域网" : "本地");
-      if($("mMeAvatar")) $("mMeAvatar").textContent = uInit;
+      if($("mMeAvatar")) paintAvatar($("mMeAvatar"), u);
       if($("mMeName")) $("mMeName").textContent = uName;
       if($("mMeMeta")) $("mMeMeta").textContent = uMeta;
       if($("mMeRole")){ $("mMeRole").textContent = roleLabel(u.role); $("mMeRole").className = "role-pill " + normalizeRoleId(u.role); }
@@ -7274,7 +7321,7 @@ body.app-mobile .mobile-tabbar{
     var timeTxt = p(hr) + ":" + p(now.getMinutes()) + ":" + p(now.getSeconds());
     var dateTxt = now.getFullYear() + "年" + (now.getMonth() + 1) + "月" + now.getDate() + "日 " + weekNames[now.getDay()];
     var uName = u ? (u.name || u.account) : "同事";
-    if($("ovHeroAvatar")) $("ovHeroAvatar").textContent = String(uName).slice(0, 1);
+    if($("ovHeroAvatar")) paintAvatar($("ovHeroAvatar"), u);
     if($("ovHeroGreet")) $("ovHeroGreet").textContent = greet + " " + uName;
     if($("ovHeroRoleDate")) $("ovHeroRoleDate").textContent = getDailyQuote(now);
     if($("ovWxClock")) $("ovWxClock").textContent = timeTxt;
@@ -11515,6 +11562,49 @@ body.app-mobile .mobile-tabbar{
       if(lbl) lbl.textContent = (labelMap && labelMap[val]) ? labelMap[val] : String(val);
       box.querySelectorAll(".flat-dd-opt").forEach(function(o){ o.classList.toggle("active", o.getAttribute("data-dd-val") === String(val)); });
     }
+    function syncProfileAvatar(){
+      var u = state.currentUser;
+      paintAvatar($("profAvatar"), u);
+      if($("profAvatarRemoveBtn")) $("profAvatarRemoveBtn").hidden = !avatarUrl(u);
+    }
+    function saveAvatarDataUrl(dataUrl){
+      var u = state.currentUser;
+      if(!u) return;
+      var done = function(updated){
+        state.currentUser = Object.assign({}, state.currentUser, { avatar: updated.avatar || "" });
+        writeSession(state.currentUser);
+        renderAuth(); syncProfileAvatar();
+        if(state.pageId === "overview") updateHeroClock();
+        toast("头像已更新");
+      };
+      if(SERVER_MODE){
+        api("/api/me/avatar", { method:"POST", body: dataUrl ? { dataUrl: dataUrl } : { clear:true } }).then(function(d){
+          done((d && d.user) || { avatar: d && d.url });
+        }).catch(function(err){ toast((err && err.message) || "头像上传失败", "error"); });
+        return;
+      }
+      var list = loadAccounts();
+      var idx = list.findIndex(function(a){ return a.account === u.account; });
+      if(idx >= 0){ list[idx].avatar = dataUrl || ""; saveAccounts(list); }
+      done({ avatar: dataUrl || "" });
+    }
+    if($("profAvatarUploadBtn")) $("profAvatarUploadBtn").addEventListener("click", function(){
+      if($("profAvatarFile")) $("profAvatarFile").click();
+    });
+    if($("profAvatarRemoveBtn")) $("profAvatarRemoveBtn").addEventListener("click", function(){
+      saveAvatarDataUrl("");
+    });
+    if($("profAvatarFile")) $("profAvatarFile").addEventListener("change", function(e){
+      var file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if(!file) return;
+      if(!/^image\/(png|jpeg|webp)$/i.test(file.type)){ toast("仅支持 PNG / JPG / WebP 格式头像", "error"); return; }
+      if(file.size > 2 * 1024 * 1024){ toast("头像大小不能超过 2 MB", "error"); return; }
+      var reader = new FileReader();
+      reader.onload = function(){ saveAvatarDataUrl(String(reader.result || "")); };
+      reader.onerror = function(){ toast("读取头像文件失败", "error"); };
+      reader.readAsDataURL(file);
+    });
     function syncAllSettingsUI(){
       var p = readPrefs(), ap = readAp();
       syncFlatDd("lang", p.lang || "zh-CN", {"zh-CN":"简体中文", "en":"English"});
@@ -11527,6 +11617,7 @@ body.app-mobile .mobile-tabbar{
       if($("prefRealtime")) $("prefRealtime").checked = p.realtime !== false;
       if($("prefSplash")) $("prefSplash").checked = p.splash !== false;
       syncWeatherSelectorsUI();
+      syncProfileAvatar();
       var cu = state.currentUser;
       if($("profAccountInp")) $("profAccountInp").value = (cu && cu.account) || "";
       if($("profNoInp")) $("profNoInp").value = (cu && cu.no) || "";
@@ -12602,6 +12693,7 @@ body.app-mobile .mobile-tabbar{
         fetchWeatherForLoc(loc, true).then(function(res){
           sw.disabled = false;
           syncWeatherSelectorsUI();
+      syncProfileAvatar();
       var cu = state.currentUser;
       if($("profAccountInp")) $("profAccountInp").value = (cu && cu.account) || "";
       if($("profNoInp")) $("profNoInp").value = (cu && cu.no) || "";

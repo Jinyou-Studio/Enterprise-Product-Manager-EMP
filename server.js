@@ -1202,7 +1202,7 @@ function saveAccounts(arr) {
   broadcastChange("accounts");
 }
 function publicAccount(a) {
-  return { account: a.account, name: a.name, no: a.no, phone: String(a.phone || "").trim(), role: a.role };
+  return { account: a.account, name: a.name, no: a.no, phone: String(a.phone || "").trim(), role: a.role, avatar: String(a.avatar || "").trim() };
 }
 function findAccount(arr, identifier) {
   const k = String(identifier || "").trim().toLowerCase();
@@ -2842,15 +2842,60 @@ const server = http.createServer(async (req, res) => {
       const nextPhone = String(body.phone || "").trim();
       accounts[idx].name = nextName;
       accounts[idx].phone = nextPhone;
+      if (body.avatar !== undefined) {
+        const av = String(body.avatar || "").trim();
+        if (av === "" || /^data\/uploads\/avatar-[a-zA-Z0-9._-]+$/.test(av)) {
+          accounts[idx].avatar = av;
+        }
+      }
       saveAccounts(accounts);
       const updated = publicAccount(accounts[idx]);
       for (const s of sessions.values()) {
         if (s && s.user && s.user.account === updated.account) {
           s.user.name = updated.name;
           s.user.phone = updated.phone;
+          s.user.avatar = updated.avatar;
         }
       }
       return send(res, 200, { ok: true, user: updated });
+    }
+
+    // 个人头像上传：落盘到外置数据目录 uploads/，返回相对路径，覆盖安装与数据迁移均保留
+    if (pathname === "/api/me/avatar" && method === "POST") {
+      const body = await readBody(req);
+      const accounts = loadAccounts();
+      const idx = accounts.findIndex(a => a.account === user.account);
+      if (idx < 0) return send(res, 404, { error: "当前账号不存在" });
+      const prev = String(accounts[idx].avatar || "").trim();
+      let nextUrl = "";
+      if (!body.clear) {
+        const dataUrl = String(body.dataUrl || "");
+        const m = /^data:(image\/(?:png|jpeg|jpg|webp));base64,([A-Za-z0-9+/=\s]+)$/i.exec(dataUrl);
+        if (!m) return send(res, 400, { error: "仅支持 PNG、JPG、WebP 格式头像" });
+        const mime = m[1].toLowerCase();
+        const ext = MIME_TO_EXT[mime] || ".png";
+        const buf = Buffer.from(m[2].replace(/\s+/g, ""), "base64");
+        if (!buf.length || buf.length > 2 * 1024 * 1024) {
+          return send(res, 400, { error: "头像大小不能超过 2 MB" });
+        }
+        const key = crypto.createHash("sha1").update(user.account).digest("hex").slice(0, 10);
+        const fname = "avatar-" + key + "-" + Date.now() + "-" + crypto.randomBytes(3).toString("hex") + ext;
+        fs.writeFileSync(path.join(UPLOADS_DIR, fname), buf);
+        nextUrl = "data/uploads/" + fname;
+      }
+      accounts[idx].avatar = nextUrl;
+      saveAccounts(accounts);
+      if (/^data\/uploads\/avatar-[a-zA-Z0-9._-]+$/.test(prev)) {
+        try {
+          const prevPath = path.join(UPLOADS_DIR, path.basename(prev));
+          if (prev !== nextUrl && fs.existsSync(prevPath)) fs.unlinkSync(prevPath);
+        } catch (e) {}
+      }
+      const updated = publicAccount(accounts[idx]);
+      for (const s of sessions.values()) {
+        if (s && s.user && s.user.account === updated.account) s.user.avatar = updated.avatar;
+      }
+      return send(res, 200, { ok: true, url: nextUrl, user: updated });
     }
 
     if (pathname === "/api/me/password" && method === "POST") {
@@ -3034,7 +3079,8 @@ const server = http.createServer(async (req, res) => {
           no: String(body.no || "").trim(),
           phone: body.phone !== undefined ? String(body.phone || "").trim() : String(accounts[idx].phone || "").trim(),
           password: String(body.password || accounts[idx].password).trim(),
-          role: nextRole
+          role: nextRole,
+          avatar: String(accounts[idx].avatar || "").trim()
         };
         if (!rec.account || !rec.no || rec.password.length < 4)
           return send(res, 400, { error: "登录账号与工号必填，密码至少 4 位" });
