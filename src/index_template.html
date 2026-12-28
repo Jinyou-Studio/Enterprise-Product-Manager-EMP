@@ -3107,7 +3107,7 @@ body.app-mobile .mobile-tabbar{
       <span class="desk-pop-item-r">.zip</span>
     </button>
     <button class="desk-pop-item" id="deskShareBtn" type="button" hidden>
-      <span class="desk-pop-item-l"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7.5h.01M7 17h.01"/></svg>共享数据设置</span>
+      <span class="desk-pop-item-l"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7.5h.01M7 17h.01"/></svg>共享数据库设置</span>
       <span class="desk-pop-item-r">仅管理员</span>
     </button>
     <div class="desk-pop-sep"></div>
@@ -4058,7 +4058,7 @@ body.app-mobile .mobile-tabbar{
           <button class="m-me-row" type="button" id="mMeLanBtn"><span>局域网服务端连接</span><span class="m-me-row-sub" id="mMeHostVal">已连接 ›</span></button>
           <button class="m-me-row" type="button" id="mMeSwitchHostBtn" hidden><span>切换服务端地址</span><span class="m-me-row-sub">重连 / 自动搜索 ›</span></button>
           <button class="m-me-row" type="button" id="mMeBackupBtn" hidden><span>导出完整备份包 (.zip)</span><span class="m-me-row-sub">›</span></button>
-          <button class="m-me-row" type="button" id="mMeShareBtn" hidden><span>共享数据设置</span><span class="m-me-row-sub">仅管理员 ›</span></button>
+          <button class="m-me-row" type="button" id="mMeShareBtn" hidden><span>共享数据库设置</span><span class="m-me-row-sub">仅管理员 ›</span></button>
           <button class="m-me-row" type="button" id="mMePwdBtn"><span>修改登录密码</span><span class="m-me-row-sub">›</span></button>
           <button class="m-me-row" type="button" id="mMeFeedbackBtn"><span>意见反馈</span><span class="m-me-row-sub">›</span></button>
           <button class="m-me-row" type="button" id="mMeUpdateBtn"><span>检查更新</span><span class="m-me-row-sub">v{{APP_VERSION}} ›</span></button>
@@ -4447,6 +4447,51 @@ body.app-mobile .mobile-tabbar{
       <button id="shareCopyBtn" class="btn" type="button">复制员工连接地址</button>
       <button id="shareConnectBtn" class="btn" type="button">仅连接已配对主机</button>
       <button id="shareBindBtn" class="btn btn-primary" type="button">配对并设为共享主机</button>
+    </div>
+  </div>
+</div>
+
+<!-- 首次注册管理员后：共享数据库设置向导（5 选 1，分步引导，不用看说明） -->
+<style>
+.wiz-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 4px}
+.wiz-opt{text-align:left;border:1px solid var(--border-strong);background:var(--surface);border-radius:12px;padding:13px 15px;cursor:pointer;transition:border-color .16s,background .16s,box-shadow .16s}
+.wiz-opt:hover{border-color:var(--accent);background:var(--accent-soft)}
+.wiz-opt.selected{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 2px rgba(0,113,227,.12)}
+.wiz-opt-title{font-size:13.5px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:6px}
+.wiz-opt-desc{font-size:12px;color:var(--ink-2);margin-top:5px;line-height:1.5}
+.wiz-step{font-size:12.5px;color:var(--ink-2);line-height:1.7;margin:0 0 8px}
+.wiz-step-list{margin:0 0 12px;padding-left:20px;font-size:12.5px;color:var(--ink-2);line-height:1.85}
+.wiz-step-list li{margin-bottom:4px}
+.wiz-box{background:var(--surface-subtle);border:1px solid var(--border);border-radius:10px;padding:11px 13px;margin:10px 0;font-size:12.5px;color:var(--ink);line-height:1.7}
+.wiz-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:var(--surface-hover);border:1px solid var(--border);border-radius:8px;padding:10px 12px;word-break:break-all;color:var(--ink);margin:8px 0}
+.wiz-result{font-size:13px;font-weight:600;color:var(--green);margin-top:10px;word-break:break-all}
+.wiz-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:620px){.wiz-options{grid-template-columns:1fr}}
+</style>
+<div id="wizardOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="wizardTitle">
+  <div class="modal md">
+    <div class="modal-head">
+      <div><h2 id="wizardTitle" class="modal-title">共享数据库设置</h2><p class="modal-sub">只设置一次，之后员工装同一个客户端就能直接用</p></div>
+      <button id="wizardClose" class="modal-close" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="wizardError" class="login-error" role="alert"></div>
+      <div id="wizardStep1">
+        <div class="wiz-step">请选择数据库放在哪里、由哪台电脑或服务器运行：</div>
+        <div class="wiz-options" id="wizardOptions">
+          <button class="wiz-opt" type="button" data-wiz="local"><div class="wiz-opt-title">① 使用本电脑作为共享数据库</div><div class="wiz-opt-desc">数据保存在这台电脑，下一步选存放位置；其他电脑自动连我</div></button>
+          <button class="wiz-opt" type="button" data-wiz="host"><div class="wiz-opt-title">② 连接公司共享主机</div><div class="wiz-opt-desc">由另一台专用电脑运行，把主机显示的加入信息粘贴过来即可</div></button>
+          <button class="wiz-opt" type="button" data-wiz="nas"><div class="wiz-opt-title">③ 使用 NAS 盘保存数据</div><div class="wiz-opt-desc">数据集中存 NAS 映射盘，换电脑不丢；程序仍跑在电脑上</div></button>
+          <button class="wiz-opt" type="button" data-wiz="cloud"><div class="wiz-opt-title">④ 连接云服务器</div><div class="wiz-opt-desc">自购云服务器 24 小时在线，外网也能访问</div></button>
+          <button class="wiz-opt" type="button" data-wiz="it"><div class="wiz-opt-title">⑤ 公司自有服务器机房</div><div class="wiz-opt-desc">交给公司 IT 用部署包装到机房服务器，内网访问</div></button>
+        </div>
+      </div>
+      <div id="wizardStep2" style="display:none"></div>
+    </div>
+    <div class="modal-foot">
+      <button id="wizardBackBtn" class="btn" type="button" style="display:none">上一步</button>
+      <button id="wizardSkipBtn" class="btn" type="button">暂不设置</button>
+      <button id="wizardNextBtn" class="btn btn-primary" type="button" disabled>下一步</button>
     </div>
   </div>
 </div>
@@ -11310,7 +11355,8 @@ body.app-mobile .mobile-tabbar{
         return api("/api/auth/register-admin", {method:"POST", body:{name:name, no:no, phone:phone, account:account, password:pwd}}).then(function(d){
           setToken(d.token); state.currentUser = d.user; writeSession(d.user);
           toggleAdminRegMode(false); renderAuth(); loadAllData();
-          toast("管理员注册成功，已自动登录，请前往「账号与权限」分配员工账号");
+          toast("管理员注册成功，已自动登录，接下来设置共享数据库");
+          openShareWizard();
         });
       }
       var list = loadAccounts();
@@ -11319,7 +11365,8 @@ body.app-mobile .mobile-tabbar{
       var u = {account:account, name:name, no:no, phone:phone, role:"admin"};
       state.currentUser = u; writeSession(u);
       toggleAdminRegMode(false); renderAuth(); loadAllData();
-      toast("管理员注册成功，已自动登录，请前往「账号与权限」分配员工账号");
+      toast("管理员注册成功，已自动登录，接下来设置共享数据库");
+      openShareWizard();
     }).catch(function(err){
       errEl.textContent = (err && err.message) || "注册失败";
       errEl.classList.add("show");
@@ -11464,14 +11511,14 @@ body.app-mobile .mobile-tabbar{
       }).join("");
     }).catch(function(){ $("shareDiscovered").innerHTML = ""; });
   }
-  function switchToShareHost(url){
+  function switchToShareHost(url, pwd){
     var u = normalizeShareUrl(url);
     if(!u){ shareErr("请先选择或填写共享主机地址"); return false; }
+    try{ sessionStorage.setItem("opdb_pending_relogin", JSON.stringify({ identifier: state.currentUser.account, password: pwd || $("shareAdminPwd").value.trim() })); }catch(e){}
     if(window.OPDB_DESKTOP && typeof window.OPDB_DESKTOP.saveConfig === "function"){
       return window.OPDB_DESKTOP.saveConfig({ serverUrl: u }).then(function(){ return true; })
         .catch(function(e){ shareErr((e && e.message) || "切换失败"); return false; });
     }
-    try{ sessionStorage.setItem("opdb_pending_relogin", JSON.stringify({ identifier: state.currentUser.account, password: $("shareAdminPwd").value.trim() })); }catch(e){}
     window.location.href = u + "/?app=web";
     return true;
   }
@@ -11509,6 +11556,197 @@ body.app-mobile .mobile-tabbar{
       shareErr((e && e.message) || "绑定失败，请检查地址与配对码");
     });
   }
+  /* 首次注册管理员后：共享数据库设置向导（5 选 1，分步引导） */
+  var wizChoice = "";
+  var wizDir = "";
+  var wizLanUrl = "";
+  function wizErr(msg){
+    var el = $("wizardError");
+    if(el){ el.textContent = msg || ""; el.classList.toggle("show", !!msg); }
+  }
+  function parseJoinText(raw){
+    var txt = String(raw || "").trim();
+    var u = (txt.match(/https?:\/\/[^\s\n，,]+/i) || [])[0] || "";
+    u = normalizeShareUrl(u);
+    var spaced = txt.match(/\b(\d{3})\s+(\d{3})\b/);
+    var plain = txt.match(/(?:加入码|配对码|验证码|码)[^\d]{0,8}(\d{6})\b/);
+    var code = spaced ? (spaced[1] + spaced[2]) : (plain ? plain[1] : "");
+    if(!code){
+      var m6 = txt.match(/\b\d{6}\b/);
+      if(m6) code = m6[0];
+    }
+    return { url: u, code: code };
+  }
+  function wizStep2Html(mode){
+    var tail =
+      '<div class="wiz-actions"><button id="wizConnectBtn" class="btn btn-primary" type="button">连接并绑定</button></div>' +
+      '<div id="wizResult" class="wiz-result"></div>';
+    var joinBox =
+      '<div class="f-item"><label for="wizJoinText">加入信息（地址 + 一次性加入码）</label>' +
+      '<textarea id="wizJoinText" rows="3" style="width:100%;border:1px solid var(--border-strong);border-radius:8px;padding:8px 10px;font-size:12.5px;color:var(--ink);background:var(--surface);resize:vertical" placeholder="粘贴例如：员工连接地址：http://192.168.1.50:8080  一次性加入码：123 456"></textarea></div>' +
+      '<div class="f-item" style="margin-top:10px"><label for="wizPwd">当前老板管理员密码（同步老板账号到新主机时用到）</label>' +
+      '<input id="wizPwd" type="password" placeholder="输入老板账号密码" autocomplete="current-password"></div>' + tail;
+    if(mode === "local" || mode === "nas"){
+      var isNas = mode === "nas";
+      return '<div class="wiz-step">' + (isNas
+          ? 'NAS 只是存放数据的硬盘，程序仍跑在这台电脑上。先把 NAS 映射成电脑上的一个盘，再选存放文件夹。'
+          : '数据保存在这台电脑，其他电脑装同一个客户端会自动搜到它。') + '</div>' +
+        '<ol class="wiz-step-list">' +
+        (isNas ? '<li>把 NAS 映射为电脑上的盘符（Windows「映射网络驱动器」→ Z:\\；Mac 访达「连接服务器」→ smb://NAS地址；Linux 挂载 SMB/NFS）。</li>' : '') +
+        '<li>选择或确认数据库文件存放位置（现有数据会自动迁移过去，不会丢）。</li>' +
+        '<li>点「一键让其他电脑连我」，员工就能自动连上。</li></ol>' +
+        '<div class="wiz-box" id="wizDirBox">当前存放位置：' + esc(wizDir || "读取中…") + '</div>' +
+        '<div class="wiz-actions">' +
+        '<button id="wizPickDirBtn" class="btn" type="button">' + (isNas ? '选择 NAS 上的文件夹' : '选择存放位置') + '</button>' +
+        '<button id="wizBindLocalBtn" class="btn btn-primary" type="button">一键让其他电脑连我</button>' +
+        '<button id="wizCopyAddrBtn" class="btn" type="button" style="display:none">复制员工连接地址</button></div>' +
+        '<div id="wizResult" class="wiz-result"></div>';
+    }
+    if(mode === "host"){
+      return '<div class="wiz-step">由另一台专用电脑运行共享数据库，老板在自己电脑上连过去即可。</div>' +
+        '<ol class="wiz-step-list">' +
+        '<li>在准备当共享主机的电脑上装同一个安装包，托盘点「设为无人值守共享主机…」。</li>' +
+        '<li>那台电脑会显示员工连接地址和一次性加入码，点「一键复制加入信息」。</li>' +
+        '<li>粘贴到下面，点「连接并绑定」。员工装同一个客户端会自动搜到主机，无需配置。</li></ol>' + joinBox;
+    }
+    if(mode === "cloud"){
+      return '<div class="wiz-step">使用自己购买的云服务器（如阿里云 / 腾讯云 Linux），24 小时在线、外网也能访问。</div>' +
+        '<ol class="wiz-step-list">' +
+        '<li>点下面下载服务器部署包，上传到你的云服务器。</li>' +
+        '<li>在服务器上运行一键安装脚本：<div class="wiz-code">unzip OpenProductDB-Server-Deploy.zip -d opdb-deploy && sudo bash opdb-deploy/install.sh</div></li>' +
+        '<li>安装完成后终端会显示员工连接地址和一次性加入码，复制粘贴到下面即可。</li></ol>' +
+        '<div class="wiz-actions"><a class="btn" href="/api/deploy-package" download="OpenProductDB-Server-Deploy.zip">下载服务器部署包 (.zip)</a></div>' + joinBox;
+    }
+    return '<div class="wiz-step">公司自有服务器机房由 IT 部署，数据在公司内网，不经过任何外部服务。</div>' +
+      '<ol class="wiz-step-list">' +
+      '<li>把下面下载的一键部署包交给公司 IT，在机房服务器上运行（含开机自启、Nginx / HTTPS 示例与备份脚本）。</li>' +
+      '<li>IT 配置好公司内网地址后，会给你员工连接地址和一次性加入码。</li>' +
+      '<li>粘贴到下面，点「连接并绑定」；员工装同一个客户端即可在公司内网自动连上。</li></ol>' +
+      '<div class="wiz-actions"><a class="btn" href="/api/deploy-package" download="OpenProductDB-Server-Deploy.zip">下载服务器部署包 (.zip)</a></div>' + joinBox;
+  }
+  function openShareWizard(){
+    closeUserMenu();
+    if(!isAdmin()){ toast("仅管理员（老板）账号可设置共享数据库", "error"); return; }
+    wizChoice = ""; wizErr(""); wizLanUrl = "";
+    var opts = $("wizardOptions");
+    if(opts) Array.prototype.forEach.call(opts.querySelectorAll(".wiz-opt"), function(b){ b.classList.remove("selected"); });
+    $("wizardStep1").style.display = "";
+    $("wizardStep2").style.display = "none";
+    $("wizardBackBtn").style.display = "none";
+    $("wizardNextBtn").disabled = true;
+    $("wizardNextBtn").textContent = "下一步";
+    if(SERVER_MODE){
+      api("/api/storage/config").then(function(d){ wizDir = (d && d.dataDir) || ""; }).catch(function(){});
+    }
+    openOverlay("wizardOverlay");
+  }
+  function wizardPickDir(){
+    wizErr("");
+    if(!window.OPDB_DESKTOP || typeof window.OPDB_DESKTOP.pickDataDir !== "function"){
+      wizErr("请在桌面客户端里选择存放位置"); return;
+    }
+    window.OPDB_DESKTOP.pickDataDir(wizDir).then(function(p){
+      if(!p || p.canceled || !p.path) return;
+      return api("/api/storage/config", {method:"POST", body:{dataDir: p.path}}).then(function(d){
+        wizDir = (d && d.dataDir) || p.path;
+        var box = $("wizDirBox");
+        if(box) box.textContent = "当前存放位置：" + wizDir + (d && d.migrated ? "（现有数据已自动迁移，不会丢）" : "");
+        $("wizResult").textContent = "存放位置已设置";
+      });
+    }).catch(function(e){ wizErr((e && e.message) || "切换存放位置失败"); });
+  }
+  function wizardBindLocal(){
+    wizErr("");
+    if(!window.OPDB_DESKTOP || typeof window.OPDB_DESKTOP.localBindHost !== "function"){
+      wizErr("请在桌面客户端里一键开启共享"); return;
+    }
+    window.OPDB_DESKTOP.localBindHost().then(function(r){
+      if(!r || !r.ok) throw new Error((r && r.error) || "开启共享失败");
+      wizLanUrl = r.lanUrl || window.location.origin;
+      $("wizResult").textContent = "已开启！员工连接地址：" + wizLanUrl;
+      var copy = $("wizCopyAddrBtn");
+      if(copy) copy.style.display = "";
+    }).catch(function(e){ wizErr((e && e.message) || "开启共享失败"); });
+  }
+  function wizardConnect(){
+    wizErr("");
+    var parsed = parseJoinText($("wizJoinText") && $("wizJoinText").value);
+    var pwd = String(($("wizPwd") && $("wizPwd").value) || "").trim();
+    if(!parsed.url){ wizErr("请先粘贴或填写共享主机 / 服务器地址"); return; }
+    if(parsed.code && pwd.length < 4){ wizErr("请输入当前老板管理员密码，用于同步老板账号到新主机"); return; }
+    var btn = $("wizConnectBtn");
+    btn.disabled = true; btn.textContent = "连接中…";
+    var chain = Promise.resolve();
+    if(parsed.code){
+      chain = fetch(parsed.url + "/api/host/pair", {
+        method:"POST",
+        headers:{ "Content-Type": "application/json" },
+        cache:"no-store",
+        body: JSON.stringify({ code: parsed.code, account: state.currentUser.account, name: state.currentUser.name, no: state.currentUser.no, password: pwd })
+      }).then(function(r){ return r.text().then(function(txt){
+        var d = {}; try{ d = txt ? JSON.parse(txt) : {}; }catch(e){}
+        if(!r.ok) throw new Error(d.error || ("HTTP " + r.status));
+        return d;
+      }); });
+    }
+    chain.then(function(){ return switchToShareHost(parsed.url, pwd); }).then(function(ok){
+      btn.disabled = false; btn.textContent = "连接并绑定";
+      if(ok){ closeOverlay("wizardOverlay"); toast("共享数据库已连接，正在切换…"); }
+    }).catch(function(e){
+      btn.disabled = false; btn.textContent = "连接并绑定";
+      wizErr((e && e.message) || "连接失败，请检查地址与加入信息");
+    });
+  }
+  if($("wizardOptions")){
+    $("wizardOptions").addEventListener("click", function(e){
+      var b = e.target.closest(".wiz-opt");
+      if(!b) return;
+      wizChoice = b.getAttribute("data-wiz") || "";
+      Array.prototype.forEach.call($("wizardOptions").querySelectorAll(".wiz-opt"), function(x){ x.classList.toggle("selected", x === b); });
+      $("wizardNextBtn").disabled = false;
+    });
+  }
+  if($("wizardStep2")){
+    $("wizardStep2").addEventListener("click", function(e){
+      var b = e.target.closest("button");
+      if(!b) return;
+      if(b.id === "wizPickDirBtn") wizardPickDir();
+      else if(b.id === "wizBindLocalBtn") wizardBindLocal();
+      else if(b.id === "wizCopyAddrBtn" && wizLanUrl){
+        if(window.OPDB_DESKTOP && window.OPDB_DESKTOP.copyText) window.OPDB_DESKTOP.copyText(wizLanUrl).then(function(){ toast("员工连接地址已复制"); });
+        else toast("员工连接地址：" + wizLanUrl);
+      }
+      else if(b.id === "wizConnectBtn") wizardConnect();
+    });
+  }
+  if($("wizardNextBtn")){
+    $("wizardNextBtn").addEventListener("click", function(){
+      if(!wizChoice) return;
+      if($("wizardStep1").style.display !== "none"){
+        wizErr("");
+        $("wizardStep2").innerHTML = wizStep2Html(wizChoice);
+        $("wizardStep1").style.display = "none";
+        $("wizardStep2").style.display = "";
+        $("wizardBackBtn").style.display = "";
+        $("wizardNextBtn").textContent = "完成";
+      } else {
+        closeOverlay("wizardOverlay");
+        toast("共享数据库设置完成，可继续分配员工账号");
+      }
+    });
+  }
+  if($("wizardBackBtn")){
+    $("wizardBackBtn").addEventListener("click", function(){
+      wizErr("");
+      $("wizardStep2").style.display = "none";
+      $("wizardStep1").style.display = "";
+      $("wizardBackBtn").style.display = "none";
+      $("wizardNextBtn").textContent = "下一步";
+    });
+  }
+  if($("wizardSkipBtn")) $("wizardSkipBtn").addEventListener("click", function(){ closeOverlay("wizardOverlay"); });
+  if($("wizardClose")) $("wizardClose").addEventListener("click", function(){ closeOverlay("wizardOverlay"); });
+
   /* 桌面软件 / 手机软件 原生外壳检测与交互绑定（普通网页访问完全不受影响） */
   (function initNativeAppShell(){
     var params = new URLSearchParams(window.location.search || "");
@@ -11548,7 +11786,7 @@ body.app-mobile .mobile-tabbar{
     var closeDeskPop = function(){ if(deskPop) deskPop.classList.remove("open"); };
     if($("deskLanBtn")) $("deskLanBtn").addEventListener("click", function(){ closeDeskPop(); openLanInfoModal(); });
     if($("deskBackupBtn")) $("deskBackupBtn").addEventListener("click", function(){ closeDeskPop(); downloadServerBackup(); });
-    if($("deskShareBtn")) $("deskShareBtn").addEventListener("click", function(){ closeDeskPop(); openShareModal(); });
+    if($("deskShareBtn")) $("deskShareBtn").addEventListener("click", function(){ closeDeskPop(); openShareWizard(); });
     if($("shareClose")) $("shareClose").addEventListener("click", function(){ closeOverlay("shareOverlay"); });
     if($("shareBindBtn")) $("shareBindBtn").addEventListener("click", bindShareHost);
     if($("shareConnectBtn")) $("shareConnectBtn").addEventListener("click", function(){ shareErr(""); switchToShareHost($("shareHostUrl").value); });
@@ -13022,7 +13260,7 @@ body.app-mobile .mobile-tabbar{
       window.location.href = capOrig.replace(/\/+$/, "") + "/?reset=1";
     });
     if($("mMeBackupBtn")) $("mMeBackupBtn").addEventListener("click", downloadServerBackup);
-    if($("mMeShareBtn")) $("mMeShareBtn").addEventListener("click", openShareModal);
+    if($("mMeShareBtn")) $("mMeShareBtn").addEventListener("click", openShareWizard);
     if($("mMePwdBtn")) $("mMePwdBtn").addEventListener("click", function(){ $("menuPwdBtn").click(); });
     if($("mMeUpdateBtn")) $("mMeUpdateBtn").addEventListener("click", checkAppUpdate);
     if($("mMeAboutBtn")) $("mMeAboutBtn").addEventListener("click", function(){ $("menuAboutBtn").click(); });
