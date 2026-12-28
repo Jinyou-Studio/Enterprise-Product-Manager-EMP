@@ -32,15 +32,20 @@ let builtinServerStderr = "";
 function loadConfig() {
   try {
     const d = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8"));
-    return Object.assign({ serverUrl: "" }, d);
+    return Object.assign({ serverUrl: "", language: "zh-CN", darkTitleBar: false }, d);
   } catch (e) {
-    return { serverUrl: "" };
+    return { serverUrl: "", language: "zh-CN", darkTitleBar: false };
   }
 }
 function saveConfig(cfg) {
+  const prev = loadConfig();
+  const nextLang = (cfg && cfg.language) ? cfg.language : prev.language;
+  const nextDark = (cfg && typeof cfg.darkTitleBar === "boolean") ? cfg.darkTitleBar : prev.darkTitleBar;
   fs.mkdirSync(path.dirname(CONFIG_PATH), { recursive: true });
   fs.writeFileSync(CONFIG_PATH, JSON.stringify({
-    serverUrl: String((cfg && cfg.serverUrl) || "").trim().replace(/\/+$/, "")
+    serverUrl: String((cfg && cfg.serverUrl) || "").trim().replace(/\/+$/, ""),
+    language: nextLang === "en" ? "en" : "zh-CN",
+    darkTitleBar: !!nextDark
   }, null, 2), "utf8");
 }
 
@@ -368,8 +373,115 @@ async function connectAndLoadWorkspace() {
   }
 }
 
+// macOS 原生应用菜单：随软件语言设置同步中英文，默认简体中文
+function buildAppMenu(lang) {
+  const zh = lang !== "en";
+  const t = zh ? {
+    about: "关于", settings: "设置…",
+    hide: "隐藏", hideOthers: "隐藏其他", showAll: "显示全部", quit: "退出",
+    file: "文件", close: "关闭窗口",
+    edit: "编辑", undo: "撤销", redo: "重做", cut: "剪切", copy: "拷贝", paste: "粘贴",
+    pasteAndMatchStyle: "粘贴并匹配样式", delete: "删除", selectAll: "全选",
+    substitutions: "替换", showSubstitutions: "显示替换项", smartQuotes: "智能引号",
+    smartDashes: "智能破折号", textReplacement: "文本替换",
+    speech: "语音", startSpeaking: "开始朗读", stopSpeaking: "停止朗读",
+    view: "显示", reload: "重新载入", forceReload: "强制重新载入",
+    devtools: "切换开发者工具", resetZoom: "实际大小", zoomIn: "放大", zoomOut: "缩小",
+    fullscreen: "进入全屏",
+    window: "窗口", minimize: "最小化", zoomWin: "缩放", front: "全部置于最前",
+    help: "帮助"
+  } : {
+    about: "About", settings: "Settings…",
+    hide: "Hide", hideOthers: "Hide Others", showAll: "Show All", quit: "Quit",
+    file: "File", close: "Close Window",
+    edit: "Edit", undo: "Undo", redo: "Redo", cut: "Cut", copy: "Copy", paste: "Paste",
+    pasteAndMatchStyle: "Paste and Match Style", delete: "Delete", selectAll: "Select All",
+    substitutions: "Substitutions", showSubstitutions: "Show Substitutions", smartQuotes: "Smart Quotes",
+    smartDashes: "Smart Dashes", textReplacement: "Text Replacement",
+    speech: "Speech", startSpeaking: "Start Speaking", stopSpeaking: "Stop Speaking",
+    view: "View", reload: "Reload", forceReload: "Force Reload",
+    devtools: "Toggle Developer Tools", resetZoom: "Actual Size", zoomIn: "Zoom In", zoomOut: "Zoom Out",
+    fullscreen: "Enter Full Screen",
+    window: "Window", minimize: "Minimize", zoomWin: "Zoom", front: "Bring All to Front",
+    help: "Help"
+  };
+  return Menu.buildFromTemplate([
+    {
+      label: app.getName(),
+      submenu: [
+        { label: t.about, role: "about" },
+        { type: "separator" },
+        { label: t.hide, role: "hide" },
+        { label: t.hideOthers, role: "hideOthers" },
+        { label: t.showAll, role: "unhide" },
+        { type: "separator" },
+        { label: t.quit, role: "quit" }
+      ]
+    },
+    { label: t.file, submenu: [ { label: t.close, role: "close" } ] },
+    {
+      label: t.edit,
+      submenu: [
+        { label: t.undo, role: "undo" },
+        { label: t.redo, role: "redo" },
+        { type: "separator" },
+        { label: t.cut, role: "cut" },
+        { label: t.copy, role: "copy" },
+        { label: t.paste, role: "paste" },
+        { label: t.pasteAndMatchStyle, role: "pasteAndMatchStyle" },
+        { label: t.delete, role: "delete" },
+        { label: t.selectAll, role: "selectAll" },
+        { type: "separator" },
+        {
+          label: t.substitutions, role: "substitutions",
+          submenu: [
+            { label: t.showSubstitutions, role: "showSubstitutions" },
+            { type: "separator" },
+            { label: t.smartQuotes, role: "toggleSmartQuotes" },
+            { label: t.smartDashes, role: "toggleSmartDashes" },
+            { label: t.textReplacement, role: "toggleTextReplacement" }
+          ]
+        },
+        {
+          label: t.speech, role: "speech",
+          submenu: [
+            { label: t.startSpeaking, role: "startSpeaking" },
+            { label: t.stopSpeaking, role: "stopSpeaking" }
+          ]
+        }
+      ]
+    },
+    {
+      label: t.view,
+      submenu: [
+        { label: t.reload, role: "reload" },
+        { label: t.forceReload, role: "forceReload" },
+        { label: t.devtools, role: "toggleDevtools" },
+        { type: "separator" },
+        { label: t.resetZoom, role: "resetZoom" },
+        { label: t.zoomIn, role: "zoomIn" },
+        { label: t.zoomOut, role: "zoomOut" },
+        { type: "separator" },
+        { label: t.fullscreen, role: "togglefullscreen" }
+      ]
+    },
+    {
+      label: t.window,
+      submenu: [
+        { label: t.minimize, role: "minimize" },
+        { label: t.zoomWin, role: "zoom" },
+        { type: "separator" },
+        { label: t.front, role: "front" }
+      ]
+    },
+    { label: t.help, submenu: [ { label: t.about, role: "about" } ] }
+  ]);
+}
+
 function createMainWindow(initialUrl) {
   const isMac = process.platform === "darwin";
+  const isWin = process.platform === "win32";
+  const darkTitleBar = loadConfig().darkTitleBar === true;
   mainWin = new BrowserWindow({
     width: 1320,
     height: 860,
@@ -377,7 +489,12 @@ function createMainWindow(initialUrl) {
     minHeight: 680,
     backgroundColor: "#F5F5F7",
     title: "OpenProductDB",
-    titleBarStyle: isMac ? "hiddenInset" : "default",
+    titleBarStyle: isMac ? "hiddenInset" : (isWin ? "hidden" : "default"),
+    titleBarOverlay: isWin ? {
+      color: darkTitleBar ? "#1C1C1E" : "#FFFFFF",
+      symbolColor: darkTitleBar ? "#F5F5F7" : "#1F2428",
+      height: 59
+    } : undefined,
     trafficLightPosition: isMac ? { x: 14, y: 14 } : undefined,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -488,6 +605,24 @@ function startMacDmgWatcher() {
 
 ipcMain.handle("desktop:get-update-config", () => GITHUB_UPDATE_CONFIG);
 ipcMain.handle("desktop:get-config", () => loadConfig());
+ipcMain.handle("desktop:set-language", (_ev, lang) => {
+  const normalized = lang === "en" ? "en" : "zh-CN";
+  saveConfig({ language: normalized });
+  if (process.platform === "darwin") Menu.setApplicationMenu(buildAppMenu(normalized));
+  return normalized;
+});
+ipcMain.handle("desktop:set-titlebar-theme", (_ev, opts) => {
+  const dark = !!(opts && opts.dark);
+  saveConfig({ darkTitleBar: dark });
+  if (process.platform === "win32" && mainWin && !mainWin.isDestroyed()) {
+    mainWin.setTitleBarOverlay({
+      color: dark ? "#1C1C1E" : "#FFFFFF",
+      symbolColor: dark ? "#F5F5F7" : "#1F2428",
+      height: 59
+    });
+  }
+  return true;
+});
 ipcMain.handle("desktop:open-mode-dialog", () => { openServerDialog(false); return true; });
 ipcMain.handle("desktop:discover-hosts", () => discoverServers(1800));
 ipcMain.handle("desktop:pick-data-dir", async (_ev, currentPath) => {
@@ -541,6 +676,7 @@ if (!gotSingleLock) {
 
 app.whenReady().then(() => {
   if (!gotSingleLock) return;
+  if (process.platform === "darwin") Menu.setApplicationMenu(buildAppMenu(loadConfig().language));
   startMacDmgWatcher();
   ensureTray();
   connectAndLoadWorkspace();
