@@ -15,6 +15,13 @@ if (process.platform === "darwin") {
 }
 
 const CONFIG_PATH = path.join(app.getPath("userData"), "opdb-client-config.json");
+const STARTUP_LOG = path.join(app.getPath("userData"), "opdb-startup.log");
+function writeStartupLog(msg) {
+  try {
+    fs.mkdirSync(path.dirname(STARTUP_LOG), { recursive: true });
+    fs.appendFileSync(STARTUP_LOG, "[" + new Date().toISOString() + "] " + String(msg || "") + "\n", "utf8");
+  } catch (e) {}
+}
 const DISCOVERY_PORT = 41234;
 const DISCOVERY_MAGIC = "OPENPRODUCTDB_DISCOVER_V1";
 // GitHub Releases 在线检查更新开关（私有仓库期间默认关闭，公开后置为 true 并填写 owner/repo）
@@ -71,9 +78,10 @@ function checkHealth(baseUrl, timeoutMs) {
           if (res.statusCode !== 200) return resolve(false);
           try {
             const j = JSON.parse(raw);
-            resolve(!!(j && j.ok && j.tableId === "openproductdb"));
+            // 严格校验：端口 8080 上可能有别的软件返回 HTTP 200，绝不能误判为 OpenProductDB 服务端
+            resolve(!!(j && j.ok === true && j.tableId === "openproductdb"));
           } catch (e) {
-            resolve(true);
+            resolve(false);
           }
         });
       });
@@ -380,6 +388,7 @@ async function startBuiltinServer() {
   stopBuiltinServer();
   const serverPath = getBuiltinServerPath();
   if (!fs.existsSync(serverPath)) {
+    writeStartupLog("内置服务端文件缺失：" + serverPath);
     throw new Error("内置服务端文件缺失：" + serverPath + "\n请重新安装最新版本 OpenProductDB。");
   }
   const port = await findFreePort(8080);
@@ -399,6 +408,9 @@ async function startBuiltinServer() {
   }
   // 不硬传 DATA_DIR，由 server.js 自行按 DATA_DIR > USER_DATA_HOME/storage-config.json > USER_DATA_HOME 解析
   delete env.DATA_DIR;
+  // 清除可能干扰内置 Node 运行时的外部环境变量（Windows 开发机常见 NODE_OPTIONS）
+  delete env.NODE_OPTIONS;
+  delete env.STORAGE_CONFIG_FILE;
 
   let exitedEarly = false;
   let exitCode = null;
@@ -430,6 +442,7 @@ async function startBuiltinServer() {
   const deadline = Date.now() + 10000;
   while (Date.now() < deadline) {
     if (exitedEarly) {
+      writeStartupLog("内置服务端异常退出 code=" + exitCode + " " + builtinServerStderr.trim());
       throw new Error("内置服务端进程异常退出（退出码 " + exitCode + "）：\n" + (builtinServerStderr.trim() || "无详细日志"));
     }
     if (await checkHealth(targetUrl, 450)) {
@@ -439,6 +452,7 @@ async function startBuiltinServer() {
     await new Promise(r => setTimeout(r, 200));
   }
   stopBuiltinServer();
+  writeStartupLog("内置服务端启动超时 port=" + port + " " + builtinServerStderr.trim());
   throw new Error("内置服务端启动超时（端口 " + port + "）：\n" + (builtinServerStderr.trim() || "健康检查未通过"));
 }
 
@@ -509,8 +523,11 @@ async function connectAndLoadWorkspace() {
   let target = "";
   try {
     target = await resolveTargetServer();
+    writeStartupLog("启动成功：" + (target === builtinServerUrl ? "本机内置服务" : "共享主机") + " " + target);
   } catch (e) {
-    dialog.showErrorBox("OpenProductDB 启动失败", (e && e.message) ? e.message : String(e));
+    const msg = (e && e.message) ? e.message : String(e);
+    writeStartupLog("启动失败：" + msg + "\n诊断日志：" + STARTUP_LOG);
+    dialog.showErrorBox("OpenProductDB 启动失败", msg + "\n\n诊断日志：" + STARTUP_LOG);
     openServerDialog(true);
     return;
   }
