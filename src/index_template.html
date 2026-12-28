@@ -11328,9 +11328,8 @@ body.app-mobile .mobile-tabbar{
       return "win";
     }
     function openClientDownloadModal(){
-      var ov = $("clientDownloadOverlay");
-      if(!ov) return;
-      ov.classList.add("open");
+      if(!$("clientDownloadOverlay")) return;
+      openOverlay("clientDownloadOverlay");
       var hint = $("clientDownloadHint"), list = $("clientDownloadList"), extBox = $("clientDownloadExternal");
       hint.textContent = "正在读取可用安装包…";
       list.innerHTML = "";
@@ -11385,7 +11384,7 @@ body.app-mobile .mobile-tabbar{
         hint.textContent = "读取安装包列表失败，请确认与服务端连接正常。";
       });
     }
-    function closeClientDownloadModal(){ var ov = $("clientDownloadOverlay"); if(ov) ov.classList.remove("open"); }
+    function closeClientDownloadModal(){ if($("clientDownloadOverlay")) closeOverlay("clientDownloadOverlay"); }
     if($("clientDownloadClose")) $("clientDownloadClose").addEventListener("click", closeClientDownloadModal);
     if($("clientDownloadOverlay")) $("clientDownloadOverlay").addEventListener("click", function(e){ if(e.target === this) closeClientDownloadModal(); });
     ["loginDownloadClientBtn","setDownloadClientBtn","deskDownloadClientBtn","mMeDownloadClientBtn"].forEach(function(id){
