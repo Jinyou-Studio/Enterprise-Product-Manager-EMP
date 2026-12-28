@@ -5,6 +5,11 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      publish_tag:
+        description: "Publish assets to an existing release tag (e.g. v0.0.28); leave empty for build-only"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -145,8 +150,9 @@ jobs:
 
   release:
     name: Publish GitHub Release
-    needs: [desktop-mac, desktop-win, desktop-linux, mobile-android, mobile-ios]
-    if: startsWith(github.ref, 'refs/tags/v')
+    # iOS 未签名包依赖 macOS runner；排队拥堵时不应阻塞 Windows/macOS/Linux/Android 正式交付
+    needs: [desktop-mac, desktop-win, desktop-linux, mobile-android]
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_tag != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -156,5 +162,6 @@ jobs:
       - name: Create Release & upload all platform installers
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.publish_tag || github.ref_name }}
           generate_release_notes: true
           files: release-artifacts/*
