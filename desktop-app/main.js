@@ -503,14 +503,19 @@ async function startBuiltinServer() {
   throw new Error("内置服务端启动超时（端口 " + port + "）：\n" + (builtinServerStderr.trim() || "健康检查未通过"));
 }
 
-function fetchHostApi(baseUrl, apiPath, method) {
+function fetchHostApi(baseUrl, apiPath, method, payload) {
   return new Promise(resolve => {
     let url;
     try { url = new URL(String(baseUrl || "").replace(/\/+$/, "") + apiPath); }
     catch (e) { return resolve(null); }
     if (url.protocol !== "http:" && url.protocol !== "https:") return resolve(null);
     const cli = url.protocol === "https:" ? https : http;
-    const req = cli.request(url, { method: method || "GET", timeout: 2000 }, res => {
+    const body = payload === undefined ? "" : JSON.stringify(payload);
+    const opts = { method: method || "GET", timeout: 2000 };
+    if (body) {
+      opts.headers = { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(body) };
+    }
+    const req = cli.request(url, opts, res => {
       let raw = "";
       res.on("data", c => { raw += c; });
       res.on("end", () => {
@@ -519,6 +524,7 @@ function fetchHostApi(baseUrl, apiPath, method) {
     });
     req.on("error", () => resolve(null));
     req.on("timeout", () => { req.destroy(); resolve(null); });
+    if (body) req.write(body);
     req.end();
   });
 }
@@ -546,9 +552,9 @@ function createHostWindow(baseUrl) {
   if (hostWin && !hostWin.isDestroyed()) { hostWin.show(); hostWin.focus(); return; }
   hostWin = new BrowserWindow({
     width: 480,
-    height: 420,
+    height: 520,
     minWidth: 420,
-    minHeight: 380,
+    minHeight: 420,
     backgroundColor: "#FBF7F0",
     title: "OpenProductDB 共享主机",
     webPreferences: {
@@ -924,6 +930,17 @@ ipcMain.handle("desktop:host-refresh-code", async () => {
   const r = await fetchHostApi(url, "/api/host/pair-code/refresh", "POST");
   if (r && r.code) writeStartupLog("已刷新一次性配对码：" + String(r.code).slice(0, 3) + " " + String(r.code).slice(3));
   return r;
+});
+ipcMain.handle("desktop:host-reset-admin-password", async (_ev, password) => {
+  const url = currentServerUrl || builtinServerUrl || "";
+  let host = "";
+  try { host = new URL(url).hostname; } catch (e) {}
+  if (!["127.0.0.1", "::1", "[::1]", "localhost"].includes(host)) {
+    return { error: "重置老板密码仅允许在共享主机本机操作" };
+  }
+  const r = await fetchHostApi(url, "/api/host/reset-admin-password", "POST", { password: String(password || "").trim() });
+  if (r && r.ok) writeStartupLog("已在共享主机本机重置老板管理员密码：" + (r.account || ""));
+  return r || { error: "连接共享主机失败，请确认服务正在运行" };
 });
 ipcMain.handle("desktop:host-toggle-autostart", async (_ev, enabled) => {
   try { app.setLoginItemSettings({ openAtLogin: !!enabled, args: ["--host-service", "--silent"] }); } catch (e) {}

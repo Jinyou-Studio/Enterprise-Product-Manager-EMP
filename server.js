@@ -1493,6 +1493,9 @@ function revokeRememberToken(raw) {
 }
 function revokeAccountTokens(account) {
   writeJsonAtomic(TOKENS_FILE, loadRememberTokens().filter(x => x.account !== account));
+  for (const [tok, s] of sessions) {
+    if (s && s.user && s.user.account === account) sessions.delete(tok);
+  }
 }
 
 /* 产品数据本地 JSON 读写 */
@@ -2905,6 +2908,21 @@ const server = http.createServer(async (req, res) => {
       saveHostState();
       appendAudit({ action: "host.pair", account: admin.account, hostId: hostState.hostId });
       return send(res, 200, { ok: true, hostId: hostState.hostId, user: publicAccount(admin), token: issueToken(admin) });
+    }
+    if (pathname === "/api/host/reset-admin-password" && method === "POST") {
+      if (!isLoopbackReq()) return send(res, 403, { error: "重置老板密码仅允许在共享主机本机操作" });
+      if (!hostState.paired) return send(res, 409, { error: "此主机尚未绑定管理员，请先完成配对" });
+      const body = await readBody(req);
+      const newPassword = String(body.password || "").trim();
+      if (newPassword.length < 4) return send(res, 400, { error: "新密码至少 4 位" });
+      const accs = loadAccounts();
+      const idx = accs.findIndex(a => normalizeRoleId(a.role) === "admin");
+      if (idx < 0) return send(res, 409, { error: "未找到老板管理员账号，请从备份恢复" });
+      accs[idx].password = newPassword;
+      saveAccounts(accs);
+      revokeAccountTokens(accs[idx].account);
+      appendAudit({ action: "security.admin_password_reset", account: accs[idx].account, hostId: hostState.hostId });
+      return send(res, 200, { ok: true, account: accs[idx].account });
     }
     if (pathname === "/api/admin/share-config" && (method === "GET" || method === "POST")) {
       const auth = requireAdmin(req, url);

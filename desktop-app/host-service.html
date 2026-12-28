@@ -19,6 +19,10 @@
   button:hover{opacity:.88}
   .meta{font-size:12px;color:#2b3a38;word-break:break-all;margin-top:14px}
   .err{color:#8B2E24;font-size:12.5px;margin-top:8px;min-height:18px}
+  .ok{color:#1C3B33;font-size:12.5px;margin-top:8px;min-height:18px}
+  input{width:100%;border:1px solid #C9C1B5;border-radius:8px;padding:8px 10px;font-size:13px;color:#1f2428;background:#FFFFFF;margin-bottom:10px}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .field{font-size:12px;color:#2b3a38;margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -37,8 +41,24 @@
     <button id="refreshBtn" type="button" class="sec">刷新配对码</button>
     <button id="autostartBtn" type="button" class="sec">设为开机自启</button>
     <button id="dataBtn" type="button" class="sec">打开数据目录</button>
+    <button id="resetPwdBtn" type="button" class="sec" disabled>重置老板密码</button>
   </div>
   <div class="meta" id="meta"></div>
+  <div class="ok" id="resetMsg"></div>
+</div>
+
+<div class="card" id="resetCard" style="display:none">
+  <div class="done" style="font-size:16px;margin-bottom:6px">重置老板管理员密码</div>
+  <div class="hint" style="margin:0 0 12px">仅本机可用。只修改老板账号密码，不清空商品数据、员工账号与备份；重置后所有旧登录态立即失效。</div>
+  <div class="field">新密码（至少 4 位）</div>
+  <input id="newPwd" type="password" autocomplete="new-password" placeholder="输入新密码">
+  <div class="field">再次输入新密码</div>
+  <input id="confirmPwd" type="password" autocomplete="new-password" placeholder="确认新密码">
+  <div class="row">
+    <button id="confirmResetBtn" type="button">确认重置</button>
+    <button id="cancelResetBtn" type="button" class="sec">取消</button>
+  </div>
+  <div class="err" id="resetErr"></div>
 </div>
 
 <script>
@@ -51,15 +71,18 @@ function render(s) {
     $("code").textContent = "已完成配对 · 管理员：" + (status.pairedAccount || "已绑定");
     $("hint").textContent = "此主机已绑定老板的管理员账号，不可重复配对。员工安装同一个客户端即可自动连接。";
     $("refreshBtn").disabled = true;
+    $("resetPwdBtn").disabled = false;
   } else if (status.code) {
     const c = String(status.code);
     $("code").className = "code";
     $("code").textContent = c.slice(0, 3) + " " + c.slice(3);
     $("refreshBtn").disabled = false;
+    $("resetPwdBtn").disabled = true;
   } else {
     $("code").className = "done";
     $("code").textContent = "配对码已过期";
     $("refreshBtn").disabled = false;
+    $("resetPwdBtn").disabled = true;
   }
   $("autostartBtn").textContent = status.autostart ? "已开启开机自启（点击取消）" : "设为开机自启";
   $("meta").textContent = "服务地址：" + (status.url || "") + "\n数据目录：" + (status.dataDir || "");
@@ -80,6 +103,33 @@ $("autostartBtn").onclick = async () => {
   catch (e) { $("err").textContent = e.message; }
 };
 $("dataBtn").onclick = () => window.OPDB_HOST.openData();
+$("resetPwdBtn").onclick = () => {
+  $("newPwd").value = "";
+  $("confirmPwd").value = "";
+  $("resetErr").textContent = "";
+  $("resetCard").style.display = "block";
+  $("newPwd").focus();
+};
+$("cancelResetBtn").onclick = () => { $("resetCard").style.display = "none"; };
+$("confirmResetBtn").onclick = async () => {
+  const p1 = $("newPwd").value.trim();
+  const p2 = $("confirmPwd").value.trim();
+  if (p1.length < 4) { $("resetErr").textContent = "新密码至少 4 位"; return; }
+  if (p1 !== p2) { $("resetErr").textContent = "两次输入的密码不一致"; return; }
+  if (!window.confirm("确认重置老板管理员密码？所有设备的旧登录态将立即失效。")) return;
+  try {
+    const r = await window.OPDB_HOST.resetAdminPassword(p1);
+    if (r && r.ok) {
+      $("newPwd").value = "";
+      $("confirmPwd").value = "";
+      $("resetCard").style.display = "none";
+      $("resetErr").textContent = "";
+      $("resetMsg").textContent = "老板密码已重置，请用新密码登录。";
+    } else {
+      $("resetErr").textContent = (r && r.error) || "重置失败";
+    }
+  } catch (e) { $("resetErr").textContent = e.message; }
+};
 load();
 setInterval(load, 15000);
 </script>
