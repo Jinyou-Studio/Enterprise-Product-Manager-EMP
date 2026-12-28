@@ -11627,12 +11627,24 @@ body.app-mobile .mobile-tabbar{
       list.innerHTML = "";
       extBox.innerHTML = "";
       extBox.hidden = true;
-      fetch("/api/client-packages", {cache:"no-store"}).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+      if(!SERVER_MODE){
+        hint.textContent = "离线预览模式无法下载客户端，请连接服务端后使用。";
+        return;
+      }
+      var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 8000) : null;
+      var reqOpts = {cache:"no-store"};
+      if(ctrl) reqOpts.signal = ctrl.signal;
+      fetch("/api/client-packages", reqOpts).then(function(r){
+        if(!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      }).then(function(d){
+        if(timer) clearTimeout(timer);
         var pkgs = (d && Array.isArray(d.packages)) ? d.packages : [];
         var externalUrl = (d && d.externalUrl) || "";
         var rec = detectClientPlatform();
         if(!pkgs.length && !externalUrl){
-          hint.textContent = "当前服务端未配置客户端安装包，请联系管理员获取安装文件。";
+          hint.textContent = "当前服务端未内置安装包，请联系管理员获取安装文件（可将安装包放入数据目录的 client-packages 文件夹）。";
           return;
         }
         hint.textContent = "选择与你设备对应的安装包，下载后双击安装即可；覆盖安装不会删除已有数据。";
@@ -11672,8 +11684,10 @@ body.app-mobile .mobile-tabbar{
           link.textContent = "打开官方下载页 ↗";
           extBox.appendChild(link);
         }
-      }).catch(function(){
-        hint.textContent = "读取安装包列表失败，请确认与服务端连接正常。";
+      }).catch(function(e){
+        if(timer) clearTimeout(timer);
+        var reason = (e && e.name === "AbortError") ? "请求超时" : (e && e.message && e.message !== "Failed to fetch" ? e.message : "网络请求失败");
+        hint.textContent = "读取安装包列表失败（" + reason + "）。请确认访问地址与服务端一致，或联系管理员。";
       });
     }
     function closeClientDownloadModal(){ if($("clientDownloadOverlay")) closeOverlay("clientDownloadOverlay"); }
