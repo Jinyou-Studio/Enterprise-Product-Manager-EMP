@@ -5,6 +5,11 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      replace_win_asset:
+        description: "Replace Windows asset in v0.0.27 Release"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -45,6 +50,14 @@ jobs:
         with:
           name: desktop-windows
           path: desktop-app/dist/*-Setup.exe
+      - name: Replace Windows asset in v0.0.27 Release
+        if: github.event_name == 'workflow_dispatch' && inputs.replace_win_asset
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete-asset v0.0.27 "OpenProductDB-0.0.27-win-x64.exe" --yes || true
+          gh release upload v0.0.27 desktop-app/dist/*-Setup.exe --clobber
 
   desktop-linux:
     name: Desktop (Linux AppImage + DEB)
