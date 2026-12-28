@@ -11,3 +11,8 @@
   Pop $0
   Sleep 500
 !macroend
+
+!macro customFinish
+  ; Same installer can launch the unattended shared host service without login or business UI
+  CreateShortCut "$SMPROGRAMS\OpenProductDB\OpenProductDB 共享主机.lnk" "$INSTDIR\OpenProductDB.exe" "--host-service"
+!macroend

@@ -24,10 +24,14 @@ function writeStartupLog(msg) {
 }
 const DISCOVERY_PORT = 41234;
 const DISCOVERY_MAGIC = "OPENPRODUCTDB_DISCOVER_V1";
+// 无界面共享主机模式：同一个安装包通过 --host-service 启动，不显示登录页与业务界面
+const HOST_SERVICE_MODE = process.argv.includes("--host-service");
+const HOST_SILENT = process.argv.includes("--silent");
 // GitHub Releases 在线检查更新开关（私有仓库期间默认关闭，公开后置为 true 并填写 owner/repo）
 const GITHUB_UPDATE_CONFIG = { enabled: false, repo: "" };
 
 let mainWin = null;
+let hostWin = null;
 let serverDlg = null;
 let tray = null;
 let isQuitting = false;
@@ -248,6 +252,33 @@ async function discoverServers(timeoutMs, allowSubnetScan) {
 
 function updateTrayMenu() {
   if (!tray) return;
+  if (HOST_SERVICE_MODE) {
+    const url = currentServerUrl || builtinServerUrl || "";
+    let autostart = false;
+    try { autostart = app.getLoginItemSettings().openAtLogin; } catch (e) {}
+    tray.setToolTip("OpenProductDB 共享主机");
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: "共享主机运行中（无人值守）", enabled: false },
+      { label: url ? ("服务地址：" + url) : "服务启动中", enabled: false },
+      { type: "separator" },
+      { label: "显示配对码窗口", click: () => createHostWindow(url) },
+      {
+        label: autostart ? "取消开机自启" : "设为开机自启",
+        click: () => {
+          const next = !autostart;
+          try { app.setLoginItemSettings({ openAtLogin: next, args: ["--host-service", "--silent"] }); } catch (e) {}
+          updateTrayMenu();
+        }
+      },
+      { type: "separator" },
+      {
+        label: "退出共享主机模式并打开客户端",
+        click: () => { isQuitting = true; app.relaunch({ args: [] }); app.quit(); }
+      },
+      { label: "退出共享主机服务", click: () => { isQuitting = true; app.quit(); } }
+    ]));
+    return;
+  }
   const cfg = loadConfig();
   const activeUrl = currentServerUrl || builtinServerUrl || cfg.serverUrl || "";
   const menu = Menu.buildFromTemplate([
@@ -275,7 +306,22 @@ function updateTrayMenu() {
         await connectAndLoadWorkspace();
       }
     },
-    { type: "separator" },
+    {
+      label: "把本机设为共享主机…",
+        click: () => {
+          const r = dialog.showMessageBoxSync({
+            type: "info",
+            buttons: ["取消", "设为共享主机"],
+            defaultId: 1,
+            cancelId: 0,
+            title: "设为共享主机",
+            message: "将本机切换为无人值守共享主机？",
+            detail: "切换后本机不再显示登录与业务界面，只显示一次性配对码；老板在另一台电脑的管理员账号中输入配对码即可绑定，员工安装同一个安装包即可自动连接。"
+          });
+          if (r === 1) { app.relaunch({ args: ["--host-service"] }); app.quit(); }
+        }
+      },
+      { type: "separator" },
     {
       label: "退出软件",
       click: () => {
@@ -296,6 +342,7 @@ function ensureTray() {
     tray = new Tray(img);
     tray.setToolTip("OpenProductDB");
     tray.on("click", () => {
+      if (HOST_SERVICE_MODE) { createHostWindow(currentServerUrl || builtinServerUrl); return; }
       if (!mainWin || mainWin.isDestroyed()) createMainWindow();
       else if (mainWin.isVisible()) mainWin.focus();
       else { mainWin.show(); mainWin.focus(); }
@@ -454,6 +501,64 @@ async function startBuiltinServer() {
   stopBuiltinServer();
   writeStartupLog("内置服务端启动超时 port=" + port + " " + builtinServerStderr.trim());
   throw new Error("内置服务端启动超时（端口 " + port + "）：\n" + (builtinServerStderr.trim() || "健康检查未通过"));
+}
+
+function fetchHostApi(baseUrl, apiPath, method) {
+  return new Promise(resolve => {
+    let url;
+    try { url = new URL(String(baseUrl || "").replace(/\/+$/, "") + apiPath); }
+    catch (e) { return resolve(null); }
+    if (url.protocol !== "http:" && url.protocol !== "https:") return resolve(null);
+    const cli = url.protocol === "https:" ? https : http;
+    const req = cli.request(url, { method: method || "GET", timeout: 2000 }, res => {
+      let raw = "";
+      res.on("data", c => { raw += c; });
+      res.on("end", () => {
+        try { resolve(JSON.parse(raw)); } catch (e) { resolve(null); }
+      });
+    });
+    req.on("error", () => resolve(null));
+    req.on("timeout", () => { req.destroy(); resolve(null); });
+    req.end();
+  });
+}
+
+async function startHostService() {
+  let url = "";
+  try { url = await startBuiltinServer(); }
+  catch (e) {
+    dialog.showErrorBox("OpenProductDB 共享主机启动失败", (e && e.message) ? e.message : String(e));
+    app.quit();
+    return;
+  }
+  currentServerUrl = url;
+  currentMode = "host";
+  const info = await fetchHostApi(url, "/api/host/pair-code", "GET");
+  writeStartupLog("共享主机模式运行中：" + url + " 数据目录：" + (info && info.dataDir ? info.dataDir : "默认") + " 状态：" + (info && info.paired ? "已配对" : "待配对"));
+  if (info && !info.paired && info.code) {
+    writeStartupLog("一次性配对码：" + String(info.code).slice(0, 3) + " " + String(info.code).slice(3));
+  }
+  ensureTray();
+  if (!HOST_SILENT) createHostWindow(url);
+}
+
+function createHostWindow(baseUrl) {
+  if (hostWin && !hostWin.isDestroyed()) { hostWin.show(); hostWin.focus(); return; }
+  hostWin = new BrowserWindow({
+    width: 480,
+    height: 420,
+    minWidth: 420,
+    minHeight: 380,
+    backgroundColor: "#FBF7F0",
+    title: "OpenProductDB 共享主机",
+    webPreferences: {
+      preload: path.join(__dirname, "host-preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+  hostWin.loadFile(path.join(__dirname, "host-service.html"));
+  hostWin.on("closed", () => { hostWin = null; });
 }
 
 function loadWorkspaceUrl(target, mode) {
@@ -807,6 +912,32 @@ ipcMain.handle("desktop:set-titlebar-theme", (_ev, opts) => {
   }
   return true;
 });
+ipcMain.handle("desktop:host-status", async () => {
+  const url = currentServerUrl || builtinServerUrl || "";
+  const info = await fetchHostApi(url, "/api/host/pair-code", "GET");
+  let autostart = false;
+  try { autostart = app.getLoginItemSettings().openAtLogin; } catch (e) {}
+  return Object.assign({ url, autostart }, info || {});
+});
+ipcMain.handle("desktop:host-refresh-code", async () => {
+  const url = currentServerUrl || builtinServerUrl || "";
+  const r = await fetchHostApi(url, "/api/host/pair-code/refresh", "POST");
+  if (r && r.code) writeStartupLog("已刷新一次性配对码：" + String(r.code).slice(0, 3) + " " + String(r.code).slice(3));
+  return r;
+});
+ipcMain.handle("desktop:host-toggle-autostart", async (_ev, enabled) => {
+  try { app.setLoginItemSettings({ openAtLogin: !!enabled, args: ["--host-service", "--silent"] }); } catch (e) {}
+  let autostart = false;
+  try { autostart = app.getLoginItemSettings().openAtLogin; } catch (e) {}
+  updateTrayMenu();
+  return autostart;
+});
+ipcMain.handle("desktop:host-open-data", async () => {
+  const url = currentServerUrl || builtinServerUrl || "";
+  const info = await fetchHostApi(url, "/api/host/pair-code", "GET");
+  if (info && info.dataDir && fs.existsSync(info.dataDir)) { await shell.openPath(info.dataDir); return true; }
+  return false;
+});
 ipcMain.handle("desktop:open-mode-dialog", () => { openServerDialog(false); return true; });
 ipcMain.handle("desktop:discover-hosts", () => discoverServers(1800));
 ipcMain.handle("desktop:pick-data-dir", async (_ev, currentPath) => {
@@ -843,6 +974,7 @@ if (!gotSingleLock) {
   app.quit();
 } else {
   app.on("second-instance", () => {
+    if (HOST_SERVICE_MODE) { createHostWindow(currentServerUrl || builtinServerUrl); return; }
     if (!mainWin || mainWin.isDestroyed()) connectAndLoadWorkspace();
     else {
       if (mainWin.isMinimized()) mainWin.restore();
@@ -854,6 +986,11 @@ if (!gotSingleLock) {
 
 app.whenReady().then(() => {
   if (!gotSingleLock) return;
+  if (HOST_SERVICE_MODE) {
+    if (process.platform === "darwin") Menu.setApplicationMenu(null);
+    startHostService();
+    return;
+  }
   if (process.platform === "darwin") Menu.setApplicationMenu(buildAppMenu(loadConfig().language));
   startMacDmgWatcher();
   ensureTray();

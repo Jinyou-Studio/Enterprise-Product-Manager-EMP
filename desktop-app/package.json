@@ -32,6 +32,8 @@
       "main.js",
       "preload.js",
       "mode-dialog.html",
+      "host-service.html",
+      "host-preload.js",
       "package.json"
     ],
     "extraResources": [
