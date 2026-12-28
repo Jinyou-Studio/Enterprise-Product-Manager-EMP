@@ -289,6 +289,7 @@ body.theme-dark .top-logo{background:var(--surface-subtle)}
 .side-brand-text{min-width:0;flex:1;overflow:hidden}
 .side-brand-text strong{display:block;font-size:16.5px;font-weight:650;letter-spacing:-.02em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
 .side-brand-text span{display:block;margin-top:2px;font-size:12px;font-weight:600;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-brand-ver::before{content:" · "}
 .side-collapse-btn{
   flex:0 0 32px;width:32px;height:32px;border:0;border-radius:8px;
   background:transparent;color:#8E8E93;display:grid;place-items:center;
@@ -1778,7 +1779,9 @@ body.app-desktop .side-brand{-webkit-app-region:drag;padding-top:34px;height:96p
 body.app-desktop .side-brand button{-webkit-app-region:no-drag}
 body.app-desktop .user-menu-wrap{display:none}
 body.app-desktop .side-foot{display:none}
-body.app-desktop .side-brand-ver{display:inline!important;color:var(--ink-3);font-weight:500}
+body.app-desktop .side-brand-text span{font-size:11.5px;line-height:1.3}
+body.app-desktop .side-brand-ver{display:block!important;font-size:10.5px;color:var(--ink-3);font-weight:500;margin-top:2px}
+body.app-desktop .side-brand-ver::before{content:""}
 body.app-desktop .desk-user-dock{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
   margin:0;padding:11px 16px;border:0;border-top:1px solid var(--border);border-radius:0;
@@ -2984,7 +2987,7 @@ body.app-mobile .mobile-tabbar{
         <div class="top-logo"><img id="topLogoMark" width="26" height="26" alt="OpenProductDB"></div>
         <div class="side-brand-text">
           <strong>产品数据库</strong>
-          <span>OpenProductDB<em class="side-brand-ver" style="font-style:normal;display:none"> · v{{APP_VERSION}}</em></span>
+          <span>OpenProductDB<em class="side-brand-ver" style="font-style:normal;display:none">v{{APP_VERSION}}</em></span>
         </div>
       </div>
       <button id="sidebarToggleBtn" class="side-collapse-btn" type="button" title="收起或展开侧边栏 (⌘\)" aria-label="收起或展开侧边栏" aria-expanded="true">
