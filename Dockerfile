@@ -8,7 +8,7 @@ RUN npm ci --no-audit --no-fund
 COPY server.ts ./
 COPY src ./src
 COPY scripts/assemble.py ./scripts/
-COPY VERSION manifest.webmanifest logo-mark.png logo-full.png app-icon.png geo-cn.json ./
+COPY VERSION manifest.webmanifest emp-logo-mark.png emp-logo-mark-dark.png emp-logo-light.png emp-logo-dark.png emp-icon.png geo-cn.json ./
 RUN npm run build:server && npm run build:frontend
 
 FROM node:20-alpine
@@ -16,7 +16,7 @@ FROM node:20-alpine
 WORKDIR /app
 
 # Runtime image stays dependency-free: only compiled server.js + static assets
-COPY --from=build /app/server.js /app/index.html /app/VERSION /app/manifest.webmanifest /app/logo-mark.png /app/logo-full.png /app/app-icon.png /app/geo-cn.json ./
+COPY --from=build /app/server.js /app/index.html /app/VERSION /app/manifest.webmanifest /app/emp-logo-mark.png /app/emp-logo-mark-dark.png /app/emp-logo-light.png /app/emp-logo-dark.png /app/emp-icon.png /app/geo-cn.json ./
 
 ENV PORT=8080
 ENV HOST=0.0.0.0

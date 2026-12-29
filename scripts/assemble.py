@@ -10,8 +10,9 @@ tpl_path = os.path.join(ROOT, "src", "index_template.html")
 out_path = os.path.join(ROOT, "index.html")
 app_js_path = os.path.join(ROOT, "src", "app.js")
 frontend_tsconfig = os.path.join(ROOT, "tsconfig.frontend.json")
-mark_path = os.path.join(ROOT, "logo-mark.png")
-full_path = os.path.join(ROOT, "logo-full.png")
+mark_path = os.path.join(ROOT, "emp-logo-mark.png")
+full_path = os.path.join(ROOT, "emp-logo-light.png")
+full_dark_path = os.path.join(ROOT, "emp-logo-dark.png")
 ver_path = os.path.join(ROOT, "VERSION")
 geo_cn_path = os.path.join(ROOT, "geo-cn.json")
 
@@ -39,35 +40,39 @@ if os.path.exists(geo_cn_path):
         geo_cn_json = gf.read().strip() or "{}"
 
 with open(app_js_path, "r", encoding="utf-8") as f:
-    app_script = f.read().rstrip("\r\n").replace("__OPDB_CN_GEO_JSON__", geo_cn_json)
+    app_script = f.read().rstrip("\r\n").replace("__EMP_CN_GEO_JSON__", geo_cn_json)
 os.remove(app_js_path)
 
 with open(tpl_path, "r", encoding="utf-8") as f:
     html = f.read()
 
-with open(mark_path, "rb") as f:
-    mark_uri = "data:image/png;base64," + base64.b64encode(f.read()).decode("ascii")
-with open(full_path, "rb") as f:
-    full_uri = "data:image/png;base64," + base64.b64encode(f.read()).decode("ascii")
+def data_uri(path: str) -> str:
+    with open(path, "rb") as f:
+        return "data:image/png;base64," + base64.b64encode(f.read()).decode("ascii")
+
+mark_uri = data_uri(mark_path)
+full_uri = data_uri(full_path)
+full_dark_uri = data_uri(full_dark_path)
 
 assert "{{APP_SCRIPT}}" in html, "Missing {{APP_SCRIPT}}"
 assert "{{LOGO_MARK_DATA_URI}}" in html, "Missing {{LOGO_MARK_DATA_URI}}"
 assert "{{LOGO_FULL_DATA_URI}}" in html, "Missing {{LOGO_FULL_DATA_URI}}"
 assert "{{APP_VERSION}}" in html, "Missing {{APP_VERSION}}"
 
-assembled = (
-    html.replace("{{LOGO_MARK_DATA_URI}}", mark_uri)
-    .replace("{{LOGO_FULL_DATA_URI}}", full_uri)
-    .replace("{{APP_VERSION}}", app_version)
-    .replace("{{APP_SCRIPT}}", app_script)
+replacements = (
+    ("{{LOGO_MARK_DATA_URI}}", mark_uri),
+    ("{{LOGO_FULL_DATA_URI}}", full_uri),
+    ("{{LOGO_FULL_DARK_DATA_URI}}", full_dark_uri),
+    ("{{APP_VERSION}}", app_version),
 )
+assembled = html
+for key, value in replacements:
+    assembled = assembled.replace(key, value)
+assembled = assembled.replace("{{APP_SCRIPT}}", app_script)
 # app_script is inserted after the template-level replacements above, so it must
 # resolve its own asset placeholders (BRAND_ASSETS) as well.
-assembled = (
-    assembled.replace("{{LOGO_MARK_DATA_URI}}", mark_uri)
-    .replace("{{LOGO_FULL_DATA_URI}}", full_uri)
-    .replace("{{APP_VERSION}}", app_version)
-)
+for key, value in replacements:
+    assembled = assembled.replace(key, value)
 assert not re.search(r"\{\{[A-Z0-9_]+\}\}", assembled), "Unresolved template placeholder in index.html"
 
 with open(out_path, "w", encoding="utf-8") as f:

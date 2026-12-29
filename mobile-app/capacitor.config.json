@@ -1,6 +1,6 @@
 {
-  "appId": "com.openproductdb.app",
-  "appName": "OpenProductDB",
+  "appId": "com.emp.app",
+  "appName": "EMP",
   "webDir": "www",
   "server": {
     "androidScheme": "http",

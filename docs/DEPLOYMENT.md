@@ -1,12 +1,12 @@
-# OpenProductDB 部署、迁移与多端打包指南
+# EMP 部署、迁移与多端打包指南
 
 ## 架构说明：服务端集中存储，客户端轻量直连
 
-OpenProductDB 采用「单中心服务端 + 多终端客户端」模式：
+Enterprise Product Manager（EMP）采用「单中心服务端 + 多终端客户端」模式：
 1. **服务端（仅需运行在 1 台共享主机 / NAS / 服务器上）**：保存所有产品数据、本地图片（`data/uploads/`）、账号权限、采购订货单与每日备份。
 2. **多终端客户端（网页 / Windows / macOS / Android / iPhone PWA）**：自身不存数据库，通过局域网自动发现并直连服务端。
 
-> **单机使用无需单独部署服务端**：桌面安装包（Windows `Setup.exe` / macOS `.dmg` / Linux `.deb`、`.AppImage`）已内置服务端，双击安装即可独立运行，数据保存在用户目录的 `OpenProductDB Data`；只有需要多人共享同一数据库时，才按下面的场景 1 搭建一台常开的共享主机。
+> **单机使用无需单独部署服务端**：桌面安装包（Windows `Setup.exe` / macOS `.dmg` / Linux `.deb`、`.AppImage`）已内置服务端，双击安装即可独立运行，数据保存在用户目录的 `EMP Data`；只有需要多人共享同一数据库时，才按下面的场景 1 搭建一台常开的共享主机。
 
 ---
 
@@ -14,9 +14,9 @@ OpenProductDB 采用「单中心服务端 + 多终端客户端」模式：
 
 ### Windows 共享主机
 1. 在服务端主机安装 [Node.js LTS](https://nodejs.org/)。
-2. 将 `OpenProductDB` 文件夹放在合适目录（如 `D:\OpenProductDB`）。
-3. **右键以管理员身份运行** `install-windows-service.bat`，按提示确认数据目录（直接回车默认 `D:\OpenProductDB\data`）。
-4. 脚本会自动注册系统级 `OpenProductDBServer` 开机自启动任务并放行 `TCP 8080` 与 `UDP 41234` 防火墙端口。开机通电无需登录桌面即可自动提供服务。
+2. 将 `EMP` 文件夹放在合适目录（如 `D:\EMP`）。
+3. **右键以管理员身份运行** `install-windows-service.bat`，按提示确认数据目录（直接回车默认 `D:\EMP\data`）。
+4. 脚本会自动注册系统级 `EMPServer` 开机自启动任务并放行 `TCP 8080` 与 `UDP 41234` 防火墙端口。开机通电无需登录桌面即可自动提供服务。
 
 ### macOS 共享主机
 ```bash
@@ -26,7 +26,7 @@ OpenProductDB 采用「单中心服务端 + 多终端客户端」模式：
 
 ### 园区下班断电换 IP 怎么办？
 - **桌面端与 Android App**：内置 UDP `41234` 广播发现；即使主机每天重启换了内网 IP，客户端也会自动重新寻址连接。
-- **AI Agent**：在「设置 → AI Agent 接入」下载 `opdb-mcp-bridge.js` 使用桥接模式，同样自动寻找服务端最新 IP，无需每天修改配置文件。
+- **AI Agent**：在「设置 → AI Agent 接入」下载 `emp-mcp-bridge.js` 使用桥接模式，同样自动寻找服务端最新 IP，无需每天修改配置文件。
 
 ---
 
@@ -50,11 +50,11 @@ OpenProductDB 采用「单中心服务端 + 多终端客户端」模式：
 项目已内置 [`.github/workflows/build-packages.yml`](../.github/workflows/build-packages.yml)，支持在 **Private（私有）或 Public（公开）仓库** 中一键构建全部桌面端与移动端安装包：
 - **手动触发（开发验证）**：在 GitHub 仓库进入 **Actions → Build Multi-OS Installers → Run workflow**，构建完成后在产物列表下载；
 - **正式交付（客户下载）**：从 **Releases** 页面下载对应平台的单个安装包，不需要下载源码 ZIP：
-  - **Windows**：`OpenProductDB-<版本>-win-x64-Setup.exe`（NSIS 标准安装向导，自动创建桌面与开始菜单快捷方式，含卸载入口；数据外置在 `~/Documents/OpenProductDB Data`，覆盖安装与卸载均不删除数据）
-  - **macOS**：`OpenProductDB-<版本>-mac-arm64.dmg`（Apple Silicon）、`OpenProductDB-<版本>-mac-x64.dmg`（Intel）
-  - **Linux**：`OpenProductDB-<版本>-linux-x64.AppImage`、`OpenProductDB-<版本>-linux-x64.deb`
-  - **Android**：`OpenProductDB-<版本>-android.apk`（可直接安装）
-  - **iOS**：`OpenProductDB-<版本>-ios-unsigned.ipa`（未签名包，可通过 AltStore/Sideloadly 签名安装或使用 Xcode 签名）
+  - **Windows**：`EMP-<版本>-win-x64-Setup.exe`（NSIS 标准安装向导，自动创建桌面与开始菜单快捷方式，含卸载入口；数据外置在 `~/Documents/EMP Data`，覆盖安装与卸载均不删除数据）
+  - **macOS**：`EMP-<版本>-mac-arm64.dmg`（Apple Silicon）、`EMP-<版本>-mac-x64.dmg`（Intel）
+  - **Linux**：`EMP-<版本>-linux-x64.AppImage`、`EMP-<版本>-linux-x64.deb`
+  - **Android**：`EMP-<版本>-android.apk`（可直接安装）
+  - **iOS**：`EMP-<版本>-ios-unsigned.ipa`（未签名包，可通过 AltStore/Sideloadly 签名安装或使用 Xcode 签名）
 - **标签自动发布**：执行 `git tag vX.Y.Z && git push origin vX.Y.Z` 后自动创建 GitHub Release 并附带上述全部安装包。
 
 ### 方式 B：本地手动打包
@@ -90,8 +90,8 @@ npm run dist:linux  # 输出 Linux .AppImage 与 .deb
 登录页与系统内的「下载客户端」入口由服务端直接提供安装包，客户无需访问 GitHub、无需下载源码 ZIP：
 
 1. 将各平台安装包（保持 Release 原名）放入外置数据目录下的 `client-packages/`：
-   - `~/Documents/OpenProductDB Data/client-packages/`（macOS / Windows）
-   - `~/OpenProductDB Data/client-packages/`（Linux）
+   - `~/Documents/EMP Data/client-packages/`（macOS / Windows）
+   - `~/EMP Data/client-packages/`（Linux）
    - 或由 `CLIENT_PACKAGES_DIR` 环境变量指定其他目录（如 NAS）
 2. 支持的文件名后缀：`-win-x64-Setup.exe`、`-mac-arm64.dmg`、`-mac-x64.dmg`、`-linux-amd64.deb`、`-linux-x86_64.AppImage`、`-android.apk`；其他文件一律忽略，不对外暴露。
 3. 网页端自动读取该目录，按访问设备推荐对应平台，显示版本号与文件大小，点击即下载；目录为空时提示联系管理员。

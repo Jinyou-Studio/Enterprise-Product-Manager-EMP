@@ -16,7 +16,7 @@ interface QuickSetupOptions { [key: string]: unknown; }
 let cachedCfg: DesktopConfig = { serverUrl: "", language: "zh-CN", darkTitleBar: false, preferLocal: false, projectId: "", shareLan: false };
 ipcRenderer.invoke("desktop:get-config").then((c: DesktopConfig) => { cachedCfg = c || cachedCfg; }).catch(() => {});
 
-contextBridge.exposeInMainWorld("OPDB_DESKTOP", {
+contextBridge.exposeInMainWorld("EMP_DESKTOP", {
   platform: process.platform,
   execPath: process.execPath,
   mode: "client",

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>OpenProductDB · 连接服务端</title>
+<title>EMP · Enterprise Product Manager · 连接服务端</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding:24px 20px;background:#F5F5F7;font-family:"Noto Sans SC","Source Han Sans SC",sans-serif;color:#1D1D1F}
@@ -24,7 +24,7 @@
 </head>
 <body>
   <div class="card">
-    <h1>OpenProductDB</h1>
+    <h1>EMP</h1>
     <p class="sub">所有数据均保存在公司共享服务端；自动在当前 Wi-Fi 下寻找服务端，主机断电换 IP 也能自动重连</p>
     <label for="hostInput">服务端地址</label>
     <input id="hostInput" type="url" placeholder="例如 http://192.168.1.100:8080" autocomplete="off" spellcheck="false">
@@ -32,10 +32,10 @@
     <button id="scanBtn" class="sec" type="button">自动搜索局域网服务端</button>
     <div class="status" id="status"></div>
     <div class="err" id="err"></div>
-    <div class="foot">v0.0.39 · OpenProductDB (MIT)</div>
+    <div class="foot">v0.0.39 · EMP (MIT)</div>
   </div>
 <script>
-  const KEY = "opdb_mobile_host_url";
+  const KEY = "emp_mobile_host_url";
   const inp = document.getElementById("hostInput");
   const goBtn = document.getElementById("goBtn");
   const scanBtn = document.getElementById("scanBtn");
@@ -49,7 +49,7 @@
     return baseUrl.replace(/\/+$/, "") + "/?app=mobile&capOrigin=" + capOrigin;
   }
 
-  async function probeOpdbHost(baseUrl, timeoutMs) {
+  async function probeEMPHost(baseUrl, timeoutMs) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs || 1000);
     try {
@@ -57,7 +57,7 @@
       clearTimeout(timer);
       if (!r.ok) return null;
       const j = await r.json();
-      if (j && j.ok && j.tableId === "openproductdb") {
+      if (j && j.ok && j.tableId === "emp") {
         return { url: baseUrl, hostname: j.hostname || "" };
       }
       return null;
@@ -82,7 +82,7 @@
       const tasks = [];
       for (let i = start; i <= end; i++) {
         const u = "http://" + prefix + i + ":" + port;
-        tasks.push(probeOpdbHost(u, 650).then(hit => { if (hit && !found) found = hit; }));
+        tasks.push(probeEMPHost(u, 650).then(hit => { if (hit && !found) found = hit; }));
       }
       await Promise.all(tasks);
     }
@@ -93,17 +93,17 @@
     errEl.textContent = "";
     goBtn.disabled = true;
     scanBtn.disabled = true;
-    statusEl.textContent = "正在搜索局域网内的OpenProductDB 服务端…";
+    statusEl.textContent = "正在搜索局域网内的EMP 服务端…";
 
     // 1. 优先调用 Android 原生 UDP 41234 广播快速发现（毫秒级，跨任意网段）
     let hit = null;
-    if (window.OpdbLan && typeof window.OpdbLan.discoverServer === "function") {
+    if (window.EMPLan && typeof window.EMPLan.discoverServer === "function") {
       try {
-        const raw = window.OpdbLan.discoverServer(1500);
+        const raw = window.EMPLan.discoverServer(1500);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && parsed.url) {
-            const ok = await probeOpdbHost(parsed.url, 1500);
+            const ok = await probeEMPHost(parsed.url, 1500);
             if (ok) hit = ok;
           }
         }
@@ -114,8 +114,8 @@
     if (!hit) {
       const { prefix, port } = extractPrefixAndPort(hintUrl || inp.value || saved);
       const prefixes = [];
-      if (window.OpdbLan && typeof window.OpdbLan.getWifiPrefix === "function") {
-        const wp = String(window.OpdbLan.getWifiPrefix() || "");
+      if (window.EMPLan && typeof window.EMPLan.getWifiPrefix === "function") {
+        const wp = String(window.EMPLan.getWifiPrefix() || "");
         if (wp && !prefixes.includes(wp)) prefixes.push(wp);
       }
       if (prefix && !prefixes.includes(prefix)) prefixes.push(prefix);
@@ -152,7 +152,7 @@
     if (!/^https?:\/\//i.test(url)) url = "http://" + url;
     goBtn.disabled = true;
     scanBtn.disabled = true;
-    const hit = await probeOpdbHost(url, 2200);
+    const hit = await probeEMPHost(url, 2200);
     if (hit) {
       localStorage.setItem(KEY, url);
       window.location.href = buildEnterUrl(url);

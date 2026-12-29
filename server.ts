@@ -4,7 +4,6 @@ export {};
 
 /* ---------- Shared TypeScript types for the zero-dependency server ---------- */
 type JsonScalar = string | number | boolean | null;
-type JsonValue = JsonScalar | JsonValue[] | { [key: string]: JsonValue };
 /** Dynamically shaped persisted JSON row (user-defined Chinese column names).
  *  The index signature is intentionally permissive; all structural boundaries
  *  (HTTP, auth, accounts, host state, ZIP entries) use explicit interfaces. */
@@ -14,7 +13,6 @@ type Dyn = any;
 interface AuthUser extends DataRecord {
   account: string; name: string; no?: string; phone?: string; role: string; _viaAi?: boolean;
 }
-interface AccountRecord extends AuthUser { password: string; }
 interface ZipEntry { name: string; data: Buffer; }
 interface HttpError extends Error { status: number; errors?: unknown; }
 interface MetaStore extends DataRecord {
@@ -28,35 +26,15 @@ interface HostState extends DataRecord {
   pairCodeHash: string; pairCodeExp: number; pairAttempts: number;
   shareConfig: { mode: string; hostUrl: string; hostName: string };
 }
-interface GeoApiResponse extends DataRecord {
-  results?: Array<{ latitude?: number; longitude?: number }>;
-}
-interface OpenMeteoResponse extends DataRecord {
-  current?: {
-    temperature_2m?: number; weather_code?: number; is_day?: number;
-    wind_speed_10m?: number; wind_direction_10m?: number; time?: string;
-  };
-  daily?: { temperature_2m_max?: number[]; temperature_2m_min?: number[]; time?: string[] };
-}
 function asRecord(v?: unknown): DataRecord {
   return v && typeof v === "object" && !Array.isArray(v) ? v as DataRecord : {};
-}
-function strOf(v: unknown, def = ""): string {
-  return v === undefined || v === null ? def : String(v);
-}
-function numOf(v: unknown, def = 0): number {
-  const n = Number(v);
-  return Number.isFinite(n) ? n : def;
-}
-function arrOf(v?: unknown): unknown[] {
-  return Array.isArray(v) ? v : [];
 }
 function errMsg(e?: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
 /**
- * OpenProductDB · 开源产品数据库管理系统 —— 局域网共享服务器
+ * EMP · Enterprise Product Manager 企业产品管理系统 —— 局域网共享服务器
  * 零外部依赖：仅使用 Node.js 内置模块 + 本地 JSON 持久化存储
  *
  * 启动：node server.js            （默认端口 8080，监听 0.0.0.0 供局域网访问）
@@ -75,20 +53,20 @@ const ROOT = __dirname;
 const PORT = Number(process.env.PORT || 8080);
 const HOST = process.env.HOST || "127.0.0.1";
 const DISCOVERY_PORT = Number(process.env.DISCOVERY_PORT || 41234);
-const DISCOVERY_MAGIC = "OPENPRODUCTDB_DISCOVER_V1";
-const TABLE_ID = "openproductdb";
+const DISCOVERY_MAGIC = "EMP_DISCOVER_V1";
+const TABLE_ID = "emp";
 const APP_VERSION = (() => {
   try { return fs.readFileSync(path.join(ROOT, "VERSION"), "utf8").trim() || "0.0.1"; }
   catch (e) { return "0.0.1"; }
 })();
 const APP_BUILD = "2026.12.26";
 const USER_DATA_HOME = process.platform === "linux"
-  ? path.join(os.homedir(), "OpenProductDB Data")
-  : path.join(os.homedir(), "Documents", "OpenProductDB Data");
+  ? path.join(os.homedir(), "EMP Data")
+  : path.join(os.homedir(), "Documents", "EMP Data");
 const LEGACY_DATA_CANDIDATES = (() => {
   const list = [];
-  if (process.env.OPDB_LEGACY_DATA_DIR) {
-    String(process.env.OPDB_LEGACY_DATA_DIR).split(path.delimiter).forEach(p => {
+  if (process.env.EMP_LEGACY_DATA_DIR) {
+    String(process.env.EMP_LEGACY_DATA_DIR).split(path.delimiter).forEach(p => {
       const s = String(p || "").trim();
       if (s) list.push(path.resolve(s));
     });
@@ -104,8 +82,8 @@ const LEGACY_DATA_CANDIDATES = (() => {
 })();
 const LEGACY_STORAGE_CONFIG_CANDIDATES = (() => {
   const list = [];
-  if (process.env.OPDB_LEGACY_STORAGE_CONFIG_FILE) {
-    String(process.env.OPDB_LEGACY_STORAGE_CONFIG_FILE).split(path.delimiter).forEach(p => {
+  if (process.env.EMP_LEGACY_STORAGE_CONFIG_FILE) {
+    String(process.env.EMP_LEGACY_STORAGE_CONFIG_FILE).split(path.delimiter).forEach(p => {
       const s = String(p || "").trim();
       if (s) list.push(path.resolve(s));
     });
@@ -329,7 +307,7 @@ function hasValidBusinessData(dir?: string) {
 function ensureDirWritable(dir: string, label?: string) {
   try {
     fs.mkdirSync(dir, { recursive: true });
-    const probe = path.join(dir, ".opdb-write-test-" + process.pid + "-" + Date.now());
+    const probe = path.join(dir, ".emp-write-test-" + process.pid + "-" + Date.now());
     fs.writeFileSync(probe, "ok");
     fs.unlinkSync(probe);
   } catch (e) {
@@ -356,7 +334,7 @@ function readFirstLegacyStorageConfig() {
 
 const SYNC_DIR_HINT = /onedrive|dropbox|google\s*drive|icloud|nutstore|坚果云|百度网盘|baidunetdisk|aliyundrive|阿里云盘|wps|同步|syncthing|nextcloud|tresorit|box/i;
 
-/* 换电脑零配置：扫描常见网盘同步目录、移动硬盘/U 盘中的「OpenProductDB Data」 */
+/* 换电脑零配置：扫描常见网盘同步目录、移动硬盘/U 盘中的「EMP Data」 */
 function getPortableDataCandidates(): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
@@ -372,22 +350,22 @@ function getPortableDataCandidates(): string[] {
     fs.readdirSync(home, { withFileTypes: true }).forEach(d => {
       if (!d.isDirectory() || !SYNC_DIR_HINT.test(d.name)) return;
       const root = path.join(home, d.name);
-      push(path.join(root, "OpenProductDB Data"));
-      push(path.join(root, "OpenProductDB", "OpenProductDB Data"));
+      push(path.join(root, "EMP Data"));
+      push(path.join(root, "EMP", "EMP Data"));
     });
   } catch (e) {}
-  push(path.join(home, "Library", "Mobile Documents", "com~apple~CloudDocs", "OpenProductDB Data"));
+  push(path.join(home, "Library", "Mobile Documents", "com~apple~CloudDocs", "EMP Data"));
   if (process.platform === "darwin") {
     try {
       fs.readdirSync("/Volumes").forEach(n => {
-        if (n !== home) push(path.join("/Volumes", n, "OpenProductDB Data"));
+        if (n !== home) push(path.join("/Volumes", n, "EMP Data"));
       });
     } catch (e) {}
   } else if (process.platform === "win32") {
-    for (let c = 68; c <= 90; c++) push(path.join(String.fromCharCode(c) + ":\\", "OpenProductDB Data"));
+    for (let c = 68; c <= 90; c++) push(path.join(String.fromCharCode(c) + ":\\", "EMP Data"));
   } else {
     ["/mnt", "/media"].forEach(base => {
-      try { fs.readdirSync(base).forEach(n => push(path.join(base, n, "OpenProductDB Data"))); } catch (e) {}
+      try { fs.readdirSync(base).forEach(n => push(path.join(base, n, "EMP Data"))); } catch (e) {}
     });
   }
   return out;
@@ -455,7 +433,7 @@ function initExternalStorageAndMigrate() {
 
   ensureDirWritable(USER_DATA_HOME, "默认数据目录");
 
-  // 3. 本机无数据时，自动接管同步盘 / 移动硬盘里的「OpenProductDB Data」，账号与数据随人走
+  // 3. 本机无数据时，自动接管同步盘 / 移动硬盘里的「EMP Data」，账号与数据随人走
   const portableDir = getPortableDataCandidates().find(dir => hasValidBusinessData(dir));
   if (portableDir) {
     try {
@@ -474,7 +452,7 @@ function initExternalStorageAndMigrate() {
   // 4. 仅当外置目录无有效数据、且未配置外部目录时，才依次检查候选旧 data/ 目录并迁移
   const legacySource = LEGACY_DATA_CANDIDATES.find(dir => hasValidBusinessData(dir));
   if (legacySource) {
-    const backupDir = path.join(path.dirname(USER_DATA_HOME), "OpenProductDB Data.migration-backup-" + formatMigrationStamp());
+    const backupDir = path.join(path.dirname(USER_DATA_HOME), "EMP Data.migration-backup-" + formatMigrationStamp());
     try {
       console.log("[数据迁移] 检测到旧版数据目录：" + legacySource);
       console.log("[数据迁移] 正在生成迁移前备份：" + backupDir);
@@ -578,8 +556,6 @@ const MIME_TO_EXT: Record<string, Dyn> = {
   "image/webp": ".webp",
   "image/gif": ".gif"
 };
-
-const DEFAULT_ACCOUNTS = [];
 
 const DEFAULT_ROLES = [
   {
@@ -1189,7 +1165,7 @@ function fetchJsonHttps<T = Dyn>(targetUrl: string, timeoutMs?: number): Promise
     let settled = false;
     const done = (err: Dyn, val?: Dyn) => { if (!settled) { settled = true; err ? reject(err) : resolve(val); } };
     const req = https.get(targetUrl, {
-      headers: { "User-Agent": "OpenProductDB/1.0 (+https://github.com/openproductdb)" }
+      headers: { "User-Agent": "EMP/1.0 (+https://github.com/enterprise-product-manager)" }
     }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         res.resume();
@@ -1416,7 +1392,7 @@ function startDiscoveryResponder() {
   if (process.env.DISABLE_DISCOVERY === "1" || HOST === "127.0.0.1" || HOST === "localhost") return;
   try {
     const sock = dgram.createSocket({ type: "udp4", reuseAddr: true });
-    const activePrefix = "OPDB_ACTIVE " + PROJECT_ID + " ";
+    const activePrefix = "EMP_ACTIVE " + PROJECT_ID + " ";
     const announceActive = () => {
       try { sock.send(Buffer.from(activePrefix + ACTIVE_INSTANCE), DISCOVERY_PORT, "255.255.255.255", () => {}); } catch (e) {}
     };
@@ -1437,7 +1413,7 @@ function startDiscoveryResponder() {
       }
       if (text !== DISCOVERY_MAGIC) return;
       const reply = Buffer.from(JSON.stringify({
-        magic: "OPENPRODUCTDB_HOST_V1",
+        magic: "EMP_HOST_V1",
         tableId: TABLE_ID,
         projectId: PROJECT_ID,
         version: APP_VERSION,
@@ -1530,7 +1506,7 @@ function newPairCode() {
   hostState.pairAttempts = 0;
   saveHostState();
   console.log("\n====================================================");
-  console.log("  OpenProductDB 共享主机一次性配对码：" + code.slice(0, 3) + " " + code.slice(3));
+  console.log("  EMP 共享主机一次性配对码：" + code.slice(0, 3) + " " + code.slice(3));
   console.log("  有效期 15 分钟；仅在管理员绑定时使用一次即失效");
   console.log("====================================================\n");
 }
@@ -1640,7 +1616,7 @@ function extractAuthToken(req: http.IncomingMessage, urlObj?: URL) {
 function authFromReq(req: http.IncomingMessage, urlObj?: URL) {
   const tok = extractAuthToken(req, urlObj);
   if (!tok) return null;
-  if (tok.startsWith("sk_opdb_")) {
+  if (tok.startsWith("sk_emp_")) {
     const h = hashToken(tok);
     const keyRec = loadApiKeys().find(k => k.keyHash === h && k.enabled !== false);
     if (!keyRec) return null;
@@ -2139,14 +2115,14 @@ function buildOpenApiDoc(baseUrl?: string) {
   return {
     openapi: "3.0.3",
     info: {
-      title: "OpenProductDB 产品数据库管理系统 API",
+      title: "EMP · Enterprise Product Manager API",
       version: APP_VERSION,
       description: "供外部 AI Agent / 工作流平台调用的企业产品数据库接口。权限实时跟随绑定员工岗位，所有变更均写入审计日志。"
     },
     servers: [{ url: baseUrl }],
     components: {
       securitySchemes: {
-        BearerAuth: { type: "http", scheme: "bearer", description: "管理员在「设置 → AI Agent 接入」中签发的 sk_opdb_... 密钥" }
+        BearerAuth: { type: "http", scheme: "bearer", description: "管理员在「设置 → AI Agent 接入」中签发的 sk_emp_... 密钥" }
       }
     },
     security: [{ BearerAuth: new Array<Dyn>() }],
@@ -2221,9 +2197,9 @@ function buildOpenApiDoc(baseUrl?: string) {
 
 function buildAiSkillMarkdown(baseUrl?: string) {
   return [
-    "# OpenProductDB 产品数据库管理系统 · AI Agent 协作技能指南",
+    "# EMP · Enterprise Product Manager · AI Agent 协作技能指南",
     "",
-    "你正在协助企业员工管理「OpenProductDB 产品数据库管理系统」（服务器地址：`" + baseUrl + "`）。",
+    "你正在协助企业员工管理「EMP · Enterprise Product Manager」（服务器地址：`" + baseUrl + "`）。",
     "所有请求必须携带管理员分配给该员工的专属密钥：`Authorization: Bearer <API_KEY>`（权限实时跟随该员工岗位）。",
     "",
     "## 一、推荐接入方式（MCP 协议）",
@@ -2259,7 +2235,7 @@ function buildMcpBridgeScript(opts?: DataRecord) {
   const dPort = Number(DISCOVERY_PORT) || 41234;
   return `#!/usr/bin/env node
 /**
- * OpenProductDB 产品数据库 · 本地 MCP 自动寻址桥接器
+ * EMP · Enterprise Product Manager 本地 MCP 自动寻址桥接器
  * 作用：让 Antigravity / Claude / Cursor / Cline / CodeBuddy / Gemini CLI / Windsurf / TRAE / WorkBuddy / Codex / AccioWork 通过 stdio 接入，
  *       当公司共享主机因断电重启换了局域网 IP 时，自动通过 UDP ${dPort} 重新发现主机，无需修改 AI 配置。
  */
@@ -2271,9 +2247,9 @@ const https = require("https");
 const dgram = require("dgram");
 const readline = require("readline");
 
-const CACHE_FILE = path.join(os.homedir(), ".opdb-mcp-host.json");
-const DISCOVERY_PORT = Number(process.env.OPDB_DISCOVERY_PORT) || ${dPort};
-const DISCOVERY_MAGIC = "OPENPRODUCTDB_DISCOVER_V1";
+const CACHE_FILE = path.join(os.homedir(), ".emp-mcp-host.json");
+const DISCOVERY_PORT = Number(process.env.EMP_DISCOVERY_PORT) || ${dPort};
+const DISCOVERY_MAGIC = "EMP_DISCOVER_V1";
 const HINT_URL = ${defaultHint};
 const DEFAULT_KEY = ${defaultKey};
 
@@ -2282,8 +2258,8 @@ function getArg(name) {
   const hit = process.argv.find(a => a.startsWith(pref));
   return hit ? hit.slice(pref.length).trim() : "";
 }
-const API_KEY = (getArg("key") || process.env.OPDB_API_KEY || DEFAULT_KEY).trim();
-const EXPLICIT_HOST = (getArg("host") || process.env.OPDB_HOST_URL || "").trim().replace(/\\/+$/, "");
+const API_KEY = (getArg("key") || process.env.EMP_API_KEY || DEFAULT_KEY).trim();
+const EXPLICIT_HOST = (getArg("host") || process.env.EMP_HOST_URL || "").trim().replace(/\\/+$/, "");
 
 function readCachedUrl() {
   try {
@@ -2308,7 +2284,7 @@ function checkHealth(baseUrl, timeoutMs) {
         if (res.statusCode !== 200) return resolve(false);
         try {
           const j = JSON.parse(raw);
-          resolve(!!(j && j.ok && j.tableId === "openproductdb"));
+          resolve(!!(j && j.ok && j.tableId === "emp"));
         } catch (e) { resolve(true); }
       });
     });
@@ -2347,7 +2323,7 @@ function discoverHostUrl(timeoutMs) {
     sock.on("message", (msg, rinfo) => {
       try {
         const d = JSON.parse(String(msg || ""));
-        if (d && d.magic === "OPENPRODUCTDB_HOST_V1") {
+        if (d && d.magic === "EMP_HOST_V1") {
           const ip = rinfo.address || (Array.isArray(d.ips) && d.ips[0]) || "";
           if (ip) return finish("http://" + ip + ":" + (Number(d.port) || 8080));
         }
@@ -2428,7 +2404,7 @@ async function resolveActiveBase(forceDiscover) {
     saveCachedUrl(found);
     return found;
   }
-  throw new Error("未找到局域网内的OpenProductDB主机，请确认主机电脑已开机并启动OpenProductDB 产品库服务");
+  throw new Error("未找到局域网内的EMP主机，请确认主机电脑已开机并启动EMP 产品库服务");
 }
 
 function postMcp(baseUrl, payloadStr) {
@@ -2473,7 +2449,7 @@ async function handleLine(line) {
     }
     if (resp.status === 202 || !resp.text) return;
     if (resp.status >= 400) {
-      const errMsg = "OpenProductDB服务返回 HTTP " + resp.status + ": " + resp.text;
+      const errMsg = "EMP服务返回 HTTP " + resp.status + ": " + resp.text;
       if (reqObj && reqObj.id !== undefined && reqObj.id !== null) {
         process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: reqObj.id, error: { code: -32001, message: errMsg } }) + "\\n");
       }
@@ -2484,7 +2460,7 @@ async function handleLine(line) {
     if (reqObj && reqObj.id !== undefined && reqObj.id !== null) {
       process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: reqObj.id, error: { code: -32000, message: errMsg(err) || "桥接连接失败" } }) + "\\n");
     } else {
-      process.stderr.write("[opdb-mcp-bridge] " + (errMsg(err) || err) + "\\n");
+      process.stderr.write("[emp-mcp-bridge] " + (errMsg(err) || err) + "\\n");
     }
   }
 }
@@ -2784,7 +2760,7 @@ async function handleMcpRpcMessage(user: AuthUser, msg?: Dyn) {
       result: {
         protocolVersion: "2025-03-26",
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "openproductdb-mcp", version: APP_VERSION },
+        serverInfo: { name: "emp-mcp", version: APP_VERSION },
         instructions: "当前接入身份：" + actorLabel(user) + "（岗位：" + getRoleObj(user.role).name + "）。新增或批量导入前建议先调用 list_taxonomy_and_suppliers 获取现有分类和供应商。"
       }
     };
@@ -2844,7 +2820,7 @@ const server = http.createServer(async (req, res) => {
   if (pathname === "/mcp") {
     const user = authFromReq(req, url);
     if (!user) {
-      return send(res, 401, { error: "请携带有效的 AI 接入密钥（Authorization: Bearer sk_opdb_...）" }, {
+      return send(res, 401, { error: "请携带有效的 AI 接入密钥（Authorization: Bearer sk_emp_...）" }, {
         "WWW-Authenticate": "Bearer"
       });
     }
@@ -2939,14 +2915,21 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
       return res.end(method === "HEAD" ? undefined : html);
     } catch (e) {
-      const msg = "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"UTF-8\"><title>OpenProductDB</title></head><body style=\"font-family:'Noto Sans SC','Source Han Sans SC',sans-serif;padding:40px;color:#1d1d1f\"><h2>前端页面文件缺失</h2><p>未找到 index.html（" + INDEX_FILE + "），请重新安装最新版本 OpenProductDB。</p></body></html>";
+      const msg = "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"UTF-8\"><title>EMP</title></head><body style=\"font-family:'Noto Sans SC','Source Han Sans SC',sans-serif;padding:40px;color:#1d1d1f\"><h2>前端页面文件缺失</h2><p>未找到 index.html（" + INDEX_FILE + "），请重新安装最新版本 EMP。</p></body></html>";
       res.writeHead(500, { "Content-Type": "text/html; charset=utf-8" });
       return res.end(method === "HEAD" ? undefined : msg);
     }
   }
-  if (pathname === "/favicon.ico" || pathname === "/logo-mark.png" || pathname === "/logo-full.png" || pathname === "/app-icon.png") {
-    const targetFile = pathname === "/logo-full.png" ? "logo-full.png" : (pathname === "/app-icon.png" ? "app-icon.png" : "logo-mark.png");
-    const icoPath = path.join(ROOT, targetFile);
+  const BRAND_FILES: Record<string, string> = {
+    "/favicon.ico": "emp-logo-mark.png",
+    "/emp-logo-mark.png": "emp-logo-mark.png",
+    "/emp-logo-mark-dark.png": "emp-logo-mark-dark.png",
+    "/emp-logo-light.png": "emp-logo-light.png",
+    "/emp-logo-dark.png": "emp-logo-dark.png",
+    "/emp-icon.png": "emp-icon.png"
+  };
+  if (BRAND_FILES[pathname]) {
+    const icoPath = path.join(ROOT, BRAND_FILES[pathname]);
     if (fs.existsSync(icoPath)) {
       res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" });
       return res.end(method === "HEAD" ? undefined : fs.readFileSync(icoPath));
@@ -3001,7 +2984,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, {
         "Content-Type": "application/zip",
         "Content-Length": zip.length,
-        "Content-Disposition": "attachment; filename=\"OpenProductDB-Server-Deploy.zip\"",
+        "Content-Disposition": "attachment; filename=\"EMP-Server-Deploy.zip\"",
         "Cache-Control": "no-store"
       });
       return res.end(method === "HEAD" ? undefined : zip);
@@ -3275,7 +3258,7 @@ const server = http.createServer(async (req, res) => {
       const baseUrl = proto + "://" + (req.headers.host || ("localhost:" + PORT));
       return send(res, 200, buildAiSkillMarkdown(baseUrl), {
         "Content-Type": "text/markdown; charset=utf-8",
-        "Content-Disposition": "inline; filename=openproductdb-skill.md"
+        "Content-Disposition": "inline; filename=emp-skill.md"
       });
     }
     if (pathname === "/api/ai/bridge.js" && method === "GET") {
@@ -3286,7 +3269,7 @@ const server = http.createServer(async (req, res) => {
       const script = buildMcpBridgeScript({ hintUrl, apiKey });
       return send(res, 200, script, {
         "Content-Type": "application/javascript; charset=utf-8",
-        "Content-Disposition": "attachment; filename=opdb-mcp-bridge.js"
+        "Content-Disposition": "attachment; filename=emp-mcp-bridge.js"
       });
     }
 
@@ -3344,7 +3327,7 @@ const server = http.createServer(async (req, res) => {
           return send(res, 400, { error: "不能将存储路径设置到当前数据目录的子文件夹内，请选择独立目录" });
         }
         fs.mkdirSync(newDir, { recursive: true });
-        const probe = path.join(newDir, ".opdb-write-test-" + Date.now());
+        const probe = path.join(newDir, ".emp-write-test-" + Date.now());
         try {
           fs.writeFileSync(probe, "ok");
           fs.unlinkSync(probe);
@@ -3703,7 +3686,7 @@ const server = http.createServer(async (req, res) => {
         const label = String(body.label || "").trim() || "AI 助手";
         const acc = accounts.find(a => a.account === targetAccount);
         if (!acc) return send(res, 404, { error: "所选员工账号不存在" });
-        const rawKey = "sk_opdb_" + crypto.randomBytes(20).toString("hex");
+        const rawKey = "sk_emp_" + crypto.randomBytes(20).toString("hex");
         const rec = {
           id: "ak_" + Date.now() + "_" + crypto.randomBytes(3).toString("hex"),
           keyHash: hashToken(rawKey),
@@ -4001,7 +3984,7 @@ const server = http.createServer(async (req, res) => {
         });
       }
       const zipBuf = buildZipBuffer(entries);
-      const filename = "opdb-full-backup-" + stamp().replace(/[\s:-]/g, "").slice(0, 12) + ".zip";
+      const filename = "emp-full-backup-" + stamp().replace(/[\s:-]/g, "").slice(0, 12) + ".zip";
       return send(res, 200, zipBuf, {
         "Content-Type": "application/zip",
         "Content-Disposition": "attachment; filename=" + filename
@@ -4046,7 +4029,7 @@ server.listen(PORT, HOST, () => {
     });
   });
   console.log("============================================================");
-  console.log(" OpenProductDB · 产品数据库管理系统 v" + APP_VERSION + " 已启动");
+  console.log(" EMP · Enterprise Product Manager v" + APP_VERSION + " 已启动");
   console.log(" MIT Open Source License · Local-First Private Deployment");
   console.log(" 数据库标识：" + TABLE_ID);
   console.log(" 数据目录：" + DATA_DIR);

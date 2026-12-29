@@ -1,8 +1,8 @@
-# OpenProductDB
+# Enterprise Product Manager (EMP)
 
-**开源私有化企业产品数据库、多 SKU 规格、采购订货与仓库条码管理系统**
+**开源私有化企业产品管理系统 · 多 SKU 规格、采购订货与仓库条码管理**
 
-OpenProductDB 是一套零第三方服务端依赖的全栈轻量企业级 PIM + WMS 工具：把企业产品主数据、多 SKU 变体、图片本地化资产、供应商、采购订货单、周期对账、条码打印与扫码出入库集中运行在企业自己的电脑、NAS 或云主机上，并通过内置 **MCP / OpenAPI** 接口原生对接各类 AI Agent 协同工作。桌面安装包已内置服务端、前端页面与开源字体，客户无需安装 Node.js，也无需下载源码。
+Enterprise Product Manager（EMP）是一套零第三方服务端依赖的全栈轻量企业级 PIM + WMS 工具：把企业产品主数据、多 SKU 变体、图片本地化资产、供应商、采购订货单、周期对账、条码打印与扫码出入库集中运行在企业自己的电脑、NAS 或云主机上，并通过内置 **MCP / OpenAPI** 接口原生对接各类 AI Agent 协同工作。桌面安装包已内置服务端、前端页面与开源字体，客户无需安装 Node.js，也无需下载源码。
 
 ---
 
@@ -14,7 +14,7 @@ OpenProductDB 是一套零第三方服务端依赖的全栈轻量企业级 PIM +
 - **全能条码与扫码出入库**：内置条码生成与主流标签尺寸打印（含 `60x60`、`60x30`、`70x20`、`70x40` 等），支持扫码枪与移动端扫码入/出库。
 - **细粒度 RBAC 权限体系**：内置管理员、主管、业务员、仓管、收货员、发货员角色，支持管理员按企业分工自定义岗位权限；支持首次唯一管理员注册。
 - **局域网断电换 IP 无感重连**：桌面客户端（Electron）与安卓客户端（Capacitor）内置 UDP `41234` 广播发现与网段探测，断电重启换 IP 后自动重连。
-- **AI Agent 原生接入（MCP + OpenAPI）**：管理员可为员工签发 `sk_opdb_...` 密钥（权限实时跟随员工角色，操作独立留痕），配套防换 IP 本地桥接器 `opdb-mcp-bridge.js`，支持 Antigravity、WorkBuddy、AccioWork、Codex、Claude、TRAE 等接入。
+- **AI Agent 原生接入（MCP + OpenAPI）**：管理员可为员工签发 `sk_emp_...` 密钥（权限实时跟随员工角色，操作独立留痕），配套防换 IP 本地桥接器 `emp-mcp-bridge.js`，支持 Antigravity、WorkBuddy、AccioWork、Codex、Claude、TRAE 等接入。
 
 ---
 
@@ -22,15 +22,15 @@ OpenProductDB 是一套零第三方服务端依赖的全栈轻量企业级 PIM +
 
 ### 方式一：安装桌面客户端（推荐，开箱即用）
 
-从 [Releases](https://github.com/Jinyou-Studio/OpenProductDB/releases) 下载对应系统的**单个安装包**即可，无需下载源码 ZIP：
+从 [Releases](https://github.com/Jinyou-Studio/Enterprise-Product-Manager/releases) 下载对应系统的**单个安装包**即可，无需下载源码 ZIP：
 
-- **Windows**：`OpenProductDB-<版本>-win-x64-Setup.exe`（NSIS 安装向导，自动创建桌面与开始菜单快捷方式，含卸载入口）
-- **macOS**：`OpenProductDB-<版本>-mac-arm64.dmg`（Apple Silicon）/ `OpenProductDB-<版本>-mac-x64.dmg`（Intel）
-- **Linux**：`OpenProductDB-<版本>-linux-x64.deb` 或 `OpenProductDB-<版本>-linux-x64.AppImage`
+- **Windows**：`EMP-<版本>-win-x64-Setup.exe`（NSIS 安装向导，自动创建桌面与开始菜单快捷方式，含卸载入口）
+- **macOS**：`EMP-<版本>-mac-arm64.dmg`（Apple Silicon）/ `EMP-<版本>-mac-x64.dmg`（Intel）
+- **Linux**：`EMP-<版本>-linux-x64.deb` 或 `EMP-<版本>-linux-x64.AppImage`
 
 客户端已内置服务端与全部前端资源，双击安装后自动启动并进入登录页；首次进入点击 **「注册管理员账号」** 完成初始化建账。
 
-数据默认存放在程序目录之外的 `~/Documents/OpenProductDB Data`（Linux 为 `~/OpenProductDB Data`），包含数据库、上传图片、备份与 `storage-config.json`。**覆盖安装与卸载都不会删除客户数据**，升级只需下载新安装包再装一次；需要指向 NAS / 外接硬盘时，在「设置 → 数据备份与迁移」中在线切换即可。
+数据默认存放在程序目录之外的 `~/Documents/EMP Data`（Linux 为 `~/EMP Data`），包含数据库、上传图片、备份与 `storage-config.json`。**覆盖安装与卸载都不会删除客户数据**，升级只需下载新安装包再装一次；需要指向 NAS / 外接硬盘时，在「设置 → 数据备份与迁移」中在线切换即可。
 
 ### 方式二：源码 / Docker 部署（自建共享服务端，需 Node.js 18 / 20+）
 
@@ -46,7 +46,7 @@ Windows 可直接双击 `start.bat`，或右键以管理员身份运行 `install
 
 启动后浏览器访问：`http://127.0.0.1:8080`
 - 首次进入系统时，点击登录页 **「注册管理员账号」** 完成初始化建账；后续由管理员在「账号与权限」中统一开通员工账号。
-- 源码模式下数据默认保存在仓库根目录的 `data/`，可在「设置 → 数据备份与迁移」中切换至外接硬盘或 NAS；桌面客户端模式使用上面外置的 `~/Documents/OpenProductDB Data`。
+- 源码模式下数据默认保存在仓库根目录的 `data/`，可在「设置 → 数据备份与迁移」中切换至外接硬盘或 NAS；桌面客户端模式使用上面外置的 `~/Documents/EMP Data`。
 
 ### Docker / NAS 部署
 
@@ -61,7 +61,7 @@ docker compose up -d
 ## 目录结构
 
 ```text
-OpenProductDB/
+EMP/
 ├── server.ts                  # 零依赖 Node.js 主服务端 TypeScript 源码（HTTP + SSE + MCP + UDP 发现）
 ├── server.js                  # 编译产物（零外部依赖运行入口）
 ├── index.html                 # 构建产物（单页前端应用，内置品牌资源）

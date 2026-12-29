@@ -1,8 +1,8 @@
 {
-  "name": "openproductdb",
+  "name": "emp",
   "version": "0.0.39",
   "private": true,
-  "description": "OpenProductDB · TypeScript build for server and web frontend",
+  "description": "EMP · TypeScript build for server and web frontend",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.frontend.json --noEmit && tsc -p desktop-app/tsconfig.json --noEmit",
     "build:server": "tsc -p tsconfig.json",

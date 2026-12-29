@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>OpenProductDB 共享主机</title>
+<title>EMP 共享主机</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0;padding:28px 30px;background:#FBF7F0;color:#1f2428;font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
@@ -27,7 +27,7 @@
 </style>
 </head>
 <body>
-<h1>OpenProductDB 共享主机</h1>
+<h1>EMP 共享主机</h1>
 <p class="sub">无人值守运行中 · 无需登录账号 · 不要关闭此服务</p>
 
 <div class="card">
@@ -103,26 +103,26 @@ $("copyBtn").onclick = async () => {
   const text = (!status.paired && status.shareText) ? status.shareText : (status.lanUrl || status.url || "");
   if (!text) { $("copyMsg").textContent = "信息尚未读取完成，请稍候"; return; }
   try {
-    const ok = await window.OPDB_HOST.copyText(text);
+    const ok = await window.EMP_HOST.copyText(text);
     $("copyMsg").textContent = ok ? "已复制，直接粘贴到老板电脑的向导里即可" : "复制失败，请手动选中复制";
   } catch (e) { $("copyMsg").textContent = "复制失败，请手动选中复制"; }
 };
 async function load() {
-  try { render(await window.OPDB_HOST.getStatus()); }
+  try { render(await window.EMP_HOST.getStatus()); }
   catch (e) { $("err").textContent = "读取状态失败：" + e.message; }
 }
 $("refreshBtn").onclick = async () => {
   try {
-    const r = await window.OPDB_HOST.refreshCode();
+    const r = await window.EMP_HOST.refreshCode();
     if (r && r.code) { $("err").textContent = ""; await load(); }
     else $("err").textContent = (r && r.error) || "刷新失败";
   } catch (e) { $("err").textContent = e.message; }
 };
 $("autostartBtn").onclick = async () => {
-  try { render(Object.assign({}, status, { autostart: await window.OPDB_HOST.toggleAutostart(!status.autostart) })); }
+  try { render(Object.assign({}, status, { autostart: await window.EMP_HOST.toggleAutostart(!status.autostart) })); }
   catch (e) { $("err").textContent = e.message; }
 };
-$("dataBtn").onclick = () => window.OPDB_HOST.openData();
+$("dataBtn").onclick = () => window.EMP_HOST.openData();
 $("resetPwdBtn").onclick = () => {
   $("newPwd").value = "";
   $("confirmPwd").value = "";
@@ -138,7 +138,7 @@ $("confirmResetBtn").onclick = async () => {
   if (p1 !== p2) { $("resetErr").textContent = "两次输入的密码不一致"; return; }
   if (!window.confirm("确认重置老板管理员密码？所有设备的旧登录态将立即失效。")) return;
   try {
-    const r = await window.OPDB_HOST.resetAdminPassword(p1);
+    const r = await window.EMP_HOST.resetAdminPassword(p1);
     if (r && r.ok) {
       $("newPwd").value = "";
       $("confirmPwd").value = "";

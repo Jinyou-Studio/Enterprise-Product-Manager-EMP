@@ -22,8 +22,8 @@ if (process.platform === "win32") {
     electron_1.app.commandLine.appendSwitch("no-sandbox");
     electron_1.app.commandLine.appendSwitch("disable-gpu-sandbox");
 }
-const CONFIG_PATH = path.join(electron_1.app.getPath("userData"), "opdb-client-config.json");
-const STARTUP_LOG = path.join(electron_1.app.getPath("userData"), "opdb-startup.log");
+const CONFIG_PATH = path.join(electron_1.app.getPath("userData"), "emp-client-config.json");
+const STARTUP_LOG = path.join(electron_1.app.getPath("userData"), "emp-startup.log");
 function errText(e) {
     if (e && typeof e === "object" && "stack" in e)
         return String(e.stack);
@@ -36,7 +36,7 @@ function writeStartupLog(msg) {
     }
     catch (e) { }
 }
-// 尽早落一条启动日志：即便后面在窗口出现前闪退，也能从 %APPDATA% 下的 opdb-startup.log 看出进程跑到了哪一步
+// 尽早落一条启动日志：即便后面在窗口出现前闪退，也能从 %APPDATA% 下的 emp-startup.log 看出进程跑到了哪一步
 writeStartupLog("进程启动：" + process.platform + "/" + process.arch + " 参数=" + process.argv.slice(1).join(" "));
 process.on("uncaughtException", (err) => {
     writeStartupLog("主进程未捕获异常：" + errText(err));
@@ -51,7 +51,7 @@ electron_1.app.on("child-process-gone", (_ev, details) => {
     catch (e) { }
 });
 const DISCOVERY_PORT = 41234;
-const DISCOVERY_MAGIC = "OPENPRODUCTDB_DISCOVER_V1";
+const DISCOVERY_MAGIC = "EMP_DISCOVER_V1";
 // 窗口 / 托盘图标：Windows、Linux 用满画布版本（与其他软件图标等大），macOS 用带留白的标准版
 const APP_ICON_PATH = path.join(__dirname, process.platform === "darwin" ? "icon.png" : "icon-win.png");
 // 无界面共享主机模式：同一个安装包通过 --host-service 启动，不显示登录页与业务界面
@@ -119,9 +119,9 @@ function checkHealth(baseUrl, timeoutMs, expectedProjectId) {
                         return resolve(false);
                     try {
                         const j = JSON.parse(raw);
-                        // 严格校验：端口 8080 上可能有别的软件返回 HTTP 200，绝不能误判为 OpenProductDB 服务端
+                        // 严格校验：端口 8080 上可能有别的软件返回 HTTP 200，绝不能误判为 EMP 服务端
                         // 若已记住项目编号，再核对是否同一套库，防止连到测试库或另一份副本
-                        const ok = !!(j && j.ok === true && j.tableId === "openproductdb" &&
+                        const ok = !!(j && j.ok === true && j.tableId === "emp" &&
                             (!expectedProjectId || !j.projectId || j.projectId === expectedProjectId));
                         resolve(ok);
                     }
@@ -248,7 +248,7 @@ function discoverUdpHosts(timeoutMs) {
             sock.on("message", (msg, rinfo) => {
                 try {
                     const d = JSON.parse(String(msg || ""));
-                    if (!d || d.magic !== "OPENPRODUCTDB_HOST_V1")
+                    if (!d || d.magic !== "EMP_HOST_V1")
                         return;
                     const port = Number(d.port) || 8080;
                     const ip = rinfo.address || (Array.isArray(d.ips) && d.ips[0]) || "";
@@ -348,12 +348,12 @@ function updateTrayMenu() {
             autostart = electron_1.app.getLoginItemSettings().openAtLogin;
         }
         catch (e) { }
-        tray.setToolTip("OpenProductDB 共享主机");
+        tray.setToolTip("EMP 共享主机");
         tray.setContextMenu(electron_1.Menu.buildFromTemplate([
             { label: "共享主机运行中（无人值守）", enabled: false },
             { label: url ? ("服务地址：" + url) : "服务启动中", enabled: false },
             { type: "separator" },
-            { label: "查看员工连接地址", click: () => createHostWindow(url) },
+            { label: "查看员工连接地址", click: () => createHostWindow() },
             {
                 label: autostart ? "取消开机自启" : "设为开机自启",
                 click: () => {
@@ -377,7 +377,7 @@ function updateTrayMenu() {
     const cfg = loadConfig();
     const activeUrl = currentServerUrl || builtinServerUrl || cfg.serverUrl || "";
     const menu = electron_1.Menu.buildFromTemplate([
-        { label: activeUrl ? ("已连接：" + activeUrl) : "OpenProductDB 客户端", enabled: false },
+        { label: activeUrl ? ("已连接：" + activeUrl) : "EMP 客户端", enabled: false },
         { type: "separator" },
         {
             label: "显示主窗口",
@@ -486,10 +486,10 @@ function ensureTray() {
         if (!img.isEmpty())
             img = img.resize({ width: 18, height: 18 });
         tray = new electron_1.Tray(img);
-        tray.setToolTip("OpenProductDB");
+        tray.setToolTip("EMP");
         tray.on("click", () => {
             if (HOST_SERVICE_MODE) {
-                createHostWindow(currentServerUrl || builtinServerUrl);
+                createHostWindow();
                 return;
             }
             if (!mainWin || mainWin.isDestroyed())
@@ -518,14 +518,14 @@ function findLegacyServerPaths() {
         path.resolve(exeDir, ".."),
         path.resolve(exeDir, "..", ".."),
         path.resolve(exeDir, "..", "..", ".."),
-        path.join(home, "Desktop", "OpenProductDB"),
-        path.join(home, "Downloads", "OpenProductDB"),
-        path.join(home, "Documents", "OpenProductDB"),
-        path.join(home, "Documents", "Antigravity", "OpenProductDB"),
-        path.join(home, "OpenProductDB")
+        path.join(home, "Desktop", "EMP"),
+        path.join(home, "Downloads", "EMP"),
+        path.join(home, "Documents", "EMP"),
+        path.join(home, "Documents", "Antigravity", "EMP"),
+        path.join(home, "EMP")
     ];
     if (process.platform === "win32") {
-        candidateRoots.push("D:\\OpenProductDB", "C:\\OpenProductDB", "E:\\OpenProductDB");
+        candidateRoots.push("D:\\EMP", "C:\\EMP", "E:\\EMP");
     }
     if (!electron_1.app.isPackaged) {
         candidateRoots.unshift(path.resolve(__dirname, ".."));
@@ -597,7 +597,7 @@ async function startBuiltinServer() {
     const serverPath = getBuiltinServerPath();
     if (!fs.existsSync(serverPath)) {
         writeStartupLog("内置服务端文件缺失：" + serverPath);
-        throw new Error("内置服务端文件缺失：" + serverPath + "\n请重新安装最新版本 OpenProductDB。");
+        throw new Error("内置服务端文件缺失：" + serverPath + "\n请重新安装最新版本 EMP。");
     }
     const port = await findFreePort(8080);
     const targetUrl = "http://127.0.0.1:" + port;
@@ -610,11 +610,11 @@ async function startBuiltinServer() {
         DISABLE_DISCOVERY: wantShareLan ? "0" : "1"
     });
     builtinShareLan = wantShareLan;
-    if (legacy.dataDirs.length > 0 && !env.OPDB_LEGACY_DATA_DIR) {
-        env.OPDB_LEGACY_DATA_DIR = legacy.dataDirs.join(path.delimiter);
+    if (legacy.dataDirs.length > 0 && !env.EMP_LEGACY_DATA_DIR) {
+        env.EMP_LEGACY_DATA_DIR = legacy.dataDirs.join(path.delimiter);
     }
-    if (legacy.cfgFiles.length > 0 && !env.OPDB_LEGACY_STORAGE_CONFIG_FILE) {
-        env.OPDB_LEGACY_STORAGE_CONFIG_FILE = legacy.cfgFiles.join(path.delimiter);
+    if (legacy.cfgFiles.length > 0 && !env.EMP_LEGACY_STORAGE_CONFIG_FILE) {
+        env.EMP_LEGACY_STORAGE_CONFIG_FILE = legacy.cfgFiles.join(path.delimiter);
     }
     // 不硬传 DATA_DIR，由 server.js 自行按 DATA_DIR > USER_DATA_HOME/storage-config.json > USER_DATA_HOME 解析
     delete env.DATA_DIR;
@@ -727,7 +727,7 @@ async function startHostService() {
         url = await startBuiltinServer();
     }
     catch (e) {
-        electron_1.dialog.showErrorBox("OpenProductDB 共享主机启动失败", (e && typeof e === "object" && "message" in e) ? String(e.message) : String(e));
+        electron_1.dialog.showErrorBox("EMP 共享主机启动失败", (e && typeof e === "object" && "message" in e) ? String(e.message) : String(e));
         electron_1.app.quit();
         return;
     }
@@ -740,9 +740,9 @@ async function startHostService() {
     }
     ensureTray();
     if (!HOST_SILENT)
-        createHostWindow(url);
+        createHostWindow();
 }
-function createHostWindow(baseUrl) {
+function createHostWindow() {
     if (hostWin && !hostWin.isDestroyed()) {
         hostWin.show();
         hostWin.focus();
@@ -754,7 +754,7 @@ function createHostWindow(baseUrl) {
         minWidth: 420,
         minHeight: 460,
         backgroundColor: "#FBF7F0",
-        title: "OpenProductDB 共享主机",
+        title: "EMP 共享主机",
         icon: APP_ICON_PATH,
         webPreferences: {
             preload: path.join(__dirname, "host-preload.js"),
@@ -791,18 +791,6 @@ function loadWorkspaceUrl(target, mode, hash) {
         }
     }
     catch (e) { }
-}
-function startBuiltinWorkspace(fallbackOnError) {
-    return startBuiltinServer().then(url => {
-        loadWorkspaceUrl(url, "builtin");
-        return url;
-    }).catch(e => {
-        if (fallbackOnError) {
-            electron_1.dialog.showErrorBox("OpenProductDB 启动失败", (e && typeof e === "object" && "message" in e) ? String(e.message) : String(e));
-            openServerDialog(true);
-        }
-        return "";
-    });
 }
 async function tryConnectSharedHost(forceDiscover, allowSubnetScan) {
     const cfg = loadConfig();
@@ -845,7 +833,7 @@ async function connectAndLoadWorkspace() {
     catch (e) {
         const msg = (e && typeof e === "object" && "message" in e) ? String(e.message) : String(e);
         writeStartupLog("启动失败：" + msg + "\n诊断日志：" + STARTUP_LOG);
-        electron_1.dialog.showErrorBox("OpenProductDB 启动失败", msg + "\n\n诊断日志：" + STARTUP_LOG);
+        electron_1.dialog.showErrorBox("EMP 启动失败", msg + "\n\n诊断日志：" + STARTUP_LOG);
         openServerDialog(true);
         return;
     }
@@ -1003,7 +991,7 @@ function createMainWindow(initialUrl, initialHash) {
         minWidth: 1024,
         minHeight: 680,
         backgroundColor: "#F5F5F7",
-        title: "OpenProductDB",
+        title: "EMP",
         icon: APP_ICON_PATH,
         // Windows 不再用原生 titleBarOverlay（它会把右上角画成一整块纯色，跟页面背景对不上），
         // 改为隐藏原生标题栏，由页面自绘透明的最小化/最大化/关闭按钮（悬停才显底色）。
@@ -1047,7 +1035,7 @@ function openServerDialog(exitIfEmpty) {
         backgroundColor: "#FFFFFF",
         titleBarStyle: isMac ? "hiddenInset" : "default",
         trafficLightPosition: isMac ? { x: 14, y: 14 } : undefined,
-        title: "连接 OpenProductDB 服务端",
+        title: "连接 EMP 服务端",
         webPreferences: {
             preload: path.join(__dirname, "preload.js"),
             contextIsolation: true,
@@ -1076,7 +1064,7 @@ function triggerMacAutoReinstall(mountPoint, mountedAppPath) {
     if (!currentAppBundle.endsWith(".app") || !fs.existsSync(mountedAppPath))
         return;
     handlingAutoReinstall = true;
-    const scriptPath = path.join(os.tmpdir(), "opdb-reinstall-" + Date.now() + ".sh");
+    const scriptPath = path.join(os.tmpdir(), "emp-reinstall-" + Date.now() + ".sh");
     const script = [
         "#!/bin/sh",
         "PID=" + process.pid,
@@ -1104,7 +1092,7 @@ function startMacDmgWatcher() {
     const listMountedDmgDirs = () => {
         try {
             return fs.readdirSync("/Volumes")
-                .filter(n => n.startsWith("OpenProductDB"))
+                .filter(n => n.startsWith("EMP"))
                 .map(n => path.join("/Volumes", n));
         }
         catch (e) {
@@ -1118,7 +1106,7 @@ function startMacDmgWatcher() {
         for (const mp of listMountedDmgDirs()) {
             if (knownAtStart.has(mp))
                 continue;
-            const appInVol = path.join(mp, "OpenProductDB.app");
+            const appInVol = path.join(mp, "EMP.app");
             if (fs.existsSync(appInVol)) {
                 triggerMacAutoReinstall(mp, appInVol);
                 return;
@@ -1268,7 +1256,7 @@ electron_1.ipcMain.handle("desktop:host-open-data", async () => {
 electron_1.ipcMain.handle("desktop:open-mode-dialog", () => { openServerDialog(false); return true; });
 electron_1.ipcMain.handle("desktop:discover-hosts", () => discoverServers(1800));
 // 一键接入 AI Agent：客户端代劳写桥接文件与官方 MCP 配置，员工不用碰隐藏目录与 JSON
-const AI_KEY_FILE = path.join(electron_1.app.getPath("userData"), "opdb-ai-key.json");
+const AI_KEY_FILE = path.join(electron_1.app.getPath("userData"), "emp-ai-key.json");
 electron_1.ipcMain.handle("desktop:get-ai-key", () => {
     try {
         return String(JSON.parse(fs.readFileSync(AI_KEY_FILE, "utf8")).apiKey || "");
@@ -1304,23 +1292,23 @@ electron_1.ipcMain.handle("desktop:ai-quick-setup", async (_ev, opts) => {
     const meta = AI_QUICK.AI_QUICK_TOOLS[tool];
     if (!meta)
         return { error: "暂不支持该工具一键接入，请使用下方手动配置" };
-    if (!/^sk_opdb_[A-Za-z0-9]{20,}$/.test(apiKey))
-        return { error: "请先粘贴正确的 sk_opdb_... 接入密钥" };
+    if (!/^sk_emp_[A-Za-z0-9]{20,}$/.test(apiKey))
+        return { error: "请先粘贴正确的 sk_emp_... 接入密钥" };
     const configFile = AI_QUICK.aiToolConfigPath(tool);
     const url = currentServerUrl || builtinServerUrl || "";
     if (!url)
         return { error: "客户端尚未连接服务端，请稍后再试" };
     try {
         const hostScript = await fetchTextUrl(url, "/api/ai/bridge.js?key=" + encodeURIComponent(apiKey), 4000);
-        if (!hostScript || hostScript.indexOf("OPENPRODUCTDB_DISCOVER_V1") < 0) {
+        if (!hostScript || hostScript.indexOf("EMP_DISCOVER_V1") < 0) {
             return { error: "获取桥接文件失败，请确认与服务端连接正常" };
         }
-        const bridgePath = path.join(os.homedir(), "opdb-mcp-bridge.js");
+        const bridgePath = path.join(os.homedir(), "emp-mcp-bridge.js");
         const tmpBridge = bridgePath + ".tmp-" + Date.now();
         fs.writeFileSync(tmpBridge, hostScript, "utf8");
         fs.renameSync(tmpBridge, bridgePath);
         const cmd = process.execPath;
-        const envObj = { ELECTRON_RUN_AS_NODE: "1", OPDB_API_KEY: apiKey };
+        const envObj = { ELECTRON_RUN_AS_NODE: "1", EMP_API_KEY: apiKey };
         if (tool === "codex") {
             const entry = AI_QUICK.buildCodexEntry(cmd, bridgePath, apiKey);
             const raw = fs.existsSync(configFile) ? fs.readFileSync(configFile, "utf8") : "";
@@ -1382,10 +1370,10 @@ electron_1.ipcMain.handle("desktop:save-config", async (_ev, next) => {
             h.rememberToken = String(handoff.rememberToken);
         if (handoff.account)
             h.account = String(handoff.account);
-        handoffHash = "opdb_pair=" + encodeURIComponent(JSON.stringify(h));
+        handoffHash = "emp_pair=" + encodeURIComponent(JSON.stringify(h));
     }
     else if (handoff && typeof handoff === "object" && handoff.joined) {
-        handoffHash = "opdb_joined=1";
+        handoffHash = "emp_joined=1";
     }
     loadWorkspaceUrl(url, "shared", handoffHash);
     return merged;
@@ -1397,7 +1385,7 @@ if (!gotSingleLock) {
 else {
     electron_1.app.on("second-instance", () => {
         if (HOST_SERVICE_MODE) {
-            createHostWindow(currentServerUrl || builtinServerUrl);
+            createHostWindow();
             return;
         }
         if (!mainWin || mainWin.isDestroyed())

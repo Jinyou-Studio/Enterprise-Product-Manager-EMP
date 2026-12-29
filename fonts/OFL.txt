@@ -1,4 +1,4 @@
-OpenProductDB bundled fonts — SIL Open Font License 1.1
+EMP bundled fonts — SIL Open Font License 1.1
 ========================================================
 
 1) Noto Sans SC (NotoSansSC-subset.woff2)

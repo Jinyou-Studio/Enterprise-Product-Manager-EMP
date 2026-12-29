@@ -1,15 +1,15 @@
 {
-  "name": "OpenProductDB · 产品数据库管理系统",
-  "short_name": "OpenProductDB",
-  "description": "开源私有化企业产品数据库、多 SKU 规格、采购订货、库存与条码管理系统",
+  "name": "Enterprise Product Manager (EMP)",
+  "short_name": "EMP",
+  "description": "EMP · Enterprise Product Manager 企业产品管理系统：多 SKU 规格、采购订货、库存与条码管理",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F5F5F7",
-  "theme_color": "#F5F5F7",
+  "background_color": "#F5F7FB",
+  "theme_color": "#1D4ED8",
   "icons": [
     {
-      "src": "app-icon.png",
+      "src": "emp-icon.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

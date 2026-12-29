@@ -1,4 +1,4 @@
-# OpenProductDB Nginx 反向代理 + HTTPS 示例
+# EMP Nginx 反向代理 + HTTPS 示例
 # 公网部署时建议将 systemd 中的 HOST 改为 127.0.0.1，只由 Nginx 对外提供服务
 
 server {

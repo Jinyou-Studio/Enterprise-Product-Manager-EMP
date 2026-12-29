@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title OpenProductDB · 开源产品数据库管理系统（局域网共享主机）
+title EMP · Enterprise Product Manager 企业产品管理系统（局域网共享主机）
 cd /d "%~dp0"
 where node >nul 2>nul
 if errorlevel 1 (
@@ -9,6 +9,6 @@ if errorlevel 1 (
   exit /b 1
 )
 if "%PORT%"=="" set PORT=8080
-echo 正在启动OpenProductDB（端口 %PORT%）...
+echo 正在启动EMP（端口 %PORT%）...
 node "%~dp0server.js"
 pause

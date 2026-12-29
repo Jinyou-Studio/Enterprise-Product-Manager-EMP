@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from "electron";
 
-contextBridge.exposeInMainWorld("OPDB_HOST", {
+contextBridge.exposeInMainWorld("EMP_HOST", {
   getStatus: (): Promise<Record<string, unknown>> => ipcRenderer.invoke("desktop:host-status"),
   refreshCode: (): Promise<unknown> => ipcRenderer.invoke("desktop:host-refresh-code"),
   resetAdminPassword: (password: string): Promise<unknown> => ipcRenderer.invoke("desktop:host-reset-admin-password", password),

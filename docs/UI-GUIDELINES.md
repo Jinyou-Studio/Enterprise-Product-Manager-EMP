@@ -1,6 +1,6 @@
-# OpenProductDB UI 规范（AI 开发前必读）
+# EMP UI 规范（AI 开发前必读）
 
-> 任何 AI / 开发者在改 OpenProductDB 的界面、图标、登录页、弹窗、桌面窗口外壳之前，必须先把本文档读完再动手。
+> 任何 AI / 开发者在改 EMP 的界面、图标、登录页、弹窗、桌面窗口外壳之前，必须先把本文档读完再动手。
 > 这里记录的每条规则都来自已发生过的真实问题，**不是建议，是验收红线**。违反任一条 = 返工。
 
 ---
@@ -14,8 +14,8 @@
 | `desktop-app/icon.png` | 1024×1024 RGBA，**四周保留约 10% 透明留白**（内容约 830px） | macOS（Dock 图标必须按苹果规范留白） |
 | `desktop-app/icon-win.png` | 1024×1024 RGBA，**内容满画布（alpha bbox = 0,0,1024,1024）** | Windows / Linux 窗口、任务栏、托盘、安装包 |
 | `desktop-app/build/icon-win.ico` | 含 **16 / 24 / 32 / 48 / 64 / 128 / 256** 共 7 档，每档同样满画布 | Windows exe 内嵌图标、桌面快捷方式、任务栏、安装器 |
-| `app-icon.png` | 512×512、满画布（无透明边） | Web / PWA manifest |
-| `mobile-app/icon.png`、`logo-mark.png` 等 | 按各自用途 | 移动端 / 品牌区，不要混用为桌面图标 |
+| `emp-icon.png` | 512×512、满画布（无透明边） | Web / PWA manifest |
+| `mobile-app/icon.png`、`emp-logo-mark.png` 等 | 按各自用途 | 移动端 / 品牌区，不要混用为桌面图标 |
 
 ### 1.2 硬性规则
 
@@ -53,7 +53,7 @@ for p in ["desktop-app/icon-win.png", "desktop-app/icon.png"]:
 - `icon-win.png` 的 bbox 必须是 `(0, 0, 1024, 1024)`；
 - `build/icon-win.ico` 用 `file` 或 PIL 确认包含 7 个尺寸；
 - 打 32px / 48px 缩略图与旧版对比，新图应比旧图视觉大 ~20%，与 Edge / 微信等常见软件并列时不显小；
-- Windows 打包后检查 `win-unpacked/OpenProductDB.exe` 图标与安装版快捷方式（旧安装升级后 Explorer 可能短暂缓存旧图标，测试时用全新安装或刷新图标缓存）。
+- Windows 打包后检查 `win-unpacked/EMP.exe` 图标与安装版快捷方式（旧安装升级后 Explorer 可能短暂缓存旧图标，测试时用全新安装或刷新图标缓存）。
 
 ### 1.5 设计师交付规格（只收 4 类母版，禁止自由发挥）
 
@@ -75,19 +75,19 @@ for p in ["desktop-app/icon-win.png", "desktop-app/icon.png"]:
 
 - 母版目录：`/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料/Logo母版/`，只放发给设计师替换的文件（`01-横版全称Logo.svg/.png`、`02-图形标.svg/.png`、`03-方形应用图标.png`、`04-深色底反白Logo.png`、`04-深色底反白图形标.png`、`说明.md`）。
 - 通用派生脚本：`/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料/一键派生.py`（不绑定任何项目，只往 `--out` 指定的目录输出通用图标包，默认系统临时目录）。
-- 通用规范 / 设计师说明也在该目录（`UI-GUIDELINES.md` 通用版、`Logo母版/说明.md`），本文件是 OpenProductDB 专属条目。
+- 通用规范 / 设计师说明也在该目录（`UI-GUIDELINES.md` 通用版、`Logo母版/说明.md`），本文件是 EMP 专属条目。
 
 ```bash
 cd "/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料"
 python3 一键派生.py --check                          # 校验母版（重点：02-图形标 满画布 100%）
 python3 一键派生.py --out /tmp/logo-kit              # 派生通用图标包（不写项目）
 # 再按本项目路径放置：
-#   logo/logo-full.png        -> logo-full.png
-#   logo/logo-mark.png        -> logo-mark.png
+#   logo/emp-logo-light.png        -> emp-logo-light.png
+#   logo/emp-logo-mark.png        -> emp-logo-mark.png
 #   windows/icon-win.png      -> desktop-app/icon-win.png
 #   windows/icon-win.ico      -> desktop-app/build/icon-win.ico
 #   macos/icon-mac.png        -> desktop-app/icon.png
-#   web/app-icon-512.png      -> app-icon.png
+#   web/app-icon-512.png      -> emp-icon.png
 #   android/mipmap-*/         -> mobile-app/android/app/src/main/res/mipmap-*/
 #   android/splash/*/         -> mobile-app/android/app/src/main/res/drawable*/
 # 然后在项目根执行 python3 scripts/assemble.py，再按第 5 节验证
@@ -132,7 +132,7 @@ python3 一键派生.py --out /tmp/logo-kit              # 派生通用图标包
 4. 应用内所有 `.modal-close` 必须保持透明底、hover 才显底色，不允许出现常驻色块。
 5. **Windows 专属布局**：`body.app-desktop.os-win .side-brand` 需要 `padding:10px 14px 10px 16px; height:auto; min-height:64px; align-items:center`（避免品牌区贴顶被裁）；折叠态左右 padding 归零保持图标居中。
 6. **已确认的天气卡样式（不要改回去）**：`ov-hero-weather` 是 hero 内嵌半透明毛玻璃卡片，圆角 16，不贴边；三行（地点+时钟 / 图标+温度+描述+风力标签 / 日期+温差）之间用 `1px rgba(255,255,255,.22)` 分层线；`.ov-wx-tag[hidden]{display:none}` 必须保留（否则 hidden 被 inline-flex 覆盖）；≤1180px 单列时 `align-items:stretch`。
-7. 首次进入/登录（含老版本升级）自动弹一次初始设置引导（`OB_DONE_KEY = "opdb_onboarding_v1"`）；注册管理员成功后也要自动弹出；手动入口在头像菜单里保留。
+7. 首次进入/登录（含老版本升级）自动弹一次初始设置引导（`OB_DONE_KEY = "emp_onboarding_v1"`）；注册管理员成功后也要自动弹出；手动入口在头像菜单里保留。
 
 ---
 
@@ -141,11 +141,11 @@ python3 一键派生.py --out /tmp/logo-kit              # 派生通用图标包
 1. `python3 scripts/assemble.py` 必须输出 `PASS: inline script` 和 `PASS: server.js`；改了 `server.js` / `desktop-app/main.js` 还要 `node --check`。
 2. **真服务端 + 临时数据目录 + 无头 Chrome 实测**，不要只看代码或静态截图：
    ```bash
-   PORT=8391 DATA_DIR=/tmp/opdb-check-data DISABLE_DISCOVERY=1 node server.js
+   PORT=8391 DATA_DIR=/tmp/emp-check-data DISABLE_DISCOVERY=1 node server.js
    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new \
      --no-sandbox --disable-gpu --disable-dev-shm-usage \
      --remote-debugging-port=9333 --remote-allow-origins=* \
-     --user-data-dir=/tmp/opdb-chrome about:blank
+     --user-data-dir=/tmp/emp-chrome about:blank
    ```
    - 注意：无头 Chrome 不加 `--no-sandbox --disable-gpu --disable-dev-shm-usage` 会出现 `Inspector.targetCrashed` / CDP 无响应；Node 22 自带 `WebSocket` 可直连 CDP，无需装 puppeteer。
 3. **验收矩阵**：1366×768、1280×720、1024×680（桌面最小窗）、900×700、390×844（手机）；外加 `body.app-desktop.os-win` Windows 外框态和 `body.theme-dark` 深色态。所有尺寸都要截图，并程序化检查重叠（取 `getBoundingClientRect` 算相交面积）与 `scrollWidth <= innerWidth`。

@@ -3,7 +3,7 @@ chcp 65001 >nul
 setlocal
 set "APP_DIR=%~dp0"
 set "STARTUP_DIR=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup"
-set "VBS_FILE=%STARTUP_DIR%\OpenProductDB.vbs"
+set "VBS_FILE=%STARTUP_DIR%\EMP.vbs"
 
 if /I "%~1"=="uninstall" (
   if exist "%VBS_FILE%" del /f /q "%VBS_FILE%"

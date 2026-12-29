@@ -1,12 +1,12 @@
 #!/bin/zsh
-# OpenProductDB · 开源产品数据库管理系统 —— macOS 开机自启动安装/卸载脚本
+# EMP · Enterprise Product Manager 企业产品管理系统 —— macOS 开机自启动安装/卸载脚本
 # 用法：
 #   安装并立即启动：/bin/zsh install-autostart-mac.sh
 #   卸载开机自启动：/bin/zsh install-autostart-mac.sh uninstall
 set -euo pipefail
 
 DIR="${0:A:h}"
-LABEL="com.openproductdb.server"
+LABEL="com.emp.server"
 PLIST="$HOME/Library/LaunchAgents/${LABEL}.plist"
 PORT="${PORT:-8080}"
 

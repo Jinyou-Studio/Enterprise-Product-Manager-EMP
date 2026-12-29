@@ -7,7 +7,7 @@ export interface AiToolMeta { name: string; restart: string; }
 export const AI_QUICK_TOOLS: Record<string, AiToolMeta> = {
   cursor: { name: "Cursor", restart: "重启 Cursor（或 Cmd/Ctrl+Shift+P → Reload Window）" },
   workbuddy: { name: "WorkBuddy", restart: "在插件 → MCP 服务器中点击「信任」或重启 WorkBuddy" },
-  acciowork: { name: "AccioWork", restart: "重启 AccioWork，在「设置 → 工具与 MCP」里确认 openproductdb 已启用" },
+  acciowork: { name: "AccioWork", restart: "重启 AccioWork，在「设置 → 工具与 MCP」里确认 emp 已启用" },
   antigravity: { name: "Antigravity", restart: "回到 Antigravity 执行 Developer: Reload Window（或重启 Antigravity）" },
   trae: { name: "TRAE", restart: "重启 TRAE，或在「设置 → MCP」里刷新一下列表" },
   codebuddy: { name: "腾讯 CodeBuddy", restart: "回到「我的 MCP」点连接，或重启 CodeBuddy" },
@@ -124,15 +124,15 @@ export function tomlQuote(s: unknown): string {
 }
 
 export function buildCodexEntry(cmd: string, bridgePath: string, apiKey: string): string {
-  return "[mcp_servers.openproductdb]\n" +
+  return "[mcp_servers.emp]\n" +
     "command = \"" + tomlQuote(cmd) + "\"\n" +
     "args = [\"" + tomlQuote(bridgePath) + "\"]\n" +
-    "env = { ELECTRON_RUN_AS_NODE = \"1\", OPDB_API_KEY = \"" + tomlQuote(apiKey) + "\" }\n";
+    "env = { ELECTRON_RUN_AS_NODE = \"1\", EMP_API_KEY = \"" + tomlQuote(apiKey) + "\" }\n";
 }
 
 export function mergeCodexToml(raw: unknown, entry: string): string {
   const src = String(raw || "");
-  const sec = /\[mcp_servers\.openproductdb\]([\s\S]*?)(?=\n\[|\s*$)/;
+  const sec = /\[mcp_servers\.emp\]([\s\S]*?)(?=\n\[|\s*$)/;
   return sec.test(src)
     ? src.replace(sec, entry.trimEnd() + "\n")
     : src.replace(/\s*$/, "") + "\n\n" + entry.trimEnd() + "\n";
@@ -142,7 +142,7 @@ export function mergeMcpJson(raw: unknown, entry: Record<string, unknown>): stri
   let obj: Record<string, unknown> = {};
   try { obj = (JSON.parse(String(raw || "")) as Record<string, unknown>) || {}; } catch (e) { obj = {}; }
   if (!obj.mcpServers || typeof obj.mcpServers !== "object" || Array.isArray(obj.mcpServers)) obj.mcpServers = {};
-  (obj.mcpServers as Record<string, unknown>).openproductdb = entry;
+  (obj.mcpServers as Record<string, unknown>).emp = entry;
   return JSON.stringify(obj, null, 2) + "\n";
 }
 
@@ -154,7 +154,7 @@ export function buildAccioEntry(cmd: string, bridgePath: string, apiKey: string)
     register_mode: "gateway",
     command: [cmd],
     args: [bridgePath],
-    environment: { ELECTRON_RUN_AS_NODE: "1", OPDB_API_KEY: apiKey },
+    environment: { ELECTRON_RUN_AS_NODE: "1", EMP_API_KEY: apiKey },
     transport: "stdio"
   };
 }
@@ -163,14 +163,14 @@ export function mergeAccioJson(raw: unknown, entry: Record<string, unknown>): st
   let obj: Record<string, unknown> = {};
   try { obj = (JSON.parse(String(raw || "")) as Record<string, unknown>) || {}; } catch (e) { obj = {}; }
   if (!obj.servers || typeof obj.servers !== "object" || Array.isArray(obj.servers)) obj.servers = {};
-  (obj.servers as Record<string, unknown>).openproductdb = entry;
+  (obj.servers as Record<string, unknown>).emp = entry;
   return JSON.stringify(obj, null, 2) + "\n";
 }
 
 export function writeConfigAtomic(file: string, content: string): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   if (fs.existsSync(file)) {
-    fs.copyFileSync(file, file + ".opdb-backup-" + Date.now());
+    fs.copyFileSync(file, file + ".emp-backup-" + Date.now());
   }
   const tmp = file + ".tmp-" + Date.now() + "-" + process.pid;
   fs.writeFileSync(tmp, content, "utf8");

@@ -113,7 +113,7 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
           mkdir -p ../dist
-          cp app/build/outputs/apk/debug/app-debug.apk "../dist/OpenProductDB-${VER}-android.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "../dist/EMP-${VER}-android.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: mobile-android
@@ -162,7 +162,7 @@ jobs:
           fi
           mkdir -p Payload ../../dist
           cp -R build/Build/Products/Release-iphoneos/App.app Payload/App.app
-          zip -qry "../../dist/OpenProductDB-${VER}-ios-unsigned.ipa" Payload
+          zip -qry "../../dist/EMP-${VER}-ios-unsigned.ipa" Payload
       - uses: actions/upload-artifact@v4
         with:
           name: mobile-ios

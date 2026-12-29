@@ -1,5 +1,5 @@
 #!/bin/zsh
-# OpenProductDB · 开源产品数据库管理系统 局域网共享服务器
+# EMP · Enterprise Product Manager 企业产品管理系统 局域网共享服务器
 # 用法：/bin/zsh start.sh        （默认 8080）
 #       PORT=9000 /bin/zsh start.sh
 set -euo pipefail

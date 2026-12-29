@@ -1,4 +1,4 @@
-declare const __OPDB_CN_GEO_JSON__: Record<string, unknown>;
+declare const __EMP_CN_GEO_JSON__: Record<string, unknown>;
 
 /** Dynamically shaped persisted record (user-defined Chinese column names). */
 type Row = { [key: string]: any };
@@ -46,8 +46,8 @@ interface HostBridge {
 interface Window {
   BarcodeDetector?: new (opts: unknown) => { detect(v: unknown): Promise<Array<{ rawValue?: string }>> };
   Capacitor?: unknown;
-  OPDB_DESKTOP?: DesktopBridge;
-  OPDB_HOST?: HostBridge;
+  EMP_DESKTOP?: DesktopBridge;
+  EMP_HOST?: HostBridge;
   ZXingBrowser?: { BrowserMultiFormatReader: new () => { decodeFromVideoDevice(deviceId: string | null, el: Element, cb: (result: unknown, err: unknown, controls: unknown) => void): Promise<unknown>; reset(): void } };
 }
 interface EventTarget {
@@ -59,7 +59,7 @@ interface EventTarget {
   _skuRows: any; _t: any; type: any;
 }
 interface Element { hidden: boolean; style: CSSStyleDeclaration; click(): void; }
-interface Window { OpdbLan?: unknown; }
+interface Window { EMPLan?: unknown; }
 interface AppEl { type: string; alt: string; open: boolean; }
 
 interface ParentNode { classList: DOMTokenList; }
@@ -82,11 +82,12 @@ interface State {
 
   var BRAND_ASSETS = {
     mark: "{{LOGO_MARK_DATA_URI}}",
-    full: "{{LOGO_FULL_DATA_URI}}"
+    full: "{{LOGO_FULL_DATA_URI}}",
+    fullDark: "{{LOGO_FULL_DARK_DATA_URI}}"
   };
 
   var TABLE_META = {
-    databaseId: "openproductdb",
+    databaseId: "emp",
     title: "产品管理数据库",
     required: ["产品货号", "产品中文名称", "SKU号", "产品规格", "产品成本价", "成本货币", "成本单位"],
     currencyOptions: ["RMB", "USD", "EUR", "GBP", "JPY"]
@@ -110,16 +111,16 @@ interface State {
   var TAG_COLORS = ["#0071E3","#34C759","#FF9500","#FF3B30","#AF52DE","#5856D6","#00C7BE","#8E8E93"];
 
   var SERVER_MODE = false;
-  var AUTH_TOKEN_KEY = "opdb_auth_token_" + TABLE_META.databaseId;
-  var REMEMBER_KEY = "opdb_remember_" + TABLE_META.databaseId;
-  var LAST_ACCT_KEY = "opdb_last_acct_" + TABLE_META.databaseId;
-  var ACCOUNTS_KEY = "opdb_employees_" + TABLE_META.databaseId;
-  var SESSION_KEY = "opdb_session_" + TABLE_META.databaseId;
-  var STORAGE_KEY = "opdb_products_" + TABLE_META.databaseId;
-  var META_KEY = "opdb_meta_" + TABLE_META.databaseId;
-  var AUDIT_KEY = "opdb_audit_" + TABLE_META.databaseId;
-  var ORDERS_KEY = "opdb_orders_" + TABLE_META.databaseId;
-  var DRAFT_KEY_PREFIX = "opdb_form_draft_" + TABLE_META.databaseId + "_";
+  var AUTH_TOKEN_KEY = "emp_auth_token_" + TABLE_META.databaseId;
+  var REMEMBER_KEY = "emp_remember_" + TABLE_META.databaseId;
+  var LAST_ACCT_KEY = "emp_last_acct_" + TABLE_META.databaseId;
+  var ACCOUNTS_KEY = "emp_employees_" + TABLE_META.databaseId;
+  var SESSION_KEY = "emp_session_" + TABLE_META.databaseId;
+  var STORAGE_KEY = "emp_products_" + TABLE_META.databaseId;
+  var META_KEY = "emp_meta_" + TABLE_META.databaseId;
+  var AUDIT_KEY = "emp_audit_" + TABLE_META.databaseId;
+  var ORDERS_KEY = "emp_orders_" + TABLE_META.databaseId;
+  var DRAFT_KEY_PREFIX = "emp_form_draft_" + TABLE_META.databaseId + "_";
   var DEFAULT_COMPANY: Record<string, Dyn> = {
     name: "示例企业有限公司",
     enName: "Example Enterprise Co., Ltd.",
@@ -158,11 +159,11 @@ interface State {
     if(!list.length){
       return {
         mark: BRAND_ASSETS.mark,
-        full: BRAND_ASSETS.full,
+        full: isDark ? BRAND_ASSETS.fullDark : BRAND_ASSETS.full,
         lightFull: BRAND_ASSETS.full,
-        darkFull: BRAND_ASSETS.full,
+        darkFull: BRAND_ASSETS.fullDark,
         print: BRAND_ASSETS.full,
-        hero: BRAND_ASSETS.full,
+        hero: isDark ? BRAND_ASSETS.fullDark : BRAND_ASSETS.full,
         assignments: {},
         usageMap: usageMap
       };
@@ -239,7 +240,7 @@ interface State {
       if(item && usageMap[item.id]) usageMap[item.id].push(slotTagNames[k]);
     });
     var lightFull = (assignments.full_light && assignments.full_light.url) || BRAND_ASSETS.full;
-    var darkFull = (assignments.full_dark && assignments.full_dark.url) || lightFull;
+    var darkFull = (assignments.full_dark && assignments.full_dark.url) || BRAND_ASSETS.fullDark;
     return {
       mark: (assignments.mark && assignments.mark.url) || BRAND_ASSETS.mark,
       full: isDark ? darkFull : lightFull,
@@ -258,7 +259,7 @@ interface State {
   function applyBrandLogos(opts?: Row): void {
     var co = getCompanyProfile();
     var logos = getBrandLogos();
-    var altText = co.name || "OpenProductDB";
+    var altText = co.name || "EMP";
     var setImg = function(id: Dyn, src: Dyn){
       var el = $(id);
       if(!el) return;
@@ -276,7 +277,7 @@ interface State {
     if($("appFavicon")) $("appFavicon").href = logos.mark;
     if($("appAppleIcon")) $("appAppleIcon").href = logos.mark;
   }
-  var SIDE_COLLAPSE_KEY = "opdb_side_collapsed";
+  var SIDE_COLLAPSE_KEY = "emp_side_collapsed";
 
   function $(id?: string): AppEl { return document.getElementById(id) as unknown as AppEl; }
   function esc(v?: unknown): string {
@@ -316,8 +317,6 @@ interface State {
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">' + (shapes[kind] || shapes.fence) + '</svg>');
   }
 
-  var SAMPLE_RECORDS = [];
-
   var ALL_PERMS = [
     { id:"prod:view", label:"浏览产品与看板" },
     { id:"prod:create", label:"录入/新增产品" },
@@ -343,8 +342,6 @@ interface State {
     { id:"shipper", name:"发货员", builtin:true, desc:"仓库工人：仅录入基础产品数据、扫码出库及打印条码", permissions:["prod:view","prod:create","inv:out","barcode:print"], manageableRoles:[] },
     { id:"viewer", name:"只读访客", builtin:true, desc:"仅可浏览数据，不可修改或导出", permissions:["prod:view"], manageableRoles:[] }
   ];
-  var DEFAULT_EMPLOYEES = [];
-
   var DEFAULT_PO_COLUMNS = [
     { key:"index", label:"序号", visible:true, width:6, align:"center" },
     { key:"code", label:"产品货号", visible:true, width:11, align:"center" },
@@ -1458,7 +1455,7 @@ interface State {
   var splashTimer: Dyn = null, splashLeave: Dyn = null, splashDone: Dyn = null, splashBusy = false;
   function playSplash(onDone?: Dyn){
     var splashEnabled = true;
-    try{ var pr = JSON.parse(localStorage.getItem("opdb_prefs_v1") || "{}"); if(pr.splash === false) splashEnabled = false; }catch(e){}
+    try{ var pr = JSON.parse(localStorage.getItem("emp_prefs_v1") || "{}"); if(pr.splash === false) splashEnabled = false; }catch(e){}
     if(!splashEnabled || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)){ if(onDone) onDone(); return; }
     var sp = $("brandSplash"); splashDone = onDone || null; splashBusy = true;
     clearTimeout(splashTimer); clearTimeout(splashLeave);
@@ -1521,7 +1518,6 @@ interface State {
       var qOrd = document.querySelector('[data-ov-quick="order"]'); if(qOrd) qOrd.hidden = !canPo;
       var qExp = document.querySelector('[data-ov-quick="export"]'); if(qExp) qExp.hidden = !canExp;
       /* 同步桌面软件底部账号卡片 & 手机软件「我的」界面 */
-      var uInit = avatarInitial(u);
       var uName = u.name || u.account;
       var uMeta = u.account + (u.no ? " · 工号 " + u.no : "");
       if($("deskAvatar")) paintAvatar($("deskAvatar"), u);
@@ -1533,8 +1529,8 @@ interface State {
       if($("deskBackupBtn")) $("deskBackupBtn").hidden = !(adm && SERVER_MODE);
       if($("deskShareBtn")) $("deskShareBtn").hidden = !(adm && SERVER_MODE);
       if($("deskOnboardBtn")) $("deskOnboardBtn").hidden = !adm;
-      if($("deskSwitchModeBtn")) $("deskSwitchModeBtn").hidden = !window.OPDB_DESKTOP;
-      if($("deskHostTag")) $("deskHostTag").textContent = window.OPDB_DESKTOP ? (location.hostname === "127.0.0.1" || location.hostname === "localhost" ? "本机服务" : location.hostname) : (SERVER_MODE ? "局域网" : "本地");
+      if($("deskSwitchModeBtn")) $("deskSwitchModeBtn").hidden = !window.EMP_DESKTOP;
+      if($("deskHostTag")) $("deskHostTag").textContent = window.EMP_DESKTOP ? (location.hostname === "127.0.0.1" || location.hostname === "localhost" ? "本机服务" : location.hostname) : (SERVER_MODE ? "局域网" : "本地");
       if($("mMeAvatar")) paintAvatar($("mMeAvatar"), u);
       if($("mMeName")) $("mMeName").textContent = uName;
       if($("mMeMeta")) $("mMeMeta").textContent = uMeta;
@@ -1546,8 +1542,8 @@ interface State {
       if($("mMeOnboardBtn")) $("mMeOnboardBtn").hidden = !adm;
       if($("mMeAiKeysBtn")) $("mMeAiKeysBtn").hidden = !(adm && SERVER_MODE);
       if($("mMeAiTutBtn")) $("mMeAiTutBtn").hidden = !SERVER_MODE;
-      var hasCapHost = !!(sessionStorage.getItem("opdb_cap_origin") || new URLSearchParams(location.search).get("capOrigin"));
-      if($("mMeSwitchHostBtn")) $("mMeSwitchHostBtn").hidden = !(document.body.classList.contains("app-mobile") && (hasCapHost || !!window.OpdbLan));
+      var hasCapHost = !!(sessionStorage.getItem("emp_cap_origin") || new URLSearchParams(location.search).get("capOrigin"));
+      if($("mMeSwitchHostBtn")) $("mMeSwitchHostBtn").hidden = !(document.body.classList.contains("app-mobile") && (hasCapHost || !!window.EMPLan));
       if($("mAppAddBtn")) $("mAppAddBtn").hidden = !canCreate;
       if($("mAppHostLabel")) $("mAppHostLabel").textContent = (window.location.hostname && window.location.hostname !== "localhost" ? window.location.hostname : "本机主机") + " · 已连接 ›";
       if($("mMeHostVal")) $("mMeHostVal").textContent = (window.location.host || "本机") + " ›";
@@ -1701,7 +1697,7 @@ interface State {
     });
     if($("mAppTitle")){
       var pm = PAGE_META[pageId];
-      $("mAppTitle").textContent = (pageId === "overview" || !pm) ? "OpenProductDB" : pm.title;
+      $("mAppTitle").textContent = (pageId === "overview" || !pm) ? "EMP" : pm.title;
     }
     if(pageId !== "catalog") state.selected.clear();
     renderCurrentPage();
@@ -1772,7 +1768,7 @@ interface State {
      VIEW 1: 概览看板（员工待办 Hero + 实时天气 + 纯原生 SVG 图表）
      ========================================================= */
   var OV_PALETTE = ["#0071E3","#34C759","#AF52DE","#FF9500","#00C7BE","#8E8E93"];
-  var WEATHER_LOC_KEY = "opdb_weather_loc_v1";
+  var WEATHER_LOC_KEY = "emp_weather_loc_v1";
   var ovClockTimer: Dyn = null;
 
   function readWeatherLoc(){
@@ -1904,7 +1900,7 @@ interface State {
     },
     SG: { "新加坡": ["Singapore"] }
   };
-  var geoStatesMem: Record<string, Dyn> = {}, geoCitiesMem: Record<string, Dyn> = {}, cnGeoTreeCache = __OPDB_CN_GEO_JSON__;
+  var geoStatesMem: Record<string, Dyn> = {}, geoCitiesMem: Record<string, Dyn> = {}, cnGeoTreeCache = __EMP_CN_GEO_JSON__;
   function loadCnGeoTree(){
     if(cnGeoTreeCache && Object.keys(cnGeoTreeCache).length) return Promise.resolve(cnGeoTreeCache);
     if(SERVER_MODE){
@@ -4985,9 +4981,9 @@ interface State {
       '.po-sigs{margin-top:38px;padding:0 22px;display:grid;grid-template-columns:1fr 1.1fr 1.2fr;gap:14px;font-family:"Noto Sans SC","Source Han Sans SC",sans-serif;font-size:11.5px;font-weight:600;color:#111;page-break-inside:avoid;break-inside:avoid}' +
       '</style></head><body><div class="po-sheet">' +
       '<div class="po-hdr">' +
-        '<div class="po-hdr-logo"><img src="'+esc(resolveAssetUrl(getBrandLogos().print))+'" alt="'+esc(co.name || "OpenProductDB")+'"></div>' +
+        '<div class="po-hdr-logo"><img src="'+esc(resolveAssetUrl(getBrandLogos().print))+'" alt="'+esc(co.name || "EMP")+'"></div>' +
         '<div class="po-hdr-info"><table>' +
-          '<tr><td>名　称：</td><td><strong>'+esc(co.name || "OpenProductDB")+'</strong></td></tr>' +
+          '<tr><td>名　称：</td><td><strong>'+esc(co.name || "EMP")+'</strong></td></tr>' +
           '<tr><td>地　址：</td><td>'+esc(co.address || "（请在设置 → 企业信息中填写）")+'</td></tr>' +
           '<tr><td>联系人：</td><td>'+esc(co.contact || "-")+'</td></tr>' +
           '<tr><td>电　话：</td><td class="tabular">'+esc(co.phone || "-")+'</td></tr>' +
@@ -6336,42 +6332,12 @@ interface State {
     if(!/^https?:\/\//i.test(u)) u = "http://" + u;
     return u;
   }
-  function openShareModal(){
-    closeUserMenu();
-    if(!isAdmin()){ toast("仅管理员（老板）账号可设置共享数据位置", "error"); return; }
-    if(!SERVER_MODE){ toast("请先启动服务端后再设置共享数据", "error"); return; }
-    shareErr("");
-    $("sharePairCode").value = "";
-    $("shareAdminPwd").value = "";
-    $("shareDiscovered").innerHTML = '<span style="font-size:12.5px;color:var(--ink-2)">正在搜索局域网共享主机…</span>';
-    $("shareCurrent").innerHTML = '<div style="font-size:13px;color:var(--ink-2)">正在读取当前共享配置…</div>';
-    openOverlay("shareOverlay");
-    api("/api/admin/share-config").then(function(cfg){
-      var sc = cfg.shareConfig || {};
-      $("shareCurrent").innerHTML =
-        '<div class="f-item"><label>当前数据来源</label><div style="font-size:14px;font-weight:600;color:var(--ink)">' +
-        (sc.mode === "remote" && sc.hostUrl ? esc((sc.hostName ? sc.hostName + " · " : "") + sc.hostUrl) : "本机服务端（数据保存在这台电脑）") +
-        '</div></div>';
-      if(sc.hostUrl) $("shareHostUrl").value = sc.hostUrl;
-      else if(!$("shareHostUrl").value) $("shareHostUrl").value = window.location.origin;
-    }).catch(function(e){ shareErr((e && e.message) || "读取共享配置失败"); });
-    var disc = window.OPDB_DESKTOP && typeof window.OPDB_DESKTOP.discoverHosts === "function"
-      ? window.OPDB_DESKTOP.discoverHosts() : Promise.resolve([]);
-    Promise.resolve(disc).then(function(list){
-      var arr = Array.isArray(list) ? list : [];
-      if(!arr.length){ $("shareDiscovered").innerHTML = '<span style="font-size:12.5px;color:var(--ink-2)">未发现局域网共享主机；可直接在上方填写公司云服务器域名。</span>'; return; }
-      $("shareDiscovered").innerHTML = arr.map(function(h){
-        var u = String(h.url || "");
-        return '<button class="btn btn-sm btn-secondary" type="button" data-share-pick="' + esc(u) + '">' + esc((h.hostname || h.ip || "共享主机") + " · " + u) + '</button>';
-      }).join("");
-    }).catch(function(){ $("shareDiscovered").innerHTML = ""; });
-  }
   function switchToShareHost(url: Dyn, pwd?: Dyn){
     var u = normalizeShareUrl(url);
     if(!u){ shareErr("请先选择或填写共享主机地址"); return false; }
-    try{ sessionStorage.setItem("opdb_pending_relogin", JSON.stringify({ identifier: state.currentUser.account, password: pwd || $("shareAdminPwd").value.trim() })); }catch(e){}
-    if(window.OPDB_DESKTOP && typeof window.OPDB_DESKTOP.saveConfig === "function"){
-      return window.OPDB_DESKTOP.saveConfig({ serverUrl: u }).then(function(){ return true; })
+    try{ sessionStorage.setItem("emp_pending_relogin", JSON.stringify({ identifier: state.currentUser.account, password: pwd || $("shareAdminPwd").value.trim() })); }catch(e){}
+    if(window.EMP_DESKTOP && typeof window.EMP_DESKTOP.saveConfig === "function"){
+      return window.EMP_DESKTOP.saveConfig({ serverUrl: u }).then(function(){ return true; })
         .catch(function(e){ shareErr((e && e.message) || "切换失败"); return false; });
     }
     window.location.href = u + "/?app=web";
@@ -6401,7 +6367,7 @@ interface State {
       if(!r.ok) throw new Error(d.error || ("HTTP " + r.status));
       return d;
     }); }).then(function(){
-      try{ sessionStorage.setItem("opdb_pending_relogin", JSON.stringify({ identifier: state.currentUser.account, password: pwd })); }catch(e){}
+      try{ sessionStorage.setItem("emp_pending_relogin", JSON.stringify({ identifier: state.currentUser.account, password: pwd })); }catch(e){}
       return switchToShareHost(u);
     }).then(function(ok){
       btn.disabled = false; btn.textContent = "配对并设为共享主机";
@@ -6470,16 +6436,16 @@ interface State {
       return '<div class="wiz-step">使用自己购买的云服务器（如阿里云 / 腾讯云 Linux），24 小时在线、外网也能访问。</div>' +
         '<ol class="wiz-step-list">' +
         '<li>点下面下载服务器部署包，上传到你的云服务器。</li>' +
-        '<li>在服务器上运行一键安装脚本：<div class="wiz-code">unzip OpenProductDB-Server-Deploy.zip -d opdb-deploy && sudo bash opdb-deploy/install.sh</div></li>' +
+        '<li>在服务器上运行一键安装脚本：<div class="wiz-code">unzip EMP-Server-Deploy.zip -d emp-deploy && sudo bash emp-deploy/install.sh</div></li>' +
         '<li>安装完成后终端会显示员工连接地址和一次性加入码，复制粘贴到下面即可。</li></ol>' +
-        '<div class="wiz-actions"><a class="btn" href="/api/deploy-package" download="OpenProductDB-Server-Deploy.zip">下载服务器部署包 (.zip)</a></div>' + joinBox;
+        '<div class="wiz-actions"><a class="btn" href="/api/deploy-package" download="EMP-Server-Deploy.zip">下载服务器部署包 (.zip)</a></div>' + joinBox;
     }
     return '<div class="wiz-step">公司自有服务器机房由 IT 部署，数据在公司内网，不经过任何外部服务。</div>' +
       '<ol class="wiz-step-list">' +
       '<li>把下面下载的一键部署包交给公司 IT，在机房服务器上运行（含开机自启、Nginx / HTTPS 示例与备份脚本）。</li>' +
       '<li>IT 配置好公司内网地址后，会给你员工连接地址和一次性加入码。</li>' +
       '<li>粘贴到下面，点「连接并绑定」；员工装同一个客户端即可在公司内网自动连上。</li></ol>' +
-      '<div class="wiz-actions"><a class="btn" href="/api/deploy-package" download="OpenProductDB-Server-Deploy.zip">下载服务器部署包 (.zip)</a></div>' + joinBox;
+      '<div class="wiz-actions"><a class="btn" href="/api/deploy-package" download="EMP-Server-Deploy.zip">下载服务器部署包 (.zip)</a></div>' + joinBox;
   }
   function openShareWizard(){
     closeUserMenu();
@@ -6499,10 +6465,10 @@ interface State {
   }
   function wizardPickDir(){
     wizErr("");
-    if(!window.OPDB_DESKTOP || typeof window.OPDB_DESKTOP.pickDataDir !== "function"){
+    if(!window.EMP_DESKTOP || typeof window.EMP_DESKTOP.pickDataDir !== "function"){
       wizErr("请在桌面客户端里选择存放位置"); return;
     }
-    window.OPDB_DESKTOP.pickDataDir(wizDir).then(function(p){
+    window.EMP_DESKTOP.pickDataDir(wizDir).then(function(p){
       if(!p || p.canceled || !p.path) return;
       return api("/api/storage/config", {method:"POST", body:{dataDir: p.path}}).then(function(d){
         wizDir = (d && d.dataDir) || p.path;
@@ -6514,10 +6480,10 @@ interface State {
   }
   function wizardBindLocal(): Promise<unknown> {
     wizErr("");
-    if(!window.OPDB_DESKTOP || typeof window.OPDB_DESKTOP.localBindHost !== "function"){
+    if(!window.EMP_DESKTOP || typeof window.EMP_DESKTOP.localBindHost !== "function"){
       wizErr("请在桌面客户端里一键开启共享"); return;
     }
-    window.OPDB_DESKTOP.localBindHost().then(function(r){
+    window.EMP_DESKTOP.localBindHost().then(function(r){
       if(!r || !r.ok) throw new Error((r && r.error) || "开启共享失败");
       wizLanUrl = r.lanUrl || window.location.origin;
       $("wizResult").textContent = "已开启局域网访问！员工连接地址：" + wizLanUrl;
@@ -6572,7 +6538,7 @@ interface State {
       if(b.id === "wizPickDirBtn") wizardPickDir();
       else if(b.id === "wizBindLocalBtn") wizardBindLocal();
       else if(b.id === "wizCopyAddrBtn" && wizLanUrl){
-        if(window.OPDB_DESKTOP && window.OPDB_DESKTOP.copyText) window.OPDB_DESKTOP.copyText(wizLanUrl).then(function(){ toast("员工连接地址已复制"); });
+        if(window.EMP_DESKTOP && window.EMP_DESKTOP.copyText) window.EMP_DESKTOP.copyText(wizLanUrl).then(function(){ toast("员工连接地址已复制"); });
         else toast("员工连接地址：" + wizLanUrl);
       }
       else if(b.id === "wizConnectBtn") wizardConnect();
@@ -6650,8 +6616,8 @@ interface State {
     var box = $("jhDiscovered");
     if(!box) return;
     box.innerHTML = '<span class="jh-empty">正在搜索局域网内的共享主机…</span>';
-    var disc = window.OPDB_DESKTOP && typeof window.OPDB_DESKTOP.discoverHosts === "function"
-      ? window.OPDB_DESKTOP.discoverHosts() : Promise.resolve([]);
+    var disc = window.EMP_DESKTOP && typeof window.EMP_DESKTOP.discoverHosts === "function"
+      ? window.EMP_DESKTOP.discoverHosts() : Promise.resolve([]);
     Promise.resolve(disc).then(function(list){
       var arr = Array.isArray(list) ? list : [];
       if(!arr.length){
@@ -6660,7 +6626,7 @@ interface State {
       }
       box.innerHTML = arr.map(function(h){
         var u = String(h.url || "");
-        return '<button class="jh-host" type="button" data-jh-host="' + esc(u) + '"><span><strong>' + esc(h.hostname || h.ip || "OpenProductDB 共享主机") + '</strong><small>' + esc(u) + '</small></span><span class="jh-host-pick">选用</span></button>';
+        return '<button class="jh-host" type="button" data-jh-host="' + esc(u) + '"><span><strong>' + esc(h.hostname || h.ip || "EMP 共享主机") + '</strong><small>' + esc(u) + '</small></span><span class="jh-host-pick">选用</span></button>';
       }).join("");
     }).catch(function(){
       box.innerHTML = '<span class="jh-empty">搜索失败，可直接填写主机地址。</span>';
@@ -6677,16 +6643,16 @@ interface State {
     var u = normalizeShareUrl(url);
     var hs = "";
     if(handoff && handoff.token){
-      hs = "#opdb_pair=" + encodeURIComponent(JSON.stringify({
+      hs = "#emp_pair=" + encodeURIComponent(JSON.stringify({
         token: handoff.token,
         rememberToken: handoff.rememberToken || "",
         account: handoff.account || ""
       }));
     } else if(handoff && handoff.joined){
-      hs = "#opdb_joined=1";
+      hs = "#emp_joined=1";
     }
-    if(window.OPDB_DESKTOP && typeof window.OPDB_DESKTOP.saveConfig === "function"){
-      return Promise.resolve(window.OPDB_DESKTOP.saveConfig({ serverUrl: u, handoff: handoff || null })).then(function(){ return true; });
+    if(window.EMP_DESKTOP && typeof window.EMP_DESKTOP.saveConfig === "function"){
+      return Promise.resolve(window.EMP_DESKTOP.saveConfig({ serverUrl: u, handoff: handoff || null })).then(function(){ return true; });
     }
     window.location.href = u + "/?app=web" + hs;
     return Promise.resolve(true);
@@ -6699,10 +6665,10 @@ interface State {
     var base = p.url;
     jhSetBusy(true);
     jhFetch(base + "/api/host/status", { cache: "no-store" }, 6000).then(function(r){
-      if(!r.ok) throw new Error("这个地址不是可用的 OpenProductDB 共享主机（HTTP " + r.status + "）");
+      if(!r.ok) throw new Error("这个地址不是可用的 EMP 共享主机（HTTP " + r.status + "）");
       return r.json();
     }).then(function(st){
-      if(!st || !st.hostId) throw new Error("这个地址不是 OpenProductDB 共享主机，请检查地址是否填错");
+      if(!st || !st.hostId) throw new Error("这个地址不是 EMP 共享主机，请检查地址是否填错");
       if(st.paired){
         /* 主机已有管理员：直接切过去，用公司分配的账号登录（本机无需注册管理员） */
         return jhSwitchHost(base, { joined: true });
@@ -6776,11 +6742,11 @@ interface State {
   }
 
   /* 初始设置引导（安装 / 首次注册管理员后的 5 步向导：使用方式 / 企业信息 / 外观 / AI 接入 / 数据位置） */
-  var OB_DONE_KEY = "opdb_onboarding_v1";
-  var OB_THEME_KEY = "opdb_appearance_v1";
+  var OB_DONE_KEY = "emp_onboarding_v1";
+  var OB_THEME_KEY = "emp_appearance_v1";
   var obState: Dyn = null;
   var OB_STEPS = [
-    { t:"你打算怎么使用 OpenProductDB？", s:"选择数据库放在哪里、由哪台设备运行。只影响数据存放方式，之后随时可在「共享数据库设置」里更改。" },
+    { t:"你打算怎么使用 EMP？", s:"选择数据库放在哪里、由哪台设备运行。只影响数据存放方式，之后随时可在「共享数据库设置」里更改。" },
     { t:"填写企业信息与 Logo", s:"这些内容会出现在采购订货单、对账单抬头和界面品牌位置；也可以先跳过，稍后在「设置 → 企业信息」里修改。" },
     { t:"选择界面外观", s:"挑一个顺眼的显示模式，点一下立即生效，之后可在「设置 → 外观」调整。" },
     { t:"让 AI 助手直接帮你干活", s:"填一次接入密钥，点一下「一键接入」，AI 就能帮你查库存、录产品、改价格。暂时不用可以跳过。" },
@@ -6867,7 +6833,7 @@ interface State {
           + '<button type="button" class="ob-btn ob-btn-ghost" id="obCopyLanBtn" style="height:32px;padding:0 12px;font-size:12.5px">复制员工连接地址</button></div>';
       } else {
         extra = '<div class="ob-subbox">点「继续」会在这台电脑开启局域网共享，员工装同一个客户端后会自动发现并连接你。'
-          + (window.OPDB_DESKTOP ? '' : '（当前不是在桌面客户端里打开，无法自动开启；可以在桌面客户端中操作，或尝试下方完整向导。）') + '</div>';
+          + (window.EMP_DESKTOP ? '' : '（当前不是在桌面客户端里打开，无法自动开启；可以在桌面客户端中操作，或尝试下方完整向导。）') + '</div>';
       }
     } else {
       extra = '<div class="ob-form" style="grid-template-columns:1fr;max-width:640px;margin-top:16px">'
@@ -6924,12 +6890,12 @@ interface State {
           : '<div class="ob-note" style="margin-top:14px">点一下即可实时预览效果；打印单据始终使用浅色样式，不受影响。</div>');
   }
   function obStep4Html(){
-    var canDesk = !!(window.OPDB_DESKTOP && window.OPDB_DESKTOP.aiQuickSetup);
+    var canDesk = !!(window.EMP_DESKTOP && window.EMP_DESKTOP.aiQuickSetup);
     var toolsHtml = "";
     if(!SERVER_MODE){
-      toolsHtml = '<div class="ob-subbox">当前未连接服务端，无法生成密钥；请启动 OpenProductDB 服务端后再接入 AI。</div>';
+      toolsHtml = '<div class="ob-subbox">当前未连接服务端，无法生成密钥；请启动 EMP 服务端后再接入 AI。</div>';
     } else if(!canDesk){
-      toolsHtml = '<div class="ob-subbox">网页版不提供一键写入配置：可以先把 <strong>sk_opdb_...</strong> 密钥复制保存，装好桌面客户端后，在「设置 → AI Agent 接入」里点一下就能自动写入 Cursor、WorkBuddy、AccioWork 等工具。</div>';
+      toolsHtml = '<div class="ob-subbox">网页版不提供一键写入配置：可以先把 <strong>sk_emp_...</strong> 密钥复制保存，装好桌面客户端后，在「设置 → AI Agent 接入」里点一下就能自动写入 Cursor、WorkBuddy、AccioWork 等工具。</div>';
     } else if(obState.aiToolsLoading){
       toolsHtml = '<div class="ob-note" style="margin-top:14px">正在检测这台电脑已安装的 AI 工具…</div>';
     } else {
@@ -6947,7 +6913,7 @@ interface State {
         toolsHtml = '<div class="ob-subbox">这台电脑上暂未检测到已安装的 AI 工具（支持 Cursor、WorkBuddy、AccioWork、Antigravity、TRAE、Codex 等 12 家）。可以先生成密钥保存，装好工具后再到「AI Agent 接入」里一键配置。</div>';
       }
     }
-    var keyField = '<div class="ob-field"><label for="obAiKey">AI 接入密钥（sk_opdb_...）</label>'
+    var keyField = '<div class="ob-field"><label for="obAiKey">AI 接入密钥（sk_emp_...）</label>'
       + '<div style="display:flex;gap:8px;flex-wrap:wrap">'
       + '<input id="obAiKey" class="ob-inp" style="flex:1;min-width:180px" type="text" autocomplete="off" spellcheck="false" placeholder="粘贴已有密钥，或点右侧生成一个" value="' + esc(obState.aiKey) + '">'
       + ((SERVER_MODE && hasPerm("role:manage")) ? '<button type="button" class="ob-btn ob-btn-ghost" id="obGenKeyBtn" style="height:42px">生成密钥</button>' : '')
@@ -6973,7 +6939,7 @@ interface State {
   }
   function obStep5Html(){
     var dirText = obState.dirLoaded ? (obState.dir || "未设置") : "读取中…";
-    var pickBtn = (SERVER_MODE && window.OPDB_DESKTOP && window.OPDB_DESKTOP.pickDataDir)
+    var pickBtn = (SERVER_MODE && window.EMP_DESKTOP && window.EMP_DESKTOP.pickDataDir)
       ? '<button type="button" class="ob-btn ob-btn-ghost" id="obPickDirBtn" style="height:34px;padding:0 14px;font-size:12.5px">更改位置</button>' : '';
     var rows = [
       { k: "使用方式", v: obModeSummary(), go: "1" },
@@ -7159,7 +7125,7 @@ interface State {
     else {
       var dark = (val === "dark") || (val === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
       document.body.classList.toggle("theme-dark", !!dark);
-      if(window.OPDB_DESKTOP && window.OPDB_DESKTOP.setTitleBarTheme) window.OPDB_DESKTOP.setTitleBarTheme(!!dark);
+      if(window.EMP_DESKTOP && window.EMP_DESKTOP.setTitleBarTheme) window.EMP_DESKTOP.setTitleBarTheme(!!dark);
     }
     obState.msg = ""; obState.msgType = "";
     obRender();
@@ -7172,15 +7138,15 @@ interface State {
   }
   function obLoadAiToolsOnce(){
     if(!obState) return;
-    if(window.OPDB_DESKTOP && window.OPDB_DESKTOP.getAiKey && !obState.aiKey){
-      Promise.resolve(window.OPDB_DESKTOP.getAiKey()).then(function(k){
+    if(window.EMP_DESKTOP && window.EMP_DESKTOP.getAiKey && !obState.aiKey){
+      Promise.resolve(window.EMP_DESKTOP.getAiKey()).then(function(k){
         if(k && !obState.aiKey){ obState.aiKey = String(k); if($("obAiKey") && obState.step === 4) $("obAiKey").value = obState.aiKey; }
       }).catch(function(){});
     }
     if(obState.aiToolsData || obState.aiToolsLoading) return;
-    if(!(window.OPDB_DESKTOP && window.OPDB_DESKTOP.aiQuickTools)) return;
+    if(!(window.EMP_DESKTOP && window.EMP_DESKTOP.aiQuickTools)) return;
     obState.aiToolsLoading = true;
-    Promise.resolve(window.OPDB_DESKTOP.aiQuickTools()).then(function(d){
+    Promise.resolve(window.EMP_DESKTOP.aiQuickTools()).then(function(d){
       obState.aiToolsData = d || { tools: [], installed: [] };
       obState.aiToolsLoading = false;
       if(obState.step === 4) obRender();
@@ -7200,7 +7166,7 @@ interface State {
       if(!k){ obAiMsg("生成失败：服务端未返回密钥", "err"); return; }
       obState.aiKey = k;
       if($("obAiKey")) $("obAiKey").value = k;
-      if(window.OPDB_DESKTOP && window.OPDB_DESKTOP.saveAiKey){ try{ window.OPDB_DESKTOP.saveAiKey(k); }catch(e){} }
+      if(window.EMP_DESKTOP && window.EMP_DESKTOP.saveAiKey){ try{ window.EMP_DESKTOP.saveAiKey(k); }catch(e){} }
       obAiMsg("已生成并填入密钥，请妥善保存；点下方「一键接入」就能写入 AI 工具。", "ok");
     }).catch(function(err){
       if(btn){ btn.disabled = false; btn.textContent = "生成密钥"; }
@@ -7209,8 +7175,8 @@ interface State {
   }
   function obRunAiQuick(tool: Dyn, btn?: Dyn){
     var key = String(($("obAiKey") ? $("obAiKey").value : obState.aiKey) || "").trim();
-    if(!/^sk_opdb_[A-Za-z0-9]{20,}$/.test(key)){
-      obAiMsg("请先填入或生成 sk_opdb_... 接入密钥", "err");
+    if(!/^sk_emp_[A-Za-z0-9]{20,}$/.test(key)){
+      obAiMsg("请先填入或生成 sk_emp_... 接入密钥", "err");
       var inp = $("obAiKey"); if(inp) inp.focus();
       return;
     }
@@ -7218,8 +7184,8 @@ interface State {
     btn.disabled = true;
     var rt = btn.querySelector(".ob-tool-r"); if(rt) rt.textContent = "写入中…";
     obAiMsg("正在放好桥接文件并写入配置，请稍候…", "info");
-    Promise.resolve(window.OPDB_DESKTOP.saveAiKey ? window.OPDB_DESKTOP.saveAiKey(key) : null).then(function(){
-      return window.OPDB_DESKTOP.aiQuickSetup({ tool: tool, apiKey: key });
+    Promise.resolve(window.EMP_DESKTOP.saveAiKey ? window.EMP_DESKTOP.saveAiKey(key) : null).then(function(){
+      return window.EMP_DESKTOP.aiQuickSetup({ tool: tool, apiKey: key });
     }).then(function(r){
       if(!r || !r.ok){
         btn.disabled = false; if(rt) rt.textContent = "一键接入";
@@ -7247,8 +7213,8 @@ interface State {
     });
   }
   function obPickDir(){
-    if(!(window.OPDB_DESKTOP && window.OPDB_DESKTOP.pickDataDir)){ toast("请在桌面客户端里更换存放位置", "error"); return; }
-    window.OPDB_DESKTOP.pickDataDir(obState.dir).then(function(p){
+    if(!(window.EMP_DESKTOP && window.EMP_DESKTOP.pickDataDir)){ toast("请在桌面客户端里更换存放位置", "error"); return; }
+    window.EMP_DESKTOP.pickDataDir(obState.dir).then(function(p){
       if(!p || p.canceled || !p.path) return;
       return api("/api/storage/config", {method:"POST", body:{dataDir: p.path}}).then(function(d){
         obState.dir = (d && d.dataDir) || p.path;
@@ -7264,12 +7230,12 @@ interface State {
       if(obState.mode === "solo"){ obGoto(2); return; }
       if(obState.mode === "host"){
         if(obState.hostBound){ obGoto(2); return; }
-        if(!(window.OPDB_DESKTOP && typeof window.OPDB_DESKTOP.localBindHost === "function")){
+        if(!(window.EMP_DESKTOP && typeof window.EMP_DESKTOP.localBindHost === "function")){
           obState.msg = "需要在本机桌面客户端里才能一键开启局域网共享；也可以点下方「打开完整共享设置向导」查看其他方式。";
           obState.msgType = "err"; obRender(); return;
         }
         obSetBusy(true);
-        window.OPDB_DESKTOP.localBindHost().then(function(r){
+        window.EMP_DESKTOP.localBindHost().then(function(r){
           obSetBusy(false);
           if(!r || !r.ok){ obState.msg = (r && r.error) || "开启局域网共享失败"; obState.msgType = "err"; obRender(); return; }
           obState.hostBound = true;
@@ -7325,10 +7291,10 @@ interface State {
     if(step === 3){ obGoto(4); return; }
     if(step === 4){
       if($("obAiKey")) obState.aiKey = $("obAiKey").value.trim();
-      if(obState.aiKey && window.OPDB_DESKTOP && window.OPDB_DESKTOP.saveAiKey){ try{ window.OPDB_DESKTOP.saveAiKey(obState.aiKey); }catch(e){} }
+      if(obState.aiKey && window.EMP_DESKTOP && window.EMP_DESKTOP.saveAiKey){ try{ window.EMP_DESKTOP.saveAiKey(obState.aiKey); }catch(e){} }
       obGoto(5); return;
     }
-    obFinish("初始设置完成，欢迎使用 OpenProductDB");
+    obFinish("初始设置完成，欢迎使用 EMP");
   }
   function openOnboarding(){
     closeUserMenu();
@@ -7424,13 +7390,13 @@ interface State {
     var params = new URLSearchParams(window.location.search || "");
     var appParam = params.get("app");
     var isStandalonePwa = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || (window.navigator && window.navigator.standalone === true);
-    var isDesktopApp = appParam === "desktop" || !!window.OPDB_DESKTOP;
+    var isDesktopApp = appParam === "desktop" || !!window.EMP_DESKTOP;
     var isMobileApp = appParam === "mobile" || !!window.Capacitor || (isStandalonePwa && window.innerWidth <= 920);
     if(isDesktopApp) document.body.classList.add("app-desktop");
     else if(isMobileApp) document.body.classList.add("app-mobile");
-    if(isDesktopApp && window.OPDB_DESKTOP && window.OPDB_DESKTOP.onServerStatus){
+    if(isDesktopApp && window.EMP_DESKTOP && window.EMP_DESKTOP.onServerStatus){
       var lastStatusMode = "";
-      window.OPDB_DESKTOP.onServerStatus(function(st){
+      window.EMP_DESKTOP.onServerStatus(function(st){
         if(!st || !st.mode || st.mode === lastStatusMode) return;
         lastStatusMode = st.mode;
         setTimeout(function(){
@@ -7439,13 +7405,13 @@ interface State {
         }, 600);
       });
     }
-    if(isDesktopApp && ((window.OPDB_DESKTOP && window.OPDB_DESKTOP.platform === "darwin") || /Mac/i.test(navigator.platform || ""))){
+    if(isDesktopApp && ((window.EMP_DESKTOP && window.EMP_DESKTOP.platform === "darwin") || /Mac/i.test(navigator.platform || ""))){
       document.body.classList.add("os-mac");
-    }else if(isDesktopApp && ((window.OPDB_DESKTOP && window.OPDB_DESKTOP.platform === "win32") || /Win/i.test(navigator.platform || ""))){
+    }else if(isDesktopApp && ((window.EMP_DESKTOP && window.EMP_DESKTOP.platform === "win32") || /Win/i.test(navigator.platform || ""))){
       document.body.classList.add("os-win");
     }
     // Windows 自绘窗口按钮：最小化 / 最大化-还原 / 关闭（不再使用会画出白色块的系统 titleBarOverlay）
-    if(isDesktopApp && document.body.classList.contains("os-win") && window.OPDB_DESKTOP && window.OPDB_DESKTOP.winControl){
+    if(isDesktopApp && document.body.classList.contains("os-win") && window.EMP_DESKTOP && window.EMP_DESKTOP.winControl){
       var winMaxBtn = $("winMaxBtn");
       var setWinMaxed = function(maxed: Dyn){
         if(!winMaxBtn) return;
@@ -7456,7 +7422,7 @@ interface State {
       };
       var winAct = function(action: Dyn){
         try{
-          Promise.resolve(window.OPDB_DESKTOP.winControl(action)).then(function(r){
+          Promise.resolve(window.EMP_DESKTOP.winControl(action)).then(function(r){
             if(r && typeof r.maximized === "boolean") setWinMaxed(r.maximized);
           }).catch(function(){});
         }catch(e){}
@@ -7464,11 +7430,11 @@ interface State {
       if($("winMinBtn")) $("winMinBtn").addEventListener("click", function(){ winAct("minimize"); });
       if(winMaxBtn) winMaxBtn.addEventListener("click", function(){ winAct("maximize"); });
       if($("winCloseBtn")) $("winCloseBtn").addEventListener("click", function(){ winAct("close"); });
-      if(window.OPDB_DESKTOP.getWinState){
-        try{ Promise.resolve(window.OPDB_DESKTOP.getWinState()).then(function(r){ if(r) setWinMaxed(r.maximized); }).catch(function(){}); }catch(e){}
+      if(window.EMP_DESKTOP.getWinState){
+        try{ Promise.resolve(window.EMP_DESKTOP.getWinState()).then(function(r){ if(r) setWinMaxed(r.maximized); }).catch(function(){}); }catch(e){}
       }
-      if(window.OPDB_DESKTOP.onWinState){
-        window.OPDB_DESKTOP.onWinState(function(st){ if(st) setWinMaxed(st.maximized); });
+      if(window.EMP_DESKTOP.onWinState){
+        window.EMP_DESKTOP.onWinState(function(st){ if(st) setWinMaxed(st.maximized); });
       }
     }
 
@@ -7501,11 +7467,11 @@ interface State {
     function checkAppUpdate(){
       var curVer = "{{APP_VERSION}}", curBuild = "2026.12.26";
       var checkRemoteRelease = function(localVer: Dyn, localBuild: Dyn){
-        if(!(window.OPDB_DESKTOP && window.OPDB_DESKTOP.getUpdateConfig)){
+        if(!(window.EMP_DESKTOP && window.EMP_DESKTOP.getUpdateConfig)){
           toast("当前已是最新版本（v" + localVer + " · Build " + localBuild + "）");
           return;
         }
-        window.OPDB_DESKTOP.getUpdateConfig().then(function(ucfg){
+        window.EMP_DESKTOP.getUpdateConfig().then(function(ucfg){
           if(!ucfg || !ucfg.enabled || !ucfg.repo){
             toast("当前已是最新版本（v" + localVer + " · Build " + localBuild + "）");
             return;
@@ -7637,7 +7603,7 @@ interface State {
       if($(id)) $(id).addEventListener("click", function(){ if(deskPop) deskPop.classList.remove("open"); openClientDownloadModal(); });
     });
     /* 设置 / 外观 / 意见反馈 / 切换账号 全端共用逻辑 */
-    var PREFS_KEY = "opdb_prefs_v1", AP_KEY = "opdb_appearance_v1", FB_LOCAL_KEY = "opdb_feedback_v1";
+    var PREFS_KEY = "emp_prefs_v1", AP_KEY = "emp_appearance_v1", FB_LOCAL_KEY = "emp_feedback_v1";
     var FONT_SCALES: Record<string, Dyn> = { 1:{z:"0.92", label:"小（92%）"}, 2:{z:"1", label:"默认（100%）"}, 3:{z:"1.05", label:"中大（105%）"}, 4:{z:"1.10", label:"大（110%）"}, 5:{z:"1.16", label:"特大（116%）"} };
     var LANG_NAV: Record<string, Dyn> = {
       "zh-CN": { overview:"概览看板", catalog:"产品目录", taxonomy:"分类与标签", inventory:"库存与预警", scan:"扫码出入库", suppliers:"供应商", orders:"采购订货单", bills:"账期账单", media:"图片素材", quality:"数据质量", audit:"变更记录", io:"导入与导出", accounts:"账号与权限" },
@@ -7648,7 +7614,7 @@ interface State {
     function savePrefs(p: Dyn){ try{ localStorage.setItem(PREFS_KEY, JSON.stringify(p)); }catch(e){} }
     function applyPrefs(p?: Row){
       p = p || readPrefs();
-      if(window.OPDB_DESKTOP && window.OPDB_DESKTOP.setLanguage) window.OPDB_DESKTOP.setLanguage(p.lang || "zh-CN");
+      if(window.EMP_DESKTOP && window.EMP_DESKTOP.setLanguage) window.EMP_DESKTOP.setLanguage(p.lang || "zh-CN");
       var fs = FONT_SCALES[p.fontSize] || FONT_SCALES[2];
       document.documentElement.style.zoom = fs.z;
       if($("prefFontHint")) $("prefFontHint").textContent = "当前：" + fs.label;
@@ -7678,7 +7644,7 @@ interface State {
       ap = ap || readAp();
       var dark = ap.theme === "dark" || (ap.theme === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
       document.body.classList.toggle("theme-dark", !!dark);
-      if(window.OPDB_DESKTOP && window.OPDB_DESKTOP.setTitleBarTheme) window.OPDB_DESKTOP.setTitleBarTheme(!!dark);
+      if(window.EMP_DESKTOP && window.EMP_DESKTOP.setTitleBarTheme) window.EMP_DESKTOP.setTitleBarTheme(!!dark);
       document.body.classList.toggle("density-compact", ap.density === "compact");
       if(ap.accent){
         document.documentElement.style.setProperty("--accent", ap.accent);
@@ -7782,10 +7748,10 @@ interface State {
       applyBrandLogos();
       /* 同步服务端数据存储路径与管理员迁移控制 */
       var isAdminServer = !!(SERVER_MODE && hasPerm("role:manage"));
-      var isLocalDesk = !!(window.OPDB_DESKTOP && (location.hostname === "127.0.0.1" || location.hostname === "localhost"));
+      var isLocalDesk = !!(window.EMP_DESKTOP && (location.hostname === "127.0.0.1" || location.hostname === "localhost"));
       if($("setStorageEditRow")) $("setStorageEditRow").hidden = !isAdminServer;
-      if($("setPickStorageDirBtn")) $("setPickStorageDirBtn").hidden = !(isAdminServer && isLocalDesk && window.OPDB_DESKTOP.pickDataDir);
-      if($("setOpenDataDirBtn")) $("setOpenDataDirBtn").hidden = !(isLocalDesk && window.OPDB_DESKTOP.openLocalPath);
+      if($("setPickStorageDirBtn")) $("setPickStorageDirBtn").hidden = !(isAdminServer && isLocalDesk && window.EMP_DESKTOP.pickDataDir);
+      if($("setOpenDataDirBtn")) $("setOpenDataDirBtn").hidden = !(isLocalDesk && window.EMP_DESKTOP.openLocalPath);
       if($("setDataDirText")){
         if(SERVER_MODE){
           api("/api/storage/config").then(function(info){
@@ -7924,12 +7890,12 @@ interface State {
     if($("setOpenLanBtn")) $("setOpenLanBtn").addEventListener("click", function(){ closeOverlay("settingsOverlay"); openLanInfoModal(); });
     if($("setOpenDataDirBtn")) $("setOpenDataDirBtn").addEventListener("click", function(){
       var dir = $("setStorageDirInp") ? $("setStorageDirInp").value.trim() : "";
-      if(dir && window.OPDB_DESKTOP && window.OPDB_DESKTOP.openLocalPath) window.OPDB_DESKTOP.openLocalPath(dir);
+      if(dir && window.EMP_DESKTOP && window.EMP_DESKTOP.openLocalPath) window.EMP_DESKTOP.openLocalPath(dir);
     });
     if($("setPickStorageDirBtn")) $("setPickStorageDirBtn").addEventListener("click", function(){
-      if(!window.OPDB_DESKTOP || !window.OPDB_DESKTOP.pickDataDir) return;
+      if(!window.EMP_DESKTOP || !window.EMP_DESKTOP.pickDataDir) return;
       var cur = $("setStorageDirInp") ? $("setStorageDirInp").value.trim() : "";
-      window.OPDB_DESKTOP.pickDataDir(cur).then(function(res){
+      window.EMP_DESKTOP.pickDataDir(cur).then(function(res){
         if(res && !res.canceled && res.path && $("setStorageDirInp")) $("setStorageDirInp").value = res.path;
       }).catch(function(){});
     });
@@ -7993,7 +7959,7 @@ interface State {
       if(hint){
         hint.textContent = logos.length
           ? ("已上传 " + logos.length + " / 5 张 · 已自动匹配更换全站 UI 对应位置的 Logo")
-          : "已上传 0 / 5 张 · 当前使用默认 OpenProductDB Logo";
+          : "已上传 0 / 5 张 · 当前使用默认 EMP Logo";
       }
       if(!logos.length){
         grid.hidden = true;
@@ -8196,7 +8162,7 @@ interface State {
     if($("coLogoResetBtn")) $("coLogoResetBtn").addEventListener("click", function(){
       var nextCo = collectCompanyInputs();
       nextCo.logos = [];
-      persistCompanyProfile(nextCo, "已恢复默认 OpenProductDB Logo");
+      persistCompanyProfile(nextCo, "已恢复默认 EMP Logo");
     });
     if($("setSaveCompanyBtn")) $("setSaveCompanyBtn").addEventListener("click", function(){
       persistCompanyProfile(collectCompanyInputs(), SERVER_MODE ? "企业抬头信息与 Logo 已保存并同步" : "企业抬头信息已保存（本地预览）");
@@ -8211,20 +8177,20 @@ interface State {
       return (location.origin && location.origin !== "null") ? location.origin : "http://主机IP:8080";
     }
     function buildBridgeJson(token: Dyn, useAppEngine: Dyn){
-      var isWin = /win/i.test(navigator.platform || "") || (window.OPDB_DESKTOP && window.OPDB_DESKTOP.platform === "win32");
-      var scriptPath = isWin ? "D:\\\\OpenProductDB\\\\opdb-mcp-bridge.js" : "~/opdb-mcp-bridge.js";
+      var isWin = /win/i.test(navigator.platform || "") || (window.EMP_DESKTOP && window.EMP_DESKTOP.platform === "win32");
+      var scriptPath = isWin ? "D:\\\\EMP\\\\emp-mcp-bridge.js" : "~/emp-mcp-bridge.js";
       var cmd = "node";
-      var envObj = { OPDB_API_KEY: token };
+      var envObj = { EMP_API_KEY: token };
       if(useAppEngine){
-        cmd = (window.OPDB_DESKTOP && window.OPDB_DESKTOP.execPath)
-          ? window.OPDB_DESKTOP.execPath
-          : (isWin ? "C:\\\\Users\\\\你的用户名\\\\AppData\\\\Local\\\\Programs\\\\OpenProductDB\\\\OpenProductDB.exe"
-                   : "/Applications/OpenProductDB.app/Contents/MacOS/OpenProductDB");
-        envObj = Object.assign(envObj || {}, { ELECTRON_RUN_AS_NODE: "1", OPDB_API_KEY: token });
+        cmd = (window.EMP_DESKTOP && window.EMP_DESKTOP.execPath)
+          ? window.EMP_DESKTOP.execPath
+          : (isWin ? "C:\\\\Users\\\\你的用户名\\\\AppData\\\\Local\\\\Programs\\\\EMP\\\\EMP.exe"
+                   : "/Applications/EMP.app/Contents/MacOS/EMP");
+        envObj = Object.assign(envObj || {}, { ELECTRON_RUN_AS_NODE: "1", EMP_API_KEY: token });
       }
       return JSON.stringify({
         mcpServers: {
-          "openproductdb": {
+          "emp": {
             command: cmd,
             args: [scriptPath],
             env: envObj
@@ -8233,13 +8199,13 @@ interface State {
       }, null, 2);
     }
     function buildAiSnippet(mode: Dyn, token: Dyn, useAppEngine: Dyn){
-      var tok = token || "sk_opdb_在此填入管理员签发的密钥";
+      var tok = token || "sk_emp_在此填入管理员签发的密钥";
       if(mode === "bridge") return buildBridgeJson(tok, useAppEngine);
       if(mode === "mdns" || mode === "ip"){
         var base = getAiBaseUrl(mode === "mdns" ? "mdns" : "ip");
         return JSON.stringify({
           mcpServers: {
-            "openproductdb": {
+            "emp": {
               url: base + "/mcp",
               headers: { Authorization: "Bearer " + tok }
             }
@@ -8248,7 +8214,7 @@ interface State {
       }
       var ipBase = getAiBaseUrl("ip");
       if(mode === "codex"){
-        return "# 粘贴到 ~/.codex/config.toml\n[mcp_servers.openproductdb]\nurl = \"" + ipBase + "/mcp?apiKey=" + tok + "\"";
+        return "# 粘贴到 ~/.codex/config.toml\n[mcp_servers.emp]\nurl = \"" + ipBase + "/mcp?apiKey=" + tok + "\"";
       }
       return "OpenAPI 3.0 导入地址：\n" + ipBase + "/api/openapi.json\n\n" +
              "AI 协作指南（Skill）：\n" + ipBase + "/api/ai/skill.md\n\n" +
@@ -8258,8 +8224,8 @@ interface State {
       var obj;
       try {
         obj = JSON.parse(buildAiSnippet(conn === "bridge" ? "bridge" : conn, tok, useApp));
-      } catch(e) { obj = { mcpServers: { openproductdb: {} } }; }
-      var entry = obj.mcpServers.openproductdb;
+      } catch(e) { obj = { mcpServers: { emp: {} } }; }
+      var entry = obj.mcpServers.emp;
       if(tool === "cline"){
         if(conn !== "bridge") entry.type = "streamableHttp";
         entry.disabled = false;
@@ -8285,22 +8251,22 @@ interface State {
       });
     }
     function renderAiTutorial(){
-      var tok = ($("aiTutKeyInp") ? $("aiTutKeyInp").value.trim() : "") || aiPanelState.lastKey || "sk_opdb_在此填入管理员给你的密钥";
+      var tok = ($("aiTutKeyInp") ? $("aiTutKeyInp").value.trim() : "") || aiPanelState.lastKey || "sk_emp_在此填入管理员给你的密钥";
       var conn = aiTutState.conn;
       var tool = aiTutState.tool;
       var useApp = !!($("aiTutUseAppEngine") && $("aiTutUseAppEngine").checked);
       if($("aiTutEngineRow")) $("aiTutEngineRow").style.display = (conn === "bridge" && tool !== "doubao" && tool !== "coze") ? "flex" : "none";
       if($("aiTutDlBridgeBtn")){
         $("aiTutDlBridgeBtn").style.display = (conn === "bridge" && tool !== "doubao" && tool !== "coze") ? "inline-flex" : "none";
-        $("aiTutDlBridgeBtn").href = (tok && tok.indexOf("sk_opdb_") === 0 && tok.indexOf("在此") < 0)
+        $("aiTutDlBridgeBtn").href = (tok && tok.indexOf("sk_emp_") === 0 && tok.indexOf("在此") < 0)
           ? ("/api/ai/bridge.js?key=" + encodeURIComponent(tok))
           : "/api/ai/bridge.js";
       }
       document.querySelectorAll("[data-ai-tut-conn]").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-ai-tut-conn") === conn); });
       document.querySelectorAll("[data-ai-tut-tool]").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-ai-tut-tool") === tool); });
 
-      var isWin = /win/i.test(navigator.platform || "") || (window.OPDB_DESKTOP && window.OPDB_DESKTOP.platform === "win32");
-      var savedHint = isWin ? "D:\\OpenProductDB\\opdb-mcp-bridge.js（并把下方 args 里的路径改成你实际保存的位置）" : "你电脑的用户目录（例如 ~/opdb-mcp-bridge.js，或把下面 args 路径改成你放的位置）";
+      var isWin = /win/i.test(navigator.platform || "") || (window.EMP_DESKTOP && window.EMP_DESKTOP.platform === "win32");
+      var savedHint = isWin ? "D:\\EMP\\emp-mcp-bridge.js（并把下方 args 里的路径改成你实际保存的位置）" : "你电脑的用户目录（例如 ~/emp-mcp-bridge.js，或把下面 args 路径改成你放的位置）";
       var bridgeStep = conn === "bridge"
         ? ("点击下方 <b>「下载桥接文件」</b>，保存到 " + savedHint + "。<i>（它会自动在公司局域网找主机，以后断电重启换 IP 也不用改任何配置）</i>")
         : (conn === "mdns" ? "直接复制下方 <code>.local</code> 主机名配置即可（不需要下载任何文件；如果公司网络屏蔽了主机名，请改回「防断电免固定 IP」）。"
@@ -8330,24 +8296,24 @@ interface State {
       }else if(tool === "workbuddy"){
         steps = [bridgeStep, "打开 <b>WorkBuddy</b>，进入 <b>设置 → MCP / 扩展工具 → 手动添加（JSON）</b>。", "复制下方代码粘贴进去保存；如果 WorkBuddy 问你要命令行，也可直接把下方内容发给 WorkBuddy 对话框让它帮你添加。"];
       }else if(tool === "acciowork"){
-        steps = [bridgeStep, "打开 <b>AccioWork</b>，在 <b>设置 → 工具与 MCP → 导入 JSON 配置</b> 中打开配置框。", "粘贴下方配置并保存，看到 <code>openproductdb</code> 亮起绿灯即可直接用中文指挥它录产品。"];
+        steps = [bridgeStep, "打开 <b>AccioWork</b>，在 <b>设置 → 工具与 MCP → 导入 JSON 配置</b> 中打开配置框。", "粘贴下方配置并保存，看到 <code>emp</code> 亮起绿灯即可直接用中文指挥它录产品。"];
       }else if(tool === "trae"){
         steps = [bridgeStep, "打开 <b>TRAE</b> 右上角齿轮 <b>设置 → MCP → 添加 → 手动添加（原始配置 JSON）</b>。", "将下方内容完整粘贴保存，等待几秒看到工具列表加载出来即可。"];
       }else if(tool === "codex"){
         steps = [bridgeStep, "用记事本或编辑器打开电脑上的 <code>~/.codex/config.toml</code>（Windows 在 <code>C:\\Users\\你的用户名\\.codex\\config.toml</code>）。", "把下面这段配置加到文件末尾并保存，重启 Codex 即可生效。"];
         if(conn === "bridge"){
-          var bCmd = useApp ? ((window.OPDB_DESKTOP && window.OPDB_DESKTOP.execPath) || "OpenProductDB 桌面端路径") : "node";
-          var bPath = isWin ? "D:\\\\OpenProductDB\\\\opdb-mcp-bridge.js" : "~/opdb-mcp-bridge.js";
-          codeText = "[mcp_servers.openproductdb]\ncommand = \"" + bCmd.replace(/\\/g, "\\\\") + "\"\nargs = [\"" + bPath + "\"]\n" +
-                     (useApp ? ("env = { ELECTRON_RUN_AS_NODE = \"1\", OPDB_API_KEY = \"" + tok + "\" }")
-                             : ("env = { OPDB_API_KEY = \"" + tok + "\" }"));
+          var bCmd = useApp ? ((window.EMP_DESKTOP && window.EMP_DESKTOP.execPath) || "EMP 桌面端路径") : "node";
+          var bPath = isWin ? "D:\\\\EMP\\\\emp-mcp-bridge.js" : "~/emp-mcp-bridge.js";
+          codeText = "[mcp_servers.emp]\ncommand = \"" + bCmd.replace(/\\/g, "\\\\") + "\"\nargs = [\"" + bPath + "\"]\n" +
+                     (useApp ? ("env = { ELECTRON_RUN_AS_NODE = \"1\", EMP_API_KEY = \"" + tok + "\" }")
+                             : ("env = { EMP_API_KEY = \"" + tok + "\" }"));
         }else{
-          codeText = "[mcp_servers.openproductdb]\nurl = \"" + getAiBaseUrl(conn === "mdns" ? "mdns" : "ip") + "/mcp?apiKey=" + tok + "\"";
+          codeText = "[mcp_servers.emp]\nurl = \"" + getAiBaseUrl(conn === "mdns" ? "mdns" : "ip") + "/mcp?apiKey=" + tok + "\"";
         }
       }else if(tool === "claude"){
         steps = [bridgeStep, "打开 <b>Claude Desktop</b> 设置 → <b>Developer → Edit Config</b>（或 Claude Code 终端执行）。", "把下方 JSON 粘贴到 <code>claude_desktop_config.json</code> 保存并重启 Claude。"];
       }else if(tool === "cursor"){
-        steps = [bridgeStep, "打开 <b>Cursor</b> → <b>Settings → Tools &amp; MCP → New MCP Server</b>（或直接打开 <code>~/.cursor/mcp.json</code>）。", "把下方内容粘贴到 <code>mcpServers</code> 里保存，回到 Tools &amp; MCP 看到 <code>openproductdb</code> 亮绿即可。"];
+        steps = [bridgeStep, "打开 <b>Cursor</b> → <b>Settings → Tools &amp; MCP → New MCP Server</b>（或直接打开 <code>~/.cursor/mcp.json</code>）。", "把下方内容粘贴到 <code>mcpServers</code> 里保存，回到 Tools &amp; MCP 看到 <code>emp</code> 亮绿即可。"];
         codeText = buildToolSnippet(tool, conn, tok, useApp);
       }else if(tool === "cline"){
         steps = [bridgeStep, "打开 VS Code 的 <b>Cline</b> 面板 → 顶部 <b>MCP 服务器</b> 图标 → <b>Configure → 配置 MCP 服务器</b>（打开 <code>cline_mcp_settings.json</code>）。", "把下方内容粘贴到 <code>mcpServers</code> 里保存，重启 Cline 即可看到工具列表。"];
@@ -8364,14 +8330,14 @@ interface State {
       }else if(tool === "doubao"){
         steps = [
           "<b>重要提醒</b>：豆包网页版 / 千问办公网页版跑在互联网云端，<u>无法直接连接公司内网电脑</u>；如果只是用电脑办公，建议用左边的 WorkBuddy / TRAE / AccioWork。",
-          "如果你们将来把OpenProductDB 服务端部署到了 <b>云服务器或映射了公网域名</b>，则在平台的「自定义插件 / API 工具」里导入下面的 OpenAPI 地址。",
+          "如果你们将来把EMP 服务端部署到了 <b>云服务器或映射了公网域名</b>，则在平台的「自定义插件 / API 工具」里导入下面的 OpenAPI 地址。",
           "或者直接把 <b>技能指南文档</b> 传给豆包/千问对话，按文档字段格式生成表格后一键导入产品库。"
         ];
         codeText = buildAiSnippet("openapi", tok, false);
         hint = "当前公司主机仅在局域网内，如暂时没上云，可让本地 AI 整理好产品，或用 TRAE / WorkBuddy / Antigravity 直连。";
       }else{
         steps = [
-          "若该 Agent 支持 <b>MCP 协议</b>，优先使用标准 MCP JSON 粘贴导入（断电防换 IP 请先下载 <code>opdb-mcp-bridge.js</code>）。",
+          "若该 Agent 支持 <b>MCP 协议</b>，优先使用标准 MCP JSON 粘贴导入（断电防换 IP 请先下载 <code>emp-mcp-bridge.js</code>）。",
           "若为 <b>扣子 / Dify / n8n 等工作流平台</b>（需主机有公网地址或与服务端同机部署），选择「导入 OpenAPI」，填入下方地址与 Bearer 密钥。"
         ];
         codeText = buildAiSnippet("openapi", tok, false);
@@ -8396,15 +8362,15 @@ interface State {
     function runAiQuickSetup(tool: Dyn, btn: Dyn){
       var key = String(($("aiTutKeyInp") && $("aiTutKeyInp").value) || "").trim();
       var msg = $("aiQuickMsg");
-      if(!/^sk_opdb_[A-Za-z0-9]{20,}$/.test(key)){
-        if(msg){ msg.style.color = "var(--red)"; msg.textContent = "请先在第 1 步粘贴老板发给你的 sk_opdb_... 接入密钥"; }
+      if(!/^sk_emp_[A-Za-z0-9]{20,}$/.test(key)){
+        if(msg){ msg.style.color = "var(--red)"; msg.textContent = "请先在第 1 步粘贴老板发给你的 sk_emp_... 接入密钥"; }
         return;
       }
       var orig = btn.textContent;
       btn.disabled = true; btn.textContent = "正在写入配置…";
       if(msg){ msg.style.color = "var(--ink-2)"; msg.textContent = "正在自动放好桥接文件并写入配置，请稍候…"; }
-      Promise.resolve(window.OPDB_DESKTOP.saveAiKey(key)).then(function(){
-        return window.OPDB_DESKTOP.aiQuickSetup({ tool: tool, apiKey: key });
+      Promise.resolve(window.EMP_DESKTOP.saveAiKey(key)).then(function(){
+        return window.EMP_DESKTOP.aiQuickSetup({ tool: tool, apiKey: key });
       }).then(function(r){
         btn.disabled = false; btn.textContent = orig;
         if(!r || !r.ok){
@@ -8422,15 +8388,15 @@ interface State {
       });
     }
     function openAiTutorialModal(){
-      var canQuick = !!(window.OPDB_DESKTOP && typeof window.OPDB_DESKTOP.aiQuickSetup === "function");
+      var canQuick = !!(window.EMP_DESKTOP && typeof window.EMP_DESKTOP.aiQuickSetup === "function");
       var quick = $("aiQuickSection"), manual = $("aiManualWrap");
       if(quick) quick.style.display = canQuick ? "" : "none";
       if(manual) manual.open = !canQuick;
       if(canQuick){
         if($("aiQuickMsg")) $("aiQuickMsg").textContent = "";
         Promise.all([
-          window.OPDB_DESKTOP.getAiKey ? Promise.resolve(window.OPDB_DESKTOP.getAiKey()) : Promise.resolve(""),
-          window.OPDB_DESKTOP.aiQuickTools ? Promise.resolve(window.OPDB_DESKTOP.aiQuickTools()) : Promise.resolve(null)
+          window.EMP_DESKTOP.getAiKey ? Promise.resolve(window.EMP_DESKTOP.getAiKey()) : Promise.resolve(""),
+          window.EMP_DESKTOP.aiQuickTools ? Promise.resolve(window.EMP_DESKTOP.aiQuickTools()) : Promise.resolve(null)
         ]).then(function(res){
           if(res[0] && $("aiTutKeyInp") && !$("aiTutKeyInp").value.trim()) $("aiTutKeyInp").value = res[0];
           renderAiQuickTools(res[1]);
@@ -8949,7 +8915,7 @@ interface State {
     if($("deskLogoutBtn")) $("deskLogoutBtn").addEventListener("click", function(){ closeDeskPop(); doLogout(); });
     if($("deskSwitchModeBtn")) $("deskSwitchModeBtn").addEventListener("click", function(){
       closeDeskPop();
-      if(window.OPDB_DESKTOP && window.OPDB_DESKTOP.openModeDialog) window.OPDB_DESKTOP.openModeDialog();
+      if(window.EMP_DESKTOP && window.EMP_DESKTOP.openModeDialog) window.EMP_DESKTOP.openModeDialog();
     });
 
     if($("mSideAddBtn")) $("mSideAddBtn").addEventListener("click", function(){
@@ -9046,10 +9012,10 @@ interface State {
     if($("mSetBackupRow")) $("mSetBackupRow").addEventListener("click", downloadServerBackup);
     try{
       var capParam = new URLSearchParams(location.search).get("capOrigin");
-      if(capParam) sessionStorage.setItem("opdb_cap_origin", capParam);
+      if(capParam) sessionStorage.setItem("emp_cap_origin", capParam);
     }catch(e){}
     if($("mMeSwitchHostBtn")) $("mMeSwitchHostBtn").addEventListener("click", function(){
-      var capOrig = sessionStorage.getItem("opdb_cap_origin") || "http://localhost";
+      var capOrig = sessionStorage.getItem("emp_cap_origin") || "http://localhost";
       window.location.href = capOrig.replace(/\/+$/, "") + "/?reset=1";
     });
     if($("mMeBackupBtn")) $("mMeBackupBtn").addEventListener("click", downloadServerBackup);
@@ -9089,7 +9055,7 @@ interface State {
       .then(function(r){ if(!r.ok) throw new Error("完整备份下载失败"); return r.blob(); })
       .then(function(b){
         var u = URL.createObjectURL(b), a = document.createElement("a");
-        a.href = u; a.download = "opdb-full-backup-" + todayStr() + ".zip";
+        a.href = u; a.download = "emp-full-backup-" + todayStr() + ".zip";
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
         setTimeout(function(){ URL.revokeObjectURL(u); }, 5000);
         toast("完整备份包（含图片 .zip）已下载");
@@ -10795,7 +10761,7 @@ interface State {
         var img = new Image();
         img.onload = function(){ finish(true); };
         img.onerror = function(){ finish(false); };
-        img.src = base + "/logo-mark.png?_t=" + Date.now();
+        img.src = base + "/emp-logo-mark.png?_t=" + Date.now();
       });
     });
   }
@@ -10824,9 +10790,9 @@ interface State {
   }
   function seedOfflineDemoIfEmpty(){
     try{
-      if(localStorage.getItem("opdb_demo_seeded_v1")) return;
+      if(localStorage.getItem("emp_demo_seeded_v1")) return;
       var curProds = readLocal(STORAGE_KEY, null);
-      if(Array.isArray(curProds) && curProds.length > 0){ localStorage.setItem("opdb_demo_seeded_v1", "1"); return; }
+      if(Array.isArray(curProds) && curProds.length > 0){ localStorage.setItem("emp_demo_seeded_v1", "1"); return; }
       var categories = [
         { id:"cat_home", name:"家居日用", desc:"居家收纳、桌面摆件与厨房日用" },
         { id:"cat_mini", name:"微缩模型", desc:"1:12 娃娃屋家具、门窗与装饰配件" },
@@ -10908,19 +10874,19 @@ interface State {
       writeLocal(META_KEY, meta);
       if(!readLocal(ORDERS_KEY, null)) writeLocal(ORDERS_KEY, orders);
       if(!readLocal(AUDIT_KEY, null)) writeLocal(AUDIT_KEY, audit);
-      localStorage.setItem("opdb_demo_seeded_v1", "1");
+      localStorage.setItem("emp_demo_seeded_v1", "1");
     }catch(e){}
   }
   function boot(){
     try{
-      if(!localStorage.getItem("opdb_clean_reset_v1")){
+      if(!localStorage.getItem("emp_clean_reset_v1")){
         Object.keys(localStorage).forEach(function(k){
           if(k.indexOf("wb_") === 0) localStorage.removeItem(k);
         });
         Object.keys(sessionStorage).forEach(function(k){
           if(k.indexOf("wb_") === 0) sessionStorage.removeItem(k);
         });
-        localStorage.setItem("opdb_clean_reset_v1", "1");
+        localStorage.setItem("emp_clean_reset_v1", "1");
       }
     }catch(e){}
     try{
@@ -10953,15 +10919,15 @@ interface State {
     };
     var rem = readRemember();
     if(SERVER_MODE){
-      /* 从「连接公司共享主机」跳转过来：opdb_pair = 绑定主机后自动登录；opdb_joined = 已切到主机，提示用公司账号登录 */
+      /* 从「连接公司共享主机」跳转过来：emp_pair = 绑定主机后自动登录；emp_joined = 已切到主机，提示用公司账号登录 */
       var jhHandoff = null, jhJoined = false;
       try{
         var jhHash = String(location.hash || "");
-        var jhM = jhHash.match(/opdb_pair=([^&]+)/);
+        var jhM = jhHash.match(/emp_pair=([^&]+)/);
         if(jhM){
           jhHandoff = JSON.parse(decodeURIComponent(jhM[1]));
           try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
-        } else if(/opdb_joined=1/.test(jhHash)){
+        } else if(/emp_joined=1/.test(jhHash)){
           jhJoined = true;
           try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
         }
@@ -10988,8 +10954,8 @@ interface State {
       }
       var pendingRelogin = null;
       try{
-        var pr = sessionStorage.getItem("opdb_pending_relogin");
-        if(pr){ pendingRelogin = JSON.parse(pr); sessionStorage.removeItem("opdb_pending_relogin"); }
+        var pr = sessionStorage.getItem("emp_pending_relogin");
+        if(pr){ pendingRelogin = JSON.parse(pr); sessionStorage.removeItem("emp_pending_relogin"); }
       }catch(e){}
       if(pendingRelogin && pendingRelogin.identifier && pendingRelogin.password){
         api("/api/login", {method:"POST", body:{identifier:pendingRelogin.identifier, password:pendingRelogin.password}}).then(function(d){

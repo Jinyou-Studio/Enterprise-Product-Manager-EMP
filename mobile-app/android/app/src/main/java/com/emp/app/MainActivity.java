@@ -1,4 +1,4 @@
-package com.openproductdb.app;
+package com.emp.app;
 
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
@@ -20,11 +20,11 @@ public class MainActivity extends BridgeActivity {
   public void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
     if (this.bridge != null && this.bridge.getWebView() != null) {
-      this.bridge.getWebView().addJavascriptInterface(new OpdbLanBridge(), "OpdbLan");
+      this.bridge.getWebView().addJavascriptInterface(new EMPLanBridge(), "EMPLan");
     }
   }
 
-  public static class OpdbLanBridge {
+  public static class EMPLanBridge {
     @JavascriptInterface
     public String getWifiPrefix() {
       try {
@@ -54,7 +54,7 @@ public class MainActivity extends BridgeActivity {
         sock = new DatagramSocket();
         sock.setBroadcast(true);
         sock.setSoTimeout(Math.max(400, Math.min(timeoutMs, 4000)));
-        byte[] req = "OPENPRODUCTDB_DISCOVER_V1".getBytes(StandardCharsets.UTF_8);
+        byte[] req = "EMP_DISCOVER_V1".getBytes(StandardCharsets.UTF_8);
 
         List<InetAddress> targets = new ArrayList<>();
         targets.add(InetAddress.getByName("255.255.255.255"));
@@ -80,7 +80,7 @@ public class MainActivity extends BridgeActivity {
             sock.receive(resp);
             String msg = new String(resp.getData(), 0, resp.getLength(), StandardCharsets.UTF_8).trim();
             JSONObject json = new JSONObject(msg);
-            if ("OPENPRODUCTDB_HOST_V1".equals(json.optString("magic"))) {
+            if ("EMP_HOST_V1".equals(json.optString("magic"))) {
               int port = json.optInt("port", 8080);
               String ip = resp.getAddress() != null ? resp.getAddress().getHostAddress() : "";
               if (ip != null && !ip.isEmpty()) {

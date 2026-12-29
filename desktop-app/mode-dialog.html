@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<title>切换服务端地址 · OpenProductDB</title>
+<title>切换服务端地址 · EMP</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0;padding:24px;font-family:"Noto Sans SC","Source Han Sans SC",sans-serif;background:#fff;color:#1D1D1F}
@@ -53,7 +53,7 @@
     <button type="button" class="btn primary" id="saveBtn">连接并进入工作台</button>
   </div>
 <script>
-  if (window.OPDB_DESKTOP && window.OPDB_DESKTOP.platform === "darwin") {
+  if (window.EMP_DESKTOP && window.EMP_DESKTOP.platform === "darwin") {
     document.body.classList.add("os-mac");
   }
   const serverUrl = document.getElementById("serverUrl");
@@ -68,20 +68,20 @@
   }
 
   async function scanHosts(){
-    if (!window.OPDB_DESKTOP || !window.OPDB_DESKTOP.discoverHosts) return;
+    if (!window.EMP_DESKTOP || !window.EMP_DESKTOP.discoverHosts) return;
     setMsg("");
     scanBtn.disabled = true;
     scanBtn.textContent = "搜索中…";
     hostsList.innerHTML = "";
     try{
-      const list = await window.OPDB_DESKTOP.discoverHosts();
+      const list = await window.EMP_DESKTOP.discoverHosts();
       if (!list || !list.length) {
         setMsg("局域网内暂未发现其他共享主机；若已知地址可直接手动输入。", "info");
       } else {
         list.forEach(h => {
           const el = document.createElement("div");
           el.className = "host-item";
-          el.innerHTML = `<strong>${h.hostname || "OpenProductDB 服务端"}</strong><small>${h.url}</small>`;
+          el.innerHTML = `<strong>${h.hostname || "EMP 服务端"}</strong><small>${h.url}</small>`;
           el.addEventListener("click", () => { serverUrl.value = h.url; setMsg(""); });
           hostsList.appendChild(el);
         });
@@ -96,8 +96,8 @@
   }
   scanBtn.addEventListener("click", scanHosts);
 
-  if(window.OPDB_DESKTOP){
-    window.OPDB_DESKTOP.getConfig().then(c => {
+  if(window.EMP_DESKTOP){
+    window.EMP_DESKTOP.getConfig().then(c => {
       const cur = (c && (c.serverUrl || c.hostUrl)) || "";
       currentUrl.textContent = cur || "本机内置服务（自动）";
       serverUrl.value = cur;
@@ -106,7 +106,7 @@
   document.getElementById("saveBtn").addEventListener("click", async () => {
     setMsg("");
     try{
-      await window.OPDB_DESKTOP.saveConfig({ serverUrl: serverUrl.value.trim() });
+      await window.EMP_DESKTOP.saveConfig({ serverUrl: serverUrl.value.trim() });
     }catch(e){
       setMsg((e && e.message) || "连接失败，请检查地址是否正确", "error");
     }

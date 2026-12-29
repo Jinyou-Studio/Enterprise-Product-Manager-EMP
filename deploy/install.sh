@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# OpenProductDB 服务器一键安装脚本（Linux / macOS 均可，Linux 自动配置 systemd 开机自启）
-# 用法：sudo bash install.sh [端口，默认 8080] [数据目录，默认 /var/lib/openproductdb]
+# EMP 服务器一键安装脚本（Linux / macOS 均可，Linux 自动配置 systemd 开机自启）
+# 用法：sudo bash install.sh [端口，默认 8080] [数据目录，默认 /var/lib/emp]
 set -euo pipefail
 
 PORT="${1:-8080}"
-DATA_DIR="${2:-/var/lib/openproductdb}"
-INSTALL_DIR="/opt/openproductdb"
-SERVICE_NAME="openproductdb"
+DATA_DIR="${2:-/var/lib/emp}"
+INSTALL_DIR="/opt/emp"
+SERVICE_NAME="emp"
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 echo "============================================================"
-echo " OpenProductDB 服务器一键安装"
+echo " EMP 服务器一键安装"
 echo "============================================================"
 
 if [ "$(id -u)" -ne 0 ]; then
@@ -63,7 +63,7 @@ echo "[3/5] 配置开机自启 ..."
 if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
   cat > "/etc/systemd/system/${SERVICE_NAME}.service" <<EOF
 [Unit]
-Description=OpenProductDB Server
+Description=EMP Server
 After=network-online.target
 Wants=network-online.target
 
@@ -90,7 +90,7 @@ EOF
 else
   echo "未检测到 systemd，使用 nohup 后台运行（重启后需再次执行本脚本）"
   pkill -f "$INSTALL_DIR/server.js" 2>/dev/null || true
-  PORT="$PORT" HOST="0.0.0.0" DATA_DIR="$DATA_DIR" nohup node "$INSTALL_DIR/server.js" > "$DATA_DIR/opdb-server.log" 2>&1 &
+  PORT="$PORT" HOST="0.0.0.0" DATA_DIR="$DATA_DIR" nohup node "$INSTALL_DIR/server.js" > "$DATA_DIR/emp-server.log" 2>&1 &
 fi
 
 # 4. 开放防火墙端口（如已启用）

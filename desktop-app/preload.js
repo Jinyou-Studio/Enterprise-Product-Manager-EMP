@@ -3,7 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const electron_1 = require("electron");
 let cachedCfg = { serverUrl: "", language: "zh-CN", darkTitleBar: false, preferLocal: false, projectId: "", shareLan: false };
 electron_1.ipcRenderer.invoke("desktop:get-config").then((c) => { cachedCfg = c || cachedCfg; }).catch(() => { });
-electron_1.contextBridge.exposeInMainWorld("OPDB_DESKTOP", {
+electron_1.contextBridge.exposeInMainWorld("EMP_DESKTOP", {
     platform: process.platform,
     execPath: process.execPath,
     mode: "client",
