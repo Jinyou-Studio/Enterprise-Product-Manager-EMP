@@ -1,0 +1,5 @@
+# GitHub 语言统计设置
+# 本项目前端是单文件内联 HTML/CSS/JS，index.html 由 src/index_template.html 组装生成，
+# 按字节计入 HTML 会让语言占比失真（HTML 91% / JS 8%）。
+# 统计语言时忽略 HTML，只按真正的脚本/源码文件统计。
+*.html linguist-detectable=false
