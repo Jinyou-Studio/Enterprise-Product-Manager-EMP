@@ -1,7 +1,9 @@
 package com.emp.app;
 
 import android.os.Bundle;
+import android.view.KeyEvent;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
 import org.json.JSONObject;
 import java.net.DatagramPacket;
@@ -16,12 +18,32 @@ import java.util.Enumeration;
 import java.util.List;
 
 public class MainActivity extends BridgeActivity {
+  private EmpPdaBridge pdaBridge;
+
   @Override
   public void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
     if (this.bridge != null && this.bridge.getWebView() != null) {
-      this.bridge.getWebView().addJavascriptInterface(new EMPLanBridge(), "EMPLan");
+      WebView webView = this.bridge.getWebView();
+      webView.addJavascriptInterface(new EMPLanBridge(), "EMPLan");
+      pdaBridge = new EmpPdaBridge(this, webView);
+      webView.addJavascriptInterface(pdaBridge, "EMPPda");
     }
+  }
+
+  /** Physical keys (scan trigger, PTT, F-keys, volume, nav) are reported to the
+   *  web layer for learning/mapping, but never consumed here so text inputs and
+   *  the system back key keep working on every vendor device. */
+  @Override
+  public boolean dispatchKeyEvent(KeyEvent event) {
+    if (pdaBridge != null) pdaBridge.onKey(event);
+    return super.dispatchKeyEvent(event);
+  }
+
+  @Override
+  protected void onDestroy() {
+    if (pdaBridge != null) pdaBridge.unregister();
+    super.onDestroy();
   }
 
   public static class EMPLanBridge {

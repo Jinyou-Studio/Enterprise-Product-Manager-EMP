@@ -20,6 +20,8 @@
   .status{margin-top:12px;font-size:12.5px;color:#0071E3;text-align:center;min-height:18px}
   .err{margin-top:8px;font-size:12.5px;color:#D70015;text-align:center;min-height:18px;line-height:1.45}
   .foot{margin-top:18px;font-size:11.5px;color:#8E8E93;text-align:center}
+  .pda-opt{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#4A4A4F;margin-top:16px;cursor:pointer}
+  .pda-opt input{width:16px;height:16px;accent-color:#0071E3}
 </style>
 </head>
 <body>
@@ -32,6 +34,7 @@
     <button id="scanBtn" class="sec" type="button">自动搜索局域网服务端</button>
     <div class="status" id="status"></div>
     <div class="err" id="err"></div>
+    <label class="pda-opt"><input id="pdaModeBox" type="checkbox"> PDA / 工业手持终端模式（硬件扫码与按键）</label>
     <div class="foot">v0.1.0 · EMP (MIT)</div>
   </div>
 <script>
@@ -43,10 +46,19 @@
   const errEl = document.getElementById("err");
   const saved = localStorage.getItem(KEY) || "";
   if (saved) inp.value = saved;
+  const PDA_KEY = "emp_pda_mode";
+  const pdaBox = document.getElementById("pdaModeBox");
+  // Capacitor PDA bridge is injected by the native shell; enable PDA mode
+  // automatically on industrial handhelds, with a manual override for
+  // browser-only devices that use a keyboard-wedge scanner.
+  if (window.EMPPda) localStorage.setItem(PDA_KEY, "1");
+  pdaBox.checked = localStorage.getItem(PDA_KEY) === "1";
+  pdaBox.addEventListener("change", () => localStorage.setItem(PDA_KEY, pdaBox.checked ? "1" : "0"));
 
   function buildEnterUrl(baseUrl) {
     const capOrigin = encodeURIComponent(location.origin || "http://localhost");
-    return baseUrl.replace(/\/+$/, "") + "/?app=mobile&capOrigin=" + capOrigin;
+    const appMode = pdaBox.checked ? "app=pda" : "app=mobile";
+    return baseUrl.replace(/\/+$/, "") + "/?" + appMode + "&capOrigin=" + capOrigin;
   }
 
   async function probeEMPHost(baseUrl, timeoutMs) {
