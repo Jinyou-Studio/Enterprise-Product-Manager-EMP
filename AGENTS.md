@@ -1,6 +1,6 @@
-# AGENTS.md — EMP
+# AGENTS.md — Enterprise Product Manager（EMP）
 
-Guidelines for AI coding agents working in `C:/Users/lenovo/WorkBuddy/2026-12-29-23-40-08/EMP`.
+Guidelines for AI coding agents working in `C:/Users/lenovo/WorkBuddy/2026-12-29-23-40-08/Enterprise Product Manager（EMP）`.
 
 > **UI / 图标 / 登录页 / 弹窗 / 桌面窗口改动前，必须先读 [`docs/UI-GUIDELINES.md`](docs/UI-GUIDELINES.md)（强制规范，验收红线）。** 里面记录了图标满画布要求、弹窗体系、登录页布局、各系统界面检查清单与发布纪律。
 
@@ -31,6 +31,7 @@ Enterprise Product Manager (EMP) is a local-first, zero-runtime-dependency enter
 - `tsconfig.json`, `tsconfig.frontend.json`, `desktop-app/tsconfig.json` — Strict TypeScript configs for server, frontend, and Electron sources.
 - `VERSION` — Single source of truth for the current `EMP` semantic version (starting at `0.0.1`).
 - `emp-logo-light.png`, `emp-logo-dark.png` (main wordmark for light/dark surfaces), `emp-logo-mark.png`, `emp-logo-mark-dark.png` (icon mark), `emp-icon.png` (512px web/PWA icon) — Default EMP brand assets embedded at build time.
+- **Confirmed logo kit (user-provided)**: dark-blue rounded-square EPM cube icon with cyan nodes; the horizontal wordmark `emp-logo-light.png` / `emp-logo-dark.png` is 1400x444 RGBA, laid out as a 444px icon square at left plus a 915px right column (276px main wordmark region above a 125px tagline strip). Do not regenerate or restyle the artwork without explicit user confirmation.
 - `fonts/` — Bundled SIL OFL 1.1 font subsets (`NotoSansSC-subset.woff2`, `NotoSerifSC-subset.woff2`, `NotoSansMono-subset.woff2`) and `OFL.txt`. Served via whitelisted `/fonts/*` route; also included in `desktop-app/package.json` `extraResources` as `server/fonts`.
 - `assets/` — Bundled MIT-licensed `@zxing/browser` UMD (`zxing-browser.min.js`, `ZXING-LICENSE.txt`) for offline photo barcode decoding on LAN HTTP. Served via whitelisted `/assets/*` route; included in `desktop-app/package.json` `extraResources` as `server/assets`.
 - `desktop-app/` — Electron wrapper (`main.js`, `preload.js`, `mode-dialog.html`, `package.json`) with UDP host discovery. App icons: `desktop-app/icon.png` (macOS standard 10% margin), `desktop-app/icon-win.png` + `desktop-app/build/icon-win.ico` (Windows/Linux full-bleed, 7 ICO sizes) — see `docs/UI-GUIDELINES.md` §1 before changing any icon.

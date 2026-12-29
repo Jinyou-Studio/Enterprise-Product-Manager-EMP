@@ -76,6 +76,7 @@ for p in ["desktop-app/icon-win.png", "desktop-app/icon.png"]:
 - 母版目录：`/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料/Logo母版/`，只放发给设计师替换的文件（`01-横版全称Logo.svg/.png`、`02-图形标.svg/.png`、`03-方形应用图标.png`、`04-深色底反白Logo.png`、`04-深色底反白图形标.png`、`说明.md`）。
 - 通用派生脚本：`/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料/一键派生.py`（不绑定任何项目，只往 `--out` 指定的目录输出通用图标包，默认系统临时目录）。
 - 通用规范 / 设计师说明也在该目录（`UI-GUIDELINES.md` 通用版、`Logo母版/说明.md`），本文件是 EMP 专属条目。
+- **当前用户确认版 Logo**：图形标为用户提供的深蓝圆角方形 + 青色立方体「EPM」图标；横版全称 Logo 为 1400×444 透明底（左侧 444px 方形图标，右侧上为主字标区、下为简称与中文标语区），浅/深两版分别用于浅色/深色场景。未经用户确认不要二次设计或改色。
 
 ```bash
 cd "/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料"
@@ -165,4 +166,4 @@ python3 一键派生.py --out /tmp/logo-kit              # 派生通用图标包
 
 ---
 
-*最后更新：2026-12-29（图标满画布修复、注册弹窗改造、登录页重叠修复；补充设计师交付规格与一键替换模板）*
+*最后更新：2026-12-30（补充用户确认版 Logo 套件与 1400×444 横版布局；图标满画布修复、注册弹窗改造、登录页重叠修复；设计师交付规格与一键替换模板）*
