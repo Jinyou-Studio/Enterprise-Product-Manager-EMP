@@ -59,31 +59,31 @@ for p in ["desktop-app/icon-win.png", "desktop-app/icon.png"]:
 
 只向设计师要 3 个母版，派生规格全部由 AI 按规范生成，避免「一堆文件被混用」：
 
-| 文件名 | 内容 | 规格 |
+| 文件名（放 `Logo母版/`） | 内容 | 规格 |
 |---|---|---|
-| `logo-full.png` | 横版全称 Logo（图形 + 字标） | 透明底 RGBA，长边 ≥1400px（建议 1400~2048），另附文字转曲的 `.svg` |
-| `logo-mark.png` | 图形标 / 圆角方形应用图标 | 1024×1024 透明角 PNG，**方形满画布**（alpha bbox = 0,0,1024,1024，不得带留白） |
-| `app-icon-square.png` | 直角方形图标（iOS / Android / Web 用） | ≥512×512，**直角、不透明**、底色铺满 |
+| `01-横版全称Logo.svg` / `.png` | 横版全称 Logo（图形 + 字标） | 透明底 RGBA，长边 ≥1400px（建议 1400~2048），SVG 文字必须转曲 |
+| `02-图形标.svg` / `.png` | 图形标（只图形，不带字标） | 1024×1024 透明底 PNG，**方形满画布**（alpha bbox = 0,0,1024,1024，不得带留白）；SVG 为纯矢量路径 |
+| `03-方形应用图标.png` | 方形应用图标（Windows/Linux/macOS/Android 图标底稿） | 1024×1024 透明底、圆角、**满画布**（圆角约边长 20%，主体离边 ≥10%） |
 
-可选第 4 件：深色底反白版（横版 + 图形标各一张，透明底，文件名加 `-reversed`）。
+可选第 4 件：`04-深色底反白Logo.svg/.png`、`04-深色底反白图形标.svg/.png`（深色主题用）。
 
 - **圆角不是随便画的**：自定义圆角半径取边长 20% 左右（1024 画布约 200~210px，可接受 18%~22%，不得 <12% 或 >24%）；主体图形距边缘 ≥ 边长 10%；不要投影、描边、外发光；小尺寸 16/24/32/48 下圆角要清晰。Windows/Linux 用自带圆角满画布版；macOS 由工具自动加 9%~10% 留白；iOS 要直角不透明；Android 前景为白色线稿居中。
 - **禁止**：给方形图标套大留白、把横版 logo 塞进方形图标、拉伸/改色/加阴影、白底 JPG/截图/样机、自由命名文件。
-- 发给设计师的完整一页说明：`/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料/图标与Logo替换模板/设计师交付规范.md`。
+- 给设计师的一页说明在母版目录内：`/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料/Logo母版/说明.md`（设计师按同名覆盖这 5 个文件即可，不碰代码）。
 
-### 1.6 一键替换模板（优先用它，不要手工逐个建文件）
+### 1.6 设计师母版目录 + 一键派生（不要手工逐个建文件，也不要提前生成派生文件堆在资料目录）
 
-模板目录：`/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料/图标与Logo替换模板/`，内含当前这套图标的全部母版与成品（`母版/`、`替换包/`、`一键生成.py`、`预览/全套预览.png`、`README.md`）。
+- 母版目录：`/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料/Logo母版/`，只放发给设计师替换的几个文件（`01-横版全称Logo.svg/.png`、`02-图形标.svg/.png`、`03-方形应用图标.png`、`说明.md`）。
+- 派生脚本：`/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料/一键派生.py`（输出到系统临时目录，不污染资料目录；`--install` 一次性覆盖进项目）。
 
 ```bash
-cd "/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料/图标与Logo替换模板"
-python3 一键生成.py --check     # 校验母版（重点：logo-mark 满画布 100%）
-python3 一键生成.py             # 重新生成 替换包/（33 文件：根 logo、desktop 图标+ico、Android 图标/启动页）
-python3 一键生成.py --install <OpenProductDB 项目根>   # 覆盖进项目
+cd "/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料"
+python3 一键派生.py --check     # 校验母版（重点：02-图形标 满画布 100%）
+python3 一键派生.py --install <OpenProductDB 项目根>   # 派生 33 个文件并覆盖进项目
 # 然后在项目根执行 python3 scripts/assemble.py，再按第 5 节验证
 ```
 
-只改 `母版/`，不要手改 `替换包/` 派生文件（会被覆盖）。
+只改 `Logo母版/`，派生文件不要放回资料目录。
 
 ---
 
