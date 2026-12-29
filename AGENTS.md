@@ -2,6 +2,8 @@
 
 Guidelines for AI coding agents working in `/Users/leemacbookpro/Documents/Antigravity/OpenProductDB`.
 
+> **UI / 图标 / 登录页 / 弹窗 / 桌面窗口改动前，必须先读 [`docs/UI-GUIDELINES.md`](docs/UI-GUIDELINES.md)（强制规范，验收红线）。** 里面记录了图标满画布要求、弹窗体系、登录页布局、各系统界面检查清单与发布纪律。
+
 ---
 
 ## 1. Project Overview & Hard Rules
@@ -30,9 +32,9 @@ OpenProductDB is a local-first, zero-runtime-dependency enterprise Product Infor
 - `logo-mark.png`, `logo-full.png`, `app-icon.png` — Default OpenProductDB brand assets embedded at build time.
 - `fonts/` — Bundled SIL OFL 1.1 font subsets (`NotoSansSC-subset.woff2`, `NotoSerifSC-subset.woff2`, `NotoSansMono-subset.woff2`) and `OFL.txt`. Served via whitelisted `/fonts/*` route; also included in `desktop-app/package.json` `extraResources` as `server/fonts`.
 - `assets/` — Bundled MIT-licensed `@zxing/browser` UMD (`zxing-browser.min.js`, `ZXING-LICENSE.txt`) for offline photo barcode decoding on LAN HTTP. Served via whitelisted `/assets/*` route; included in `desktop-app/package.json` `extraResources` as `server/assets`.
-- `desktop-app/` — Electron wrapper (`main.js`, `preload.js`, `mode-dialog.html`, `package.json`) with UDP host discovery.
+- `desktop-app/` — Electron wrapper (`main.js`, `preload.js`, `mode-dialog.html`, `package.json`) with UDP host discovery. App icons: `desktop-app/icon.png` (macOS standard 10% margin), `desktop-app/icon-win.png` + `desktop-app/build/icon-win.ico` (Windows/Linux full-bleed, 7 ICO sizes) — see `docs/UI-GUIDELINES.md` §1 before changing any icon.
 - `mobile-app/` — Capacitor Android app & iOS PWA entry (`capacitor.config.json`, `www/`, `android/`, `package.json`).
-- `docs/DEPLOYMENT.md`, `Dockerfile`, `docker-compose.yml`, `start.sh`, `start.bat`, `install-*.sh/.bat` — Deployment & autostart scripts.
+- `docs/DEPLOYMENT.md`, `docs/UI-GUIDELINES.md`, `Dockerfile`, `docker-compose.yml`, `start.sh`, `start.bat`, `install-*.sh/.bat` — Deployment, UI/icon/modal/login specification, autostart scripts.
 
 ---
 
