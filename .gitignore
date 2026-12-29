@@ -7,6 +7,10 @@ storage-config.json
 run-headless-server.cmd
 
 # Dependencies & build artifacts
+# Note: compiled runtime artifacts (server.js, index.html, desktop-app/*.js) are
+# intentionally tracked so Docker/desktop packaging works without a TS build step.
+src/app.js
+*.tsbuildinfo
 node_modules/
 desktop-app/node_modules/
 desktop-app/dist/

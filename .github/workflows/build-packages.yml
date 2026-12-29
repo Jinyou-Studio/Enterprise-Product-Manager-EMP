@@ -15,8 +15,26 @@ permissions:
   contents: write
 
 jobs:
+  typecheck:
+    name: TypeScript typecheck & build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install TypeScript & Electron type definitions
+        run: |
+          npm ci --no-audit --no-fund
+          cd desktop-app && npm install --no-audit --no-fund --ignore-scripts
+      - name: Typecheck all TypeScript projects
+        run: npm run typecheck
+      - name: Build compiled JS artifacts
+        run: npm run build
+
   desktop-mac:
     name: Desktop (macOS DMG)
+    needs: [typecheck]
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,6 +52,7 @@ jobs:
           path: desktop-app/dist/*.dmg
 
   desktop-win:
+    needs: [typecheck]
     name: Desktop (Windows NSIS Setup)
     runs-on: windows-latest
     steps:
@@ -52,6 +71,7 @@ jobs:
           path: desktop-app/dist/*-Setup.exe
 
   desktop-linux:
+    needs: [typecheck]
     name: Desktop (Linux AppImage + DEB)
     runs-on: ubuntu-latest
     steps:

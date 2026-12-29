@@ -1,0 +1,18 @@
+{
+  "name": "openproductdb",
+  "version": "0.0.39",
+  "private": true,
+  "description": "OpenProductDB · TypeScript build for server and web frontend",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.frontend.json --noEmit && tsc -p desktop-app/tsconfig.json --noEmit",
+    "build:server": "tsc -p tsconfig.json",
+    "build:frontend": "python3 scripts/assemble.py",
+    "build:desktop": "tsc -p desktop-app/tsconfig.json",
+    "build": "npm run build:server && npm run build:frontend && npm run build:desktop",
+    "check": "node --check server.js && python3 scripts/assemble.py"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,9 +1,22 @@
+FROM node:20-alpine AS build
+
+WORKDIR /app
+
+# Build TypeScript sources into the zero-runtime-dependency server.js and index.html
+COPY package.json package-lock.json tsconfig.json tsconfig.frontend.json ./
+RUN npm ci --no-audit --no-fund
+COPY server.ts ./
+COPY src ./src
+COPY scripts/assemble.py ./scripts/
+COPY VERSION manifest.webmanifest logo-mark.png logo-full.png app-icon.png geo-cn.json ./
+RUN npm run build:server && npm run build:frontend
+
 FROM node:20-alpine
 
 WORKDIR /app
 
-# 仅复制服务端运行所需的精简文件（零外部 npm 依赖）
-COPY server.js index.html VERSION manifest.webmanifest logo-mark.png logo-full.png app-icon.png ./
+# Runtime image stays dependency-free: only compiled server.js + static assets
+COPY --from=build /app/server.js /app/index.html /app/VERSION /app/manifest.webmanifest /app/logo-mark.png /app/logo-full.png /app/app-icon.png /app/geo-cn.json ./
 
 ENV PORT=8080
 ENV HOST=0.0.0.0

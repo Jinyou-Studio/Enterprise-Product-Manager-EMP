@@ -58,6 +58,16 @@ OpenProductDB 采用「单中心服务端 + 多终端客户端」模式：
 - **标签自动发布**：执行 `git tag vX.Y.Z && git push origin vX.Y.Z` 后自动创建 GitHub Release 并附带上述全部安装包。
 
 ### 方式 B：本地手动打包
+#### 先从 TypeScript 源码生成运行产物
+```bash
+npm install
+cd desktop-app && npm install --ignore-scripts   # 仅用于 Electron 类型声明
+cd ..
+npm run typecheck
+npm run build     # 编译 server.ts -> server.js、src/app.ts -> index.html、desktop-app/*.ts -> *.js
+```
+> 直接运行/打包时使用的是已提交的编译产物（`server.js`、`index.html`、`desktop-app/*.js`），无需在客户机安装 TypeScript；修改 `.ts` 源码后需重新执行上述构建。
+
 #### 桌面端（Electron · macOS / Windows / Linux）
 ```bash
 cd desktop-app

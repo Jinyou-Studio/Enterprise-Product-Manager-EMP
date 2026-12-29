@@ -62,10 +62,13 @@ docker compose up -d
 
 ```text
 OpenProductDB/
-├── server.js                  # 零依赖 Node.js 主服务端（HTTP + SSE + MCP + UDP 发现）
+├── server.ts                  # 零依赖 Node.js 主服务端 TypeScript 源码（HTTP + SSE + MCP + UDP 发现）
+├── server.js                  # 编译产物（零外部依赖运行入口）
 ├── index.html                 # 构建产物（单页前端应用，内置品牌资源）
-├── src/index_template.html    # 前端源码模板
-├── scripts/assemble.py        # 前端打包与 JS 语法校验脚本
+├── src/index_template.html    # 前端 HTML/CSS 模板
+├── src/app.ts                 # 前端 TypeScript 源码
+├── scripts/assemble.py        # 编译前端 TypeScript 并打包 index.html + JS 语法校验
+├── tsconfig.json / tsconfig.frontend.json / desktop-app/tsconfig.json
 ├── desktop-app/               # Electron 桌面客户端（macOS .dmg / Windows Setup.exe / Linux .deb & AppImage）
 ├── mobile-app/                # Capacitor Android 扫码客户端 & iOS PWA 入口
 ├── examples/                  # 示例产品导入 CSV 模板
@@ -79,7 +82,15 @@ OpenProductDB/
 
 ## 二次开发与多端构建
 
-- **重新编译前端页面**：修改 `src/index_template.html` 或替换图标后运行：
+- **TypeScript 类型检查与完整构建**（修改 `.ts` 源码后执行）：
+  ```bash
+  npm install
+  cd desktop-app && npm install --ignore-scripts   # 提供 Electron 类型声明
+  cd ..
+  npm run typecheck
+  npm run build                                     # 生成 server.js、index.html、desktop-app/*.js
+  ```
+- **仅重新编译前端页面**：修改 `src/index_template.html`、`src/app.ts` 或替换图标后运行：
   ```bash
   python3 scripts/assemble.py
   ```

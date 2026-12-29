@@ -4,11 +4,12 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 tpl_path = os.path.join(ROOT, "src", "index_template.html")
 out_path = os.path.join(ROOT, "index.html")
+app_js_path = os.path.join(ROOT, "src", "app.js")
+frontend_tsconfig = os.path.join(ROOT, "tsconfig.frontend.json")
 mark_path = os.path.join(ROOT, "logo-mark.png")
 full_path = os.path.join(ROOT, "logo-full.png")
 ver_path = os.path.join(ROOT, "VERSION")
@@ -19,6 +20,28 @@ if os.path.exists(ver_path):
     with open(ver_path, "r", encoding="utf-8") as vf:
         app_version = vf.read().strip() or "0.0.1"
 
+node_bin = shutil.which("node")
+tsc_bin = shutil.which("tsc") or os.path.join(ROOT, "node_modules", ".bin", "tsc")
+if not os.path.exists(tsc_bin):
+    print("FAIL: TypeScript compiler not found; run npm install first")
+    sys.exit(1)
+
+# Compile src/app.ts -> src/app.js (strict TypeScript frontend source of truth)
+res = subprocess.run([tsc_bin, "-p", frontend_tsconfig], capture_output=True, text=True)
+if res.returncode != 0:
+    print("FAIL: frontend TypeScript compilation")
+    print(res.stdout)
+    print(res.stderr)
+    sys.exit(res.returncode)
+geo_cn_json = "{}"
+if os.path.exists(geo_cn_path):
+    with open(geo_cn_path, "r", encoding="utf-8") as gf:
+        geo_cn_json = gf.read().strip() or "{}"
+
+with open(app_js_path, "r", encoding="utf-8") as f:
+    app_script = f.read().rstrip("\r\n").replace("__OPDB_CN_GEO_JSON__", geo_cn_json)
+os.remove(app_js_path)
+
 with open(tpl_path, "r", encoding="utf-8") as f:
     html = f.read()
 
@@ -27,22 +50,25 @@ with open(mark_path, "rb") as f:
 with open(full_path, "rb") as f:
     full_uri = "data:image/png;base64," + base64.b64encode(f.read()).decode("ascii")
 
-geo_cn_json = "{}"
-if os.path.exists(geo_cn_path):
-    with open(geo_cn_path, "r", encoding="utf-8") as gf:
-        geo_cn_json = gf.read().strip() or "{}"
-
+assert "{{APP_SCRIPT}}" in html, "Missing {{APP_SCRIPT}}"
 assert "{{LOGO_MARK_DATA_URI}}" in html, "Missing {{LOGO_MARK_DATA_URI}}"
 assert "{{LOGO_FULL_DATA_URI}}" in html, "Missing {{LOGO_FULL_DATA_URI}}"
 assert "{{APP_VERSION}}" in html, "Missing {{APP_VERSION}}"
-assert "{{CN_GEO_JSON}}" in html, "Missing {{CN_GEO_JSON}}"
 
 assembled = (
     html.replace("{{LOGO_MARK_DATA_URI}}", mark_uri)
     .replace("{{LOGO_FULL_DATA_URI}}", full_uri)
     .replace("{{APP_VERSION}}", app_version)
-    .replace("{{CN_GEO_JSON}}", geo_cn_json)
+    .replace("{{APP_SCRIPT}}", app_script)
 )
+# app_script is inserted after the template-level replacements above, so it must
+# resolve its own asset placeholders (BRAND_ASSETS) as well.
+assembled = (
+    assembled.replace("{{LOGO_MARK_DATA_URI}}", mark_uri)
+    .replace("{{LOGO_FULL_DATA_URI}}", full_uri)
+    .replace("{{APP_VERSION}}", app_version)
+)
+assert not re.search(r"\{\{[A-Z0-9_]+\}\}", assembled), "Unresolved template placeholder in index.html"
 
 with open(out_path, "w", encoding="utf-8") as f:
     f.write(assembled)
@@ -52,8 +78,9 @@ print(f"Built index.html ({len(assembled)} bytes)")
 scripts = re.findall(r"<script[^>]*>([\s\S]*?)</script>", assembled)
 assert scripts, "No inline script found"
 
-node_bin = shutil.which("node") or "/Users/leemacbookpro/.real/.bin/node/bin/node"
-if os.path.exists(node_bin):
+if node_bin:
+    import tempfile
+
     with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tf:
         tf.write(scripts[-1])
         js_tmp = tf.name
