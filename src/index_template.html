@@ -12491,6 +12491,25 @@ textarea.ob-inp{height:auto;min-height:86px;padding:11px 13px;resize:vertical;li
     obRender();
     openOverlay("onboardOverlay");
   }
+  var obAutoChecked = false;
+  /* 安装后首次登录（含老版本升级）自动带出一次初始设置引导；完成或「稍后设置」后不再自动弹 */
+  function obMaybeAutoOpen(){
+    if(obAutoChecked) return;
+    obAutoChecked = true;
+    try{
+      if(localStorage.getItem(OB_DONE_KEY)) return;
+      if(!state.currentUser || !isAdmin()) return;
+      setTimeout(function(){
+        try{
+          if(localStorage.getItem(OB_DONE_KEY)) return;
+          if(!state.currentUser || !isAdmin()) return;
+          var ov = $("onboardOverlay");
+          if(ov && ov.classList.contains("show")) return;
+          openOnboarding();
+        }catch(e){}
+      }, 700);
+    }catch(e){}
+  }
   if($("obNext")) $("obNext").addEventListener("click", obNext);
   if($("obBack")) $("obBack").addEventListener("click", function(){
     if(!obState || obState.busy || obState.step <= 1) return;
@@ -16049,7 +16068,10 @@ textarea.ob-inp{height:auto;min-height:86px;padding:11px 13px;resize:vertical;li
     var restore = function(u, withSplash){
       state.currentUser = u; writeSession(u); renderAuth();
       var p = loadAllData();
-      if(withSplash) playSplash();
+      /* 等启动动画结束、数据加载完成后再弹，避免引导页被闪屏盖住 */
+      if(withSplash) playSplash(obMaybeAutoOpen);
+      else if(p && p.then) p.then(obMaybeAutoOpen, obMaybeAutoOpen);
+      else obMaybeAutoOpen();
       return p;
     };
     var rem = readRemember();
