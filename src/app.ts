@@ -59,7 +59,15 @@ interface EventTarget {
   _skuRows: any; _t: any; type: any;
 }
 interface Element { hidden: boolean; style: CSSStyleDeclaration; click(): void; }
-interface Window { EMPLan?: unknown; }
+interface PdaBridgeApi {
+  getDeviceInfo(): string;
+  setScanActions(csv: string): void;
+  softScan(start: boolean): void;
+  beep(kind: string): void;
+  vibrate(ms: number): void;
+  setKeepAwake(on: boolean): void;
+}
+interface Window { EMPLan?: unknown; EMPPda?: PdaBridgeApi; EMP_PDA_DISPATCH?: (type?: string, data?: string, source?: string) => void; }
 interface AppEl { type: string; alt: string; open: boolean; }
 
 interface ParentNode { classList: DOMTokenList; }
@@ -1544,6 +1552,7 @@ interface State {
       if($("mMeAiTutBtn")) $("mMeAiTutBtn").hidden = !SERVER_MODE;
       var hasCapHost = !!(sessionStorage.getItem("emp_cap_origin") || new URLSearchParams(location.search).get("capOrigin"));
       if($("mMeSwitchHostBtn")) $("mMeSwitchHostBtn").hidden = !(document.body.classList.contains("app-mobile") && (hasCapHost || !!window.EMPLan));
+      if($("mMePdaBtn")) $("mMePdaBtn").hidden = !document.body.classList.contains("app-pda");
       if($("mAppAddBtn")) $("mAppAddBtn").hidden = !canCreate;
       if($("mAppHostLabel")) $("mAppHostLabel").textContent = (window.location.hostname && window.location.hostname !== "localhost" ? window.location.hostname : "本机主机") + " · 已连接 ›";
       if($("mMeHostVal")) $("mMeHostVal").textContent = (window.location.host || "本机") + " ›";
@@ -3624,6 +3633,298 @@ interface State {
       $("scanGunInput").focus();
     }).catch(function(err){ toast((err && err.message) || "操作失败", "error"); });
   }
+
+  /* =========================================================
+     PDA 通用适配层（工业手持终端：扫码 / 物理按键 / 反馈 / 自检）
+     三种扫码来源统一进入 pdaHandleBarcode：
+       1) 键盘楔 HID —— 绝大多数 PDA 内置扫描头的默认输出，覆盖面最广
+       2) 厂商广播   —— 原生 EmpPdaBridge 归一化后派发到 EMP_PDA_DISPATCH
+       3) 摄像头/拍照识码 —— 复用既有 startScanCamera / handleScanPhoto
+     物理按键用「学习」方式绑定任意厂商自定义 keyCode，不硬编码机型。
+     ========================================================= */
+  type PdaKeyMap = { [action: string]: number[] };
+  interface PdaSettings {
+    hidWedge: boolean; continuous: boolean; beep: boolean; vibrate: boolean;
+    keepAwake: boolean; autoNav: boolean; dedupeMs: number;
+    keyMap: PdaKeyMap; extraActions: string;
+  }
+  var PDA_SET_KEY = "emp_pda_settings_v1";
+  var PDA_ACTION_LIST = [
+    { id:"scan", label:"触发扫码 / 软扫描" },
+    { id:"submit", label:"确认提交（出入库）" },
+    { id:"clear", label:"清空当前扫码" },
+    { id:"qtyPlus", label:"数量 +1" },
+    { id:"qtyMinus", label:"数量 -1" },
+    { id:"tabIn", label:"切换到入库" },
+    { id:"tabOut", label:"切换到出库" },
+    { id:"tabSet", label:"切换到盘点" },
+    { id:"navScan", label:"打开扫码出入库" },
+    { id:"navCatalog", label:"打开产品目录" },
+    { id:"back", label:"返回 / 关闭弹窗" },
+    { id:"pdaSettings", label:"打开 PDA 设置" }
+  ];
+  // 常见扫描键：F1–F12、厂商自定义段、音量键。任何遗漏都可在设置里「学习」。
+  var PDA_DEFAULT_KEYS: PdaKeyMap = {
+    scan: [131,132,133,134,135,136,137,138,139,140,141,142,220,221,
+           280,281,282,283,284,285,286,287,288,289,290,291,292,293,294,295,296,297,298,299,300,301,302,303],
+    submit: [13, 66, 160],
+    qtyPlus: [24],
+    qtyMinus: [25],
+    back: [4, 111]
+  };
+  function pdaDefaults(): PdaSettings {
+    var km: PdaKeyMap = {};
+    PDA_ACTION_LIST.forEach(function(a){ km[a.id] = (PDA_DEFAULT_KEYS[a.id] || []).slice(); });
+    return { hidWedge:true, continuous:true, beep:true, vibrate:true, keepAwake:true, autoNav:true, dedupeMs:600, keyMap:km, extraActions:"" };
+  }
+  function loadPdaSettings(): PdaSettings {
+    var d = pdaDefaults();
+    try {
+      var raw = localStorage.getItem(PDA_SET_KEY);
+      if(!raw) return d;
+      var j: Dyn = JSON.parse(raw);
+      ["hidWedge","continuous","beep","vibrate","keepAwake","autoNav"].forEach(function(k){ if(typeof j[k] === "boolean") (d as Dyn)[k] = j[k]; });
+      if(typeof j.dedupeMs === "number" && j.dedupeMs >= 100 && j.dedupeMs <= 5000) d.dedupeMs = j.dedupeMs;
+      if(typeof j.extraActions === "string") d.extraActions = j.extraActions;
+      if(j.keyMap && typeof j.keyMap === "object"){
+        PDA_ACTION_LIST.forEach(function(a){
+          var v = j.keyMap[a.id];
+          if(Array.isArray(v)) d.keyMap[a.id] = v.filter(function(x: Dyn){ return typeof x === "number" && x > 0; });
+        });
+      }
+    } catch(e){}
+    return d;
+  }
+  var pdaSettings = loadPdaSettings();
+  function savePdaSettings(){ try{ localStorage.setItem(PDA_SET_KEY, JSON.stringify(pdaSettings)); }catch(e){} }
+  var pdaLastCode = "", pdaLastAt = 0, pdaLog: Row[] = [];
+  var pdaHidBuf = "", pdaHidLast = 0, pdaHidStart = 0;
+  var pdaLearn = "", pdaLearnCode = 0, pdaLearnLabel = "";
+  function pdaActive(){ return document.body.classList.contains("app-pda"); }
+
+  function pdaWebBeep(kind?: Dyn){
+    try{
+      var Ctx = (window as Dyn).AudioContext || (window as Dyn).webkitAudioContext;
+      if(!Ctx) return;
+      var ctx = new Ctx();
+      var osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = "sine"; osc.frequency.value = kind === "error" ? 300 : 880;
+      gain.gain.value = 0.05; osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.09);
+      setTimeout(function(){ try{ ctx.close(); }catch(e){} }, 260);
+    }catch(e){}
+  }
+  function pdaFeedback(kind?: Dyn){
+    var b: Dyn = window.EMPPda;
+    if(pdaSettings.beep){
+      if(b && b.beep){ try{ b.beep(kind === "error" ? "error" : "ok"); }catch(e){ pdaWebBeep(kind); } }
+      else pdaWebBeep(kind);
+    }
+    if(pdaSettings.vibrate){
+      if(b && b.vibrate){ try{ b.vibrate(kind === "error" ? 220 : 60); }catch(e){} }
+      else if((navigator as Dyn).vibrate){ try{ (navigator as Dyn).vibrate(kind === "error" ? 220 : 60); }catch(e){} }
+    }
+  }
+  function pdaHandleBarcode(raw?: Dyn, source?: Dyn){
+    var q = String(raw || "").trim();
+    if(!q || !state.currentUser) return;
+    var now = Date.now();
+    if(q === pdaLastCode && now - pdaLastAt < pdaSettings.dedupeMs) return;
+    pdaLastCode = q; pdaLastAt = now;
+    pdaLog.unshift({ t: nowStamp().slice(11), code:q, source:String(source || "HID") });
+    if(pdaLog.length > 30) pdaLog.length = 30;
+    pdaFeedback("ok");
+    if($("pdaLastScan")) $("pdaLastScan").textContent = q + " · " + String(source || "HID");
+    var needNav = pdaSettings.autoNav && state.pageId !== "scan";
+    if(needNav) navigateTo("scan");
+    if(needNav) setTimeout(function(){ handleScannedCode(q); }, 90);
+    else handleScannedCode(q);
+    if(pdaSettings.continuous && $("scanGunInput")) $("scanGunInput").focus();
+  }
+  function pdaTriggerScan(){
+    var b: Dyn = window.EMPPda;
+    if(b && b.softScan){
+      try{
+        b.softScan(true);
+        setTimeout(function(){ try{ b.softScan(false); }catch(e){} }, 2500);
+      }catch(e){}
+    }else if(state.pageId === "scan"){ startScanCamera(); }
+  }
+  function pdaActionOf(code: number): string {
+    var km = pdaSettings.keyMap;
+    for(var a in km){ if(km[a] && km[a].indexOf(code) >= 0) return a; }
+    return "";
+  }
+  function pdaRunKeyAction(code: number){
+    if(!code) return;
+    var act = pdaActionOf(code);
+    if(!act) return;
+    var ae = document.activeElement as Dyn;
+    var inInput = !!(ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName || ""));
+    if(inInput && ["submit","clear","qtyPlus","qtyMinus"].indexOf(act) >= 0) return;
+    if(act === "scan") return pdaTriggerScan();
+    if(act === "submit"){
+      var f = $("scanSubmitForm");
+      if(f && state.scanRecordKey) f.dispatchEvent(new Event("submit", { cancelable:true, bubbles:true }));
+      return;
+    }
+    if(act === "clear"){
+      state.scanRecordKey = "";
+      if($("scanActionCard")) $("scanActionCard").hidden = true;
+      if($("scanSkuPickCard")) $("scanSkuPickCard").hidden = true;
+      if($("scanGunInput")){ $("scanGunInput").value = ""; $("scanGunInput").focus(); }
+      return;
+    }
+    if(act === "qtyPlus" || act === "qtyMinus"){
+      var q = $("sc_qty");
+      if(q) q.value = String(Math.max(0, (Number(q.value) || 0) + (act === "qtyPlus" ? 1 : -1)));
+      return;
+    }
+    if(act === "tabIn" || act === "tabOut" || act === "tabSet"){
+      state.scanAction = act === "tabIn" ? "in" : (act === "tabOut" ? "out" : "set");
+      syncScanTabs(); return;
+    }
+    if(act === "navScan") return navigateTo("scan");
+    if(act === "navCatalog") return navigateTo("catalog");
+    if(act === "back") return closeTopOverlay();
+    if(act === "pdaSettings") return openOverlay("pdaOverlay");
+  }
+  function pdaHandleNativeKey(raw?: Dyn){
+    var k: Row = {};
+    try{ k = JSON.parse(String(raw || "{}")); }catch(e){ return; }
+    var code = Number(k.keyCode) || 0;
+    if(Number(k.repeat) > 0) return;
+    if(pdaLearn){
+      pdaLearnCode = code; pdaLearnLabel = String(k.label || code);
+      renderPdaKeyMap(); return;
+    }
+    pdaRunKeyAction(code);
+  }
+  /* 统一键盘监听：物理按键映射 + HID 键盘楔识别（只在 PDA 模式启用） */
+  document.addEventListener("keydown", function(e: Dyn){
+    if(!pdaActive()) return;
+    var now = Date.now();
+    if(pdaLearn){
+      e.preventDefault();
+      pdaLearnCode = Number(e.keyCode) || 0;
+      pdaLearnLabel = String(e.key || e.code || e.keyCode || "");
+      renderPdaKeyMap();
+      return;
+    }
+    pdaRunKeyAction(Number(e.keyCode) || 0);
+    if(!pdaSettings.hidWedge) return;
+    var ae = document.activeElement as Dyn;
+    var inInput = !!(ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName || ""));
+    if(inInput && (!ae || ae.id !== "scanGunInput")) return;
+    if(e.key === "Enter" || e.key === "Tab"){
+      if(pdaHidBuf.length >= 4 && now - pdaHidStart <= 1200 && now - pdaHidLast <= 180){
+        e.preventDefault();
+        var code = pdaHidBuf; pdaHidBuf = "";
+        pdaHandleBarcode(code, "HID 键盘楔");
+      }else pdaHidBuf = "";
+      return;
+    }
+    if(e.key && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey){
+      if(now - pdaHidLast > 60){ pdaHidBuf = ""; pdaHidStart = now; }
+      pdaHidBuf += e.key; pdaHidLast = now;
+      if(pdaHidBuf.length > 128) pdaHidBuf = "";
+    }
+  }, true);
+
+  /* 设置弹窗：设备状态、开关、按键映射、厂商广播、最近扫码 */
+  function pdaDeviceHtml(): string {
+    var b: Dyn = window.EMPPda;
+    var info: Row = {};
+    if(b && b.getDeviceInfo){ try{ info = JSON.parse(b.getDeviceInfo()); }catch(e){} }
+    var device = [info.brand, info.model].filter(Boolean).join(" ") || "浏览器 / 通用设备";
+    var rows: string[] = [
+      "<span>运行模式</span><b>" + (b ? "原生 PDA 硬件桥" : "浏览器 / HID 键盘楔") + "</b>",
+      "<span>设备</span><b>" + esc(device) + "</b>",
+      "<span>系统</span><b>Android " + esc(info.android || "—") + " (API " + esc(info.sdk || "—") + ")</b>",
+      "<span>扫码广播</span><b>" + (info.receiver ? "已注册" : "未注册") + "</b>",
+      "<span>电量</span><b>" + (info.battery >= 0 ? esc(info.battery) + "%" : "—") + "</b>",
+      "<span>桥接版本</span><b>" + esc(info.bridge || "Web only") + "</b>"
+    ];
+    return rows.join("");
+  }
+  function renderPdaKeyMap(){
+    var box = $("pdaKeyMap"); if(!box) return;
+    var html = PDA_ACTION_LIST.map(function(a){
+      var codes = pdaSettings.keyMap[a.id] || [];
+      return '<div class="pda-key-row"><span>' + esc(a.label) + '</span>' +
+        '<span class="pda-key-codes">' + (codes.length ? codes.join(", ") : "未绑定") + '</span>' +
+        '<span><button class="btn" type="button" data-pda-learn="' + a.id + '">学习</button> ' +
+        '<button class="btn" type="button" data-pda-clear="' + a.id + '">清除</button></span></div>';
+    }).join("");
+    if(pdaLearn){
+      html += '<div class="pda-key-row" style="color:var(--accent)"><span>' +
+        (pdaLearnCode ? "检测到 keyCode " + pdaLearnCode + "（" + esc(pdaLearnLabel) + "），点「保存设置」生效" :
+                        "请按设备上的物理键…") + '</span></div>';
+    }
+    box.innerHTML = html;
+  }
+  function renderPdaRecent(){
+    var box = $("pdaRecent"); if(!box) return;
+    box.innerHTML = pdaLog.length ? pdaLog.slice(0, 12).map(function(l){
+      return '<div>' + esc(l.t) + ' · ' + esc(l.code) + ' · ' + esc(l.source) + '</div>';
+    }).join("") : '<div>暂无扫码记录</div>';
+  }
+  function renderPdaSettings(){
+    if($("pdaDeviceInfo")) $("pdaDeviceInfo").innerHTML = pdaDeviceHtml();
+    [["pdaHidWedge","hidWedge"],["pdaContinuous","continuous"],["pdaBeep","beep"],
+     ["pdaVibrate","vibrate"],["pdaKeepAwake","keepAwake"],["pdaAutoNav","autoNav"]].forEach(function(p){
+      if($(p[0])) $(p[0]).checked = !!(pdaSettings as Dyn)[p[1]];
+    });
+    if($("pdaExtraActions")) $("pdaExtraActions").value = pdaSettings.extraActions;
+    renderPdaKeyMap(); renderPdaRecent();
+  }
+  function applyPdaSettings(){
+    var b: Dyn = window.EMPPda;
+    if(!b) return;
+    if(b.setKeepAwake){ try{ b.setKeepAwake(pdaSettings.keepAwake); }catch(e){} }
+    if(b.setScanActions && pdaSettings.extraActions){ try{ b.setScanActions(pdaSettings.extraActions); }catch(e){} }
+  }
+  function savePdaFromDialog(){
+    [["pdaHidWedge","hidWedge"],["pdaContinuous","continuous"],["pdaBeep","beep"],
+     ["pdaVibrate","vibrate"],["pdaKeepAwake","keepAwake"],["pdaAutoNav","autoNav"]].forEach(function(p){
+      if($(p[0])) (pdaSettings as Dyn)[p[1]] = $(p[0]).checked;
+    });
+    if($("pdaExtraActions")) pdaSettings.extraActions = $("pdaExtraActions").value.trim();
+    if(pdaLearn && pdaLearnCode > 0){
+      var cur = pdaSettings.keyMap[pdaLearn] || [];
+      if(cur.indexOf(pdaLearnCode) < 0) cur.push(pdaLearnCode);
+      pdaSettings.keyMap[pdaLearn] = cur;
+    }
+    pdaLearn = ""; pdaLearnCode = 0; pdaLearnLabel = "";
+    savePdaSettings(); applyPdaSettings(); renderPdaSettings();
+    closeOverlay("pdaOverlay");
+    toast("PDA 设置已保存");
+  }
+  function pdaInit(){
+    if(!pdaActive()) return;
+    window.EMP_PDA_DISPATCH = function(type?: string, data?: string, source?: string){
+      if(type === "barcode") pdaHandleBarcode(data, source || "厂商广播");
+      else if(type === "key") pdaHandleNativeKey(data);
+    };
+    applyPdaSettings();
+    renderPdaSettings();
+  }
+  if($("pdaKeyMap")) $("pdaKeyMap").addEventListener("click", function(e: Dyn){
+    var learn = e.target.closest("button[data-pda-learn]");
+    var clear = e.target.closest("button[data-pda-clear]");
+    if(learn){
+      pdaLearn = learn.getAttribute("data-pda-learn") || "";
+      pdaLearnCode = 0; pdaLearnLabel = ""; renderPdaKeyMap(); return;
+    }
+    if(clear){
+      var id = clear.getAttribute("data-pda-clear") || "";
+      pdaSettings.keyMap[id] = []; savePdaSettings(); renderPdaKeyMap();
+    }
+  });
+  if($("pdaSaveBtn")) $("pdaSaveBtn").addEventListener("click", savePdaFromDialog);
+  if($("pdaTestBtn")) $("pdaTestBtn").addEventListener("click", function(){ pdaFeedback("ok"); toast("已播放蜂鸣 / 振动反馈"); });
+  if($("mMePdaBtn")) $("mMePdaBtn").addEventListener("click", function(){ pdaLearn = ""; pdaLearnCode = 0; renderPdaSettings(); openOverlay("pdaOverlay"); setTimeout(function(){ if($("pdaExtraActions")) $("pdaExtraActions").focus(); }, 50); });
+  setTimeout(pdaInit, 0);
 
   /* =========================================================
      VIEW 4.5: 供应商管理
@@ -7391,9 +7692,11 @@ interface State {
     var appParam = params.get("app");
     var isStandalonePwa = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || (window.navigator && window.navigator.standalone === true);
     var isDesktopApp = appParam === "desktop" || !!window.EMP_DESKTOP;
-    var isMobileApp = appParam === "mobile" || !!window.Capacitor || (isStandalonePwa && window.innerWidth <= 920);
+    var isPdaApp = appParam === "pda" || !!window.EMPPda;
+    var isMobileApp = appParam === "mobile" || isPdaApp || !!window.Capacitor || (isStandalonePwa && window.innerWidth <= 920);
     if(isDesktopApp) document.body.classList.add("app-desktop");
     else if(isMobileApp) document.body.classList.add("app-mobile");
+    if(isPdaApp) document.body.classList.add("app-pda");
     if(isDesktopApp && window.EMP_DESKTOP && window.EMP_DESKTOP.onServerStatus){
       var lastStatusMode = "";
       window.EMP_DESKTOP.onServerStatus(function(st){
@@ -10712,7 +11015,7 @@ interface State {
    ["billDetailOverlay","billDetailClose","billDetailDone"],["billPayOverlay","billPayClose","billPayCancel"],
    ["ovAuditOverlay","ovAuditClose","ovAuditDone"],
    ["labelOverlay","labelClose","labelDone"],
-   ["accountOverlay","accountClose","accountCancel"],["roleOverlay","roleClose","roleCancel"],["confirmOverlay","confirmClose","confirmCancel"],["pwdOverlay","pwdClose","pwdCancel"]].forEach(function(g){
+   ["accountOverlay","accountClose","accountCancel"],["roleOverlay","roleClose","roleCancel"],["confirmOverlay","confirmClose","confirmCancel"],["pwdOverlay","pwdClose","pwdCancel"],["pdaOverlay","pdaClose","pdaCancel"]].forEach(function(g){
     $(g[1]).addEventListener("click", function(){ closeOverlay(g[0]); });
     $(g[2]).addEventListener("click", function(){ closeOverlay(g[0]); });
     $(g[0]).addEventListener("click", function(e){ if(e.target === $(g[0])) closeOverlay(g[0]); });
