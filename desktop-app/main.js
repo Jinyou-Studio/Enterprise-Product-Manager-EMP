@@ -682,7 +682,7 @@ function createHostWindow(baseUrl) {
   hostWin.on("closed", () => { hostWin = null; });
 }
 
-function loadWorkspaceUrl(target, mode) {
+function loadWorkspaceUrl(target, mode, hash) {
   currentServerUrl = String(target || "").replace(/\/+$/, "");
   currentMode = mode || "";
   reconnectMisses = 0;
@@ -693,9 +693,9 @@ function loadWorkspaceUrl(target, mode) {
     if (id && cfg.projectId !== id) saveConfig({ projectId: id });
   });
   if (!mainWin || mainWin.isDestroyed()) {
-    createMainWindow(currentServerUrl);
+    createMainWindow(currentServerUrl, hash);
   } else {
-    mainWin.loadURL(currentServerUrl + "/?app=desktop");
+    mainWin.loadURL(currentServerUrl + "/?app=desktop" + (hash ? "#" + hash : ""));
     if (!mainWin.isVisible()) mainWin.show();
   }
   try {
@@ -900,7 +900,7 @@ function sendWinState(win) {
   } catch (e) {}
 }
 
-function createMainWindow(initialUrl) {
+function createMainWindow(initialUrl, initialHash) {
   const isMac = process.platform === "darwin";
   const isWin = process.platform === "win32";
   mainWin = new BrowserWindow({
@@ -929,7 +929,7 @@ function createMainWindow(initialUrl) {
     mainWin.on(ev, () => { if (mainWin && !mainWin.isDestroyed()) sendWinState(mainWin); });
   });
   if (initialUrl) {
-    mainWin.loadURL(initialUrl.replace(/\/+$/, "") + "/?app=desktop");
+    mainWin.loadURL(initialUrl.replace(/\/+$/, "") + "/?app=desktop" + (initialHash ? "#" + initialHash : ""));
   }
 }
 
@@ -1207,7 +1207,18 @@ ipcMain.handle("desktop:save-config", async (_ev, next) => {
   const merged = { serverUrl: url, preferLocal: false };
   saveConfig(merged);
   if (serverDlg && !serverDlg.isDestroyed()) serverDlg.close();
-  loadWorkspaceUrl(url, "shared");
+  // 登录页「连接公司共享主机」：可携带一次性登录凭证 / 已加入标记，让新页面直接接管登录态
+  let handoffHash = "";
+  const handoff = next && next.handoff;
+  if (handoff && typeof handoff === "object" && handoff.token) {
+    const h = { token: String(handoff.token) };
+    if (handoff.rememberToken) h.rememberToken = String(handoff.rememberToken);
+    if (handoff.account) h.account = String(handoff.account);
+    handoffHash = "opdb_pair=" + encodeURIComponent(JSON.stringify(h));
+  } else if (handoff && typeof handoff === "object" && handoff.joined) {
+    handoffHash = "opdb_joined=1";
+  }
+  loadWorkspaceUrl(url, "shared", handoffHash);
   return merged;
 });
 

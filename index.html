@@ -195,6 +195,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   background:transparent;color:var(--ink-2);display:grid;place-items:center;
 }
 .login-submit{width:100%;height:44px;margin-top:6px;border-radius:11px;font-size:14.5px;font-weight:600;letter-spacing:.02em}
+.login-split{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.login-split .login-submit{margin-top:0;height:44px;font-size:13px;letter-spacing:0;padding:0 8px;white-space:nowrap}
+.login-join-hint{margin:8px 0 0;font-size:11.5px;line-height:1.55;color:var(--ink-2);text-align:center}
+.login-join-hint strong{color:var(--ink);font-weight:600}
+@media(max-width:380px){.login-split{grid-template-columns:1fr}}
 .demo-box{margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
 .demo-title{font-size:12px;color:var(--ink-3);text-align:center;margin-bottom:10px}
 .demo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -2305,7 +2310,11 @@ body.app-mobile .mobile-tabbar{
         </label>
       </div>
       <button id="loginSubmit" class="btn btn-primary login-submit" type="submit">登 录</button>
-      <button id="openAdminRegBtn" class="btn btn-secondary login-submit" type="button" style="margin-top:8px">注册管理员账号</button>
+      <div class="login-split">
+        <button id="loginJoinHostBtn" class="btn btn-secondary login-submit" type="button">连接公司共享主机</button>
+        <button id="openAdminRegBtn" class="btn btn-secondary login-submit" type="button">注册管理员账号</button>
+      </div>
+      <p class="login-join-hint">已有共享主机（另一台电脑 / NAS / 服务器）？点「连接公司共享主机」，粘贴主机的加入信息即可连上，<strong>不用在本机注册账号</strong>。</p>
       <button id="loginDownloadClientBtn" class="btn btn-secondary login-submit" type="button" style="margin-top:8px">下载客户端</button>
     </form>
 
@@ -2370,7 +2379,8 @@ body.app-mobile .mobile-tabbar{
     <h3 id="adminExistsTitle" style="margin:0 0 8px;font-size:18px;font-weight:700;letter-spacing:-.01em;color:var(--ink)">无法重复注册</h3>
     <p style="margin:0 0 22px;font-size:13.5px;line-height:1.65;color:var(--ink-2)">
       系统已存在管理员账号，不支持重复注册。<br>
-      如需开通员工账号或重置密码，请联系系统管理员或你的上级领导。
+      如需开通员工账号或重置密码，请联系系统管理员或你的上级领导。<br>
+      要在本机接入公司已有的共享主机：关闭本窗口，点登录页的「连接公司共享主机」。
     </p>
     <button id="adminExistsOk" class="btn btn-primary" type="button" style="width:100%;height:42px;border-radius:12px;font-size:14.5px;font-weight:600;justify-content:center">我知道了</button>
   </div>
@@ -4667,6 +4677,56 @@ textarea.ob-inp{height:auto;min-height:86px;padding:11px 13px;resize:vertical;li
         <button class="ob-btn ob-btn-ghost" id="obBack" type="button">‹ 返回</button>
         <button class="ob-btn ob-btn-primary" id="obNext" type="button">继续 <span class="ob-kbd">↵</span></button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- 登录页：连接公司共享主机（本机免注册，直接接入已有共享主机 / 首次绑定主机管理员） -->
+<style>
+.jh-hosts{display:flex;flex-direction:column;gap:6px;margin:6px 0 2px}
+.jh-host{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:9px 12px;cursor:pointer;font-size:12.5px;color:var(--ink);font-family:inherit;transition:border-color .15s,background .15s}
+.jh-host:hover{border-color:var(--accent);background:var(--accent-soft)}
+.jh-host strong{font-weight:600;display:block;line-height:1.4}
+.jh-host small{color:var(--ink-2);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}
+.jh-host.sel{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 2px rgba(0,113,227,.12)}
+.jh-empty{font-size:12px;line-height:1.65;color:var(--ink-2)}
+.jh-host-pick{font-size:12px;font-weight:600;color:var(--accent);flex:none}
+</style>
+<div id="joinHostOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="jhTitle">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-head">
+      <div>
+        <h2 id="jhTitle" class="modal-title">连接公司共享主机</h2>
+        <p class="modal-sub">不用在本机注册账号，连上后使用公司主机里的账号</p>
+      </div>
+      <button id="jhClose" class="modal-close" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="jhError" class="login-error" role="alert"></div>
+      <div class="wiz-step">在共享主机窗口点「一键复制加入信息」，粘贴到下面；局域网内搜到的主机，直接点一下就能填好。</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px">
+        <strong style="font-size:12.5px;color:var(--ink)">局域网内的共享主机</strong>
+        <button id="jhRescanBtn" class="btn btn-sm btn-secondary" type="button">重新搜索</button>
+      </div>
+      <div id="jhDiscovered" class="jh-hosts"><span class="jh-empty">正在搜索…</span></div>
+      <div class="ob-field" style="margin-top:14px">
+        <label for="jhJoinText">加入信息 / 主机地址</label>
+        <textarea id="jhJoinText" class="ob-inp" rows="3" spellcheck="false" placeholder="粘贴共享主机窗口显示的加入信息，例如：员工连接地址：http://192.168.1.50:8080  一次性加入码：123 456（只填主机地址也可以）"></textarea>
+      </div>
+      <div id="jhAdminBox" hidden style="margin-top:12px">
+        <div class="wiz-box" style="margin:0 0 10px">这台共享主机还没有绑定管理员。请在下面设置老板管理员账号（只在主机上创建一次）；主机已有管理员会自动沿用，无需填写。</div>
+        <div class="ob-form" style="gap:10px 12px;max-width:none">
+          <div class="ob-field"><label for="jhAccount">管理员账号</label><input id="jhAccount" class="ob-inp" type="text" value="admin" autocomplete="username" spellcheck="false"></div>
+          <div class="ob-field"><label for="jhName">姓名（可选）</label><input id="jhName" class="ob-inp" type="text" placeholder="例如：张经理" autocomplete="name"></div>
+          <div class="ob-field full"><label for="jhPwd">管理员密码（至少 4 位）</label><input id="jhPwd" class="ob-inp" type="password" placeholder="以后用这个账号管理公司数据" autocomplete="new-password"></div>
+        </div>
+      </div>
+      <div id="jhResult" class="wiz-result"></div>
+      <div class="ob-note" style="margin-top:12px">想把<strong>这台电脑</strong>设为共享主机？关闭本窗口，点「注册管理员账号」，注册完成后在初始设置里选「本机作为共享主机」即可。</div>
+    </div>
+    <div class="modal-foot">
+      <button id="jhCancel" class="btn" type="button">取消</button>
+      <button id="jhConnect" class="btn btn-primary" type="button">连接并进入</button>
     </div>
   </div>
 </div>
@@ -11973,6 +12033,175 @@ textarea.ob-inp{height:auto;min-height:86px;padding:11px 13px;resize:vertical;li
   if($("wizardSkipBtn")) $("wizardSkipBtn").addEventListener("click", function(){ closeOverlay("wizardOverlay"); });
   if($("wizardClose")) $("wizardClose").addEventListener("click", function(){ closeOverlay("wizardOverlay"); });
 
+  /* 登录页：连接公司共享主机（不注册本机账号直接接入；主机未绑定管理员时可顺便创建老板账号并自动登录） */
+  var jhBusy = false;
+  function jhErr(msg){
+    var el = $("jhError");
+    if(!el) return;
+    el.textContent = msg || "";
+    el.classList.toggle("show", !!msg);
+  }
+  function jhSetBusy(b){
+    jhBusy = !!b;
+    var btn = $("jhConnect");
+    if(btn){ btn.disabled = !!b; btn.textContent = b ? "连接中…" : "连接并进入"; }
+  }
+  function jhParse(raw){
+    var txt = String(raw || "").trim();
+    if(!txt) return { url: "", code: "" };
+    var p = parseJoinText(txt);
+    var url = p.url;
+    if(!url){
+      var t = txt.replace(/\s+/g, "");
+      if(/^[a-z0-9.\-]+(:\d+)?(\/[^\s]*)?$/i.test(t)) url = normalizeShareUrl(t);
+    }
+    return { url: url || "", code: p.code || "" };
+  }
+  function jhSyncAdminBox(){
+    var box = $("jhAdminBox");
+    if(!box) return;
+    var p = jhParse($("jhJoinText") && $("jhJoinText").value);
+    box.hidden = !(p.url && p.code);
+  }
+  function jhFetch(url, opts, ms){
+    opts = opts || {};
+    if(typeof AbortController === "function"){
+      var ctl = new AbortController();
+      opts.signal = ctl.signal;
+      var timer = setTimeout(function(){ try{ ctl.abort(); }catch(e){} }, ms || 6000);
+      return fetch(url, opts).then(function(r){ clearTimeout(timer); return r; }, function(e){ clearTimeout(timer); throw e; });
+    }
+    return fetch(url, opts);
+  }
+  function jhScanHosts(){
+    var box = $("jhDiscovered");
+    if(!box) return;
+    box.innerHTML = '<span class="jh-empty">正在搜索局域网内的共享主机…</span>';
+    var disc = window.OPDB_DESKTOP && typeof window.OPDB_DESKTOP.discoverHosts === "function"
+      ? window.OPDB_DESKTOP.discoverHosts() : Promise.resolve([]);
+    Promise.resolve(disc).then(function(list){
+      var arr = Array.isArray(list) ? list : [];
+      if(!arr.length){
+        box.innerHTML = '<span class="jh-empty">没搜到局域网共享主机。可以在下面粘贴主机窗口显示的加入信息，或直接填写主机地址（例如 http://192.168.1.50:8080）。</span>';
+        return;
+      }
+      box.innerHTML = arr.map(function(h){
+        var u = String(h.url || "");
+        return '<button class="jh-host" type="button" data-jh-host="' + esc(u) + '"><span><strong>' + esc(h.hostname || h.ip || "OpenProductDB 共享主机") + '</strong><small>' + esc(u) + '</small></span><span class="jh-host-pick">选用</span></button>';
+      }).join("");
+    }).catch(function(){
+      box.innerHTML = '<span class="jh-empty">搜索失败，可直接填写主机地址。</span>';
+    });
+  }
+  function jhOpen(){
+    if(!$("joinHostOverlay")) return;
+    jhErr("");
+    jhSyncAdminBox();
+    openOverlay("joinHostOverlay");
+    jhScanHosts();
+  }
+  function jhSwitchHost(url, handoff){
+    var u = normalizeShareUrl(url);
+    var hs = "";
+    if(handoff && handoff.token){
+      hs = "#opdb_pair=" + encodeURIComponent(JSON.stringify({
+        token: handoff.token,
+        rememberToken: handoff.rememberToken || "",
+        account: handoff.account || ""
+      }));
+    } else if(handoff && handoff.joined){
+      hs = "#opdb_joined=1";
+    }
+    if(window.OPDB_DESKTOP && typeof window.OPDB_DESKTOP.saveConfig === "function"){
+      return Promise.resolve(window.OPDB_DESKTOP.saveConfig({ serverUrl: u, handoff: handoff || null })).then(function(){ return true; });
+    }
+    window.location.href = u + "/?app=web" + hs;
+    return Promise.resolve(true);
+  }
+  function jhConnect(){
+    if(jhBusy) return;
+    jhErr("");
+    var p = jhParse($("jhJoinText") && $("jhJoinText").value);
+    if(!p.url){ jhErr("请先粘贴共享主机的加入信息，或填写主机地址（例如 http://192.168.1.50:8080）"); return; }
+    var base = p.url;
+    jhSetBusy(true);
+    jhFetch(base + "/api/host/status", { cache: "no-store" }, 6000).then(function(r){
+      if(!r.ok) throw new Error("这个地址不是可用的 OpenProductDB 共享主机（HTTP " + r.status + "）");
+      return r.json();
+    }).then(function(st){
+      if(!st || !st.hostId) throw new Error("这个地址不是 OpenProductDB 共享主机，请检查地址是否填错");
+      if(st.paired){
+        /* 主机已有管理员：直接切过去，用公司分配的账号登录（本机无需注册管理员） */
+        return jhSwitchHost(base, { joined: true });
+      }
+      if(!p.code){
+        $("jhAdminBox").hidden = false;
+        throw new Error("这台共享主机还没有绑定管理员。请在主机窗口点「一键复制加入信息」，把地址和 6 位加入码一起粘贴进来。");
+      }
+      $("jhAdminBox").hidden = false;
+      var account = String(($("jhAccount") && $("jhAccount").value) || "").trim() || "admin";
+      var name = String(($("jhName") && $("jhName").value) || "").trim() || account;
+      var pwd = String(($("jhPwd") && $("jhPwd").value) || "").trim();
+      if(pwd.length < 4){
+        try{ $("jhPwd").focus(); }catch(e){}
+        throw new Error("请填写管理员密码（至少 4 位）：这台主机还没有管理员，需要创建老板账号，只需设置这一次");
+      }
+      return jhFetch(base + "/api/host/pair", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ code: p.code, account: account, name: name, no: "A001", password: pwd })
+      }, 10000).then(function(r){
+        return r.text().then(function(txt){
+          var d = {}; try{ d = txt ? JSON.parse(txt) : {}; }catch(e){}
+          if(!r.ok) throw new Error(d.error || ("绑定失败（HTTP " + r.status + "）"));
+          return d;
+        });
+      }).then(function(d){
+        if(!d || !d.token) throw new Error("共享主机没有返回登录凭证，请重试");
+        return jhSwitchHost(base, {
+          token: d.token,
+          rememberToken: d.rememberToken || "",
+          account: (d.user && d.user.account) || account
+        });
+      });
+    }).then(function(){
+      jhSetBusy(false);
+      closeOverlay("joinHostOverlay");
+    }).catch(function(err){
+      jhSetBusy(false);
+      var msg = (err && err.message) || "连接失败，请检查地址与加入信息";
+      if(/Failed to fetch|NetworkError|Load failed|aborted|abort/i.test(msg)){
+        msg = "无法连接到这台主机：请确认地址正确、共享主机已开启，并且两台电脑在同一局域网（或服务器可公网访问）";
+      }
+      jhErr(msg);
+    });
+  }
+  if($("loginJoinHostBtn")) $("loginJoinHostBtn").addEventListener("click", jhOpen);
+  if($("jhClose")) $("jhClose").addEventListener("click", function(){ closeOverlay("joinHostOverlay"); });
+  if($("jhCancel")) $("jhCancel").addEventListener("click", function(){ closeOverlay("joinHostOverlay"); });
+  if($("joinHostOverlay")) $("joinHostOverlay").addEventListener("click", function(e){ if(e.target === $("joinHostOverlay")) closeOverlay("joinHostOverlay"); });
+  if($("jhRescanBtn")) $("jhRescanBtn").addEventListener("click", jhScanHosts);
+  if($("jhConnect")) $("jhConnect").addEventListener("click", jhConnect);
+  if($("jhJoinText")){
+    $("jhJoinText").addEventListener("input", jhSyncAdminBox);
+    $("jhJoinText").addEventListener("keydown", function(e){
+      if((e.metaKey || e.ctrlKey) && e.key === "Enter"){ e.preventDefault(); jhConnect(); }
+    });
+  }
+  if($("jhDiscovered")){
+    $("jhDiscovered").addEventListener("click", function(e){
+      var b = e.target.closest("[data-jh-host]");
+      if(!b) return;
+      var u = b.getAttribute("data-jh-host") || "";
+      var ta = $("jhJoinText");
+      if(ta){ ta.value = u; ta.focus(); }
+      Array.prototype.forEach.call($("jhDiscovered").querySelectorAll(".jh-host"), function(x){ x.classList.toggle("sel", x === b); });
+      jhErr("");
+      jhSyncAdminBox();
+    });
+  }
+
   /* 初始设置引导（安装 / 首次注册管理员后的 5 步向导：使用方式 / 企业信息 / 外观 / AI 接入 / 数据位置） */
   var OB_DONE_KEY = "opdb_onboarding_v1";
   var OB_THEME_KEY = "opdb_appearance_v1";
@@ -16149,6 +16378,39 @@ textarea.ob-inp{height:auto;min-height:86px;padding:11px 13px;resize:vertical;li
     };
     var rem = readRemember();
     if(SERVER_MODE){
+      /* 从「连接公司共享主机」跳转过来：opdb_pair = 绑定主机后自动登录；opdb_joined = 已切到主机，提示用公司账号登录 */
+      var jhHandoff = null, jhJoined = false;
+      try{
+        var jhHash = String(location.hash || "");
+        var jhM = jhHash.match(/opdb_pair=([^&]+)/);
+        if(jhM){
+          jhHandoff = JSON.parse(decodeURIComponent(jhM[1]));
+          try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
+        } else if(/opdb_joined=1/.test(jhHash)){
+          jhJoined = true;
+          try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
+        }
+      }catch(e){ jhHandoff = null; jhJoined = false; }
+      if(jhHandoff && jhHandoff.token){
+        obAutoChecked = true;
+        if(jhHandoff.rememberToken && jhHandoff.account){
+          try{ writeRemember({ account: jhHandoff.account, token: jhHandoff.rememberToken }); }catch(e){}
+        }
+        setToken(String(jhHandoff.token));
+        api("/api/me").then(function(d){ restore(d.user, true); }).catch(function(){
+          setToken(""); clearSession(); renderAuth();
+          var le = $("loginError");
+          if(le){ le.textContent = "自动登录共享主机失败，请重新连接共享主机或手动登录"; le.classList.add("show"); }
+        });
+        return;
+      }
+      if(jhJoined){
+        renderAuth();
+        var ls = $("loginCardSub");
+        if(ls){ ls.textContent = "已连接公司共享主机 · 请使用公司分配给你的账号登录"; }
+        setTimeout(function(){ try{ if($("loginAccount")) $("loginAccount").focus(); }catch(e){} }, 80);
+        return;
+      }
       var pendingRelogin = null;
       try{
         var pr = sessionStorage.getItem("opdb_pending_relogin");

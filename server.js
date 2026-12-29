@@ -3096,7 +3096,7 @@ const server = http.createServer(async (req, res) => {
       pairCodePlain = "";
       saveHostState();
       appendAudit({ action: "host.pair", account: admin.account, hostId: hostState.hostId });
-      return send(res, 200, { ok: true, hostId: hostState.hostId, user: publicAccount(admin), token: issueToken(admin) });
+      return send(res, 200, { ok: true, hostId: hostState.hostId, user: publicAccount(admin), token: issueToken(admin), rememberToken: issueRememberToken(admin.account) });
     }
     if (pathname === "/api/host/reset-admin-password" && method === "POST") {
       if (!isLoopbackReq()) return send(res, 403, { error: "重置老板密码仅允许在共享主机本机操作" });
