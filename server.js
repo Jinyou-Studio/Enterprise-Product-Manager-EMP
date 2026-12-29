@@ -92,6 +92,9 @@ let ACCOUNTS_SIG_FILE = path.join(DATA_DIR, "accounts.sig");
 let hostState = null;
 let accountsTampered = false;
 let pairCodePlain = "";
+let PROJECT_ID = "";
+let conflictUntil = 0;
+const ACTIVE_INSTANCE = crypto.randomUUID();
 const INDEX_FILE = path.join(ROOT, "index.html");
 const CLIENT_DOWNLOAD_URL = String(process.env.CLIENT_DOWNLOAD_URL || "").trim();
 const CLIENT_PACKAGE_RULES = [
@@ -439,6 +442,31 @@ function initExternalStorageAndMigrate() {
   }
 }
 
+// 项目编号：随数据目录走，用来识别同一套库，防止连错库或误建空库
+function initProjectIdentity() {
+  const marker = path.join(DATA_DIR, "project-id.txt");
+  const pattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+  if (PROJECT_ID && fs.existsSync(marker) && fs.readFileSync(marker, "utf8").trim() === PROJECT_ID) return PROJECT_ID;
+  if (fs.existsSync(marker)) {
+    const saved = fs.readFileSync(marker, "utf8").trim();
+    if (!pattern.test(saved)) throw new Error("项目编号异常，请恢复原 data/project-id.txt 后再启动");
+    PROJECT_ID = saved;
+    return PROJECT_ID;
+  }
+  const hasBusiness = ["accounts.json", "products.json", "orders.json", "meta.json", "audit.json", "cache.json", "accounts.sig"]
+    .some(f => fs.existsSync(path.join(DATA_DIR, f))) ||
+    (fs.existsSync(UPLOADS_DIR) && fs.readdirSync(UPLOADS_DIR).length > 0) ||
+    (fs.existsSync(BACKUP_DIR) && fs.readdirSync(BACKUP_DIR).some(f => f.endsWith(".zip")));
+  // 旧版自动迁移过来的数据（有 .migrated 标记）首次启动时补发编号，避免升级卡住；其余缺编号的已有库拒绝启动
+  if (hasBusiness && !PROJECT_ID && !fs.existsSync(path.join(DATA_DIR, ".migrated"))) {
+    throw new Error("检测到已有业务数据但缺少项目编号（project-id.txt），请恢复原备份或指向正确的数据目录，切勿重新注册");
+  }
+  const id = PROJECT_ID || crypto.randomUUID();
+  writeTextAtomic(marker, id + "\n");
+  PROJECT_ID = id;
+  return PROJECT_ID;
+}
+
 function applyDataPaths(customDir) {
   const clean = String(customDir || "").trim();
   const isCustom = !!(clean && path.resolve(clean) !== path.resolve(DEFAULT_DATA_DIR));
@@ -460,6 +488,7 @@ function applyDataPaths(customDir) {
   ensureDirWritable(DATA_DIR, "数据目录");
   fs.mkdirSync(UPLOADS_DIR, { recursive: true });
   fs.mkdirSync(BACKUP_DIR, { recursive: true });
+  initProjectIdentity();
 }
 initExternalStorageAndMigrate();
 const initCfg = readStorageConfig();
@@ -1307,7 +1336,7 @@ function ensureDailySnapshot() {
     const snapFile = path.join(BACKUP_DIR, "daily-" + day + ".zip");
     if (fs.existsSync(snapFile)) return;
     const entries = [];
-    ["products.json", "meta.json", "orders.json", "audit.json", "accounts.json", "cache.json", "api_keys.json"].forEach(fname => {
+    ["project-id.txt", "products.json", "meta.json", "orders.json", "audit.json", "accounts.json", "cache.json", "api_keys.json"].forEach(fname => {
       const fp = path.join(DATA_DIR, fname);
       if (fs.existsSync(fp)) entries.push({ name: "data/" + fname, data: fs.readFileSync(fp) });
     });
@@ -1329,18 +1358,33 @@ function ensureDailySnapshot() {
   }
 }
 function startDiscoveryResponder() {
-  if (process.env.DISABLE_DISCOVERY === "1") return;
+  if (process.env.DISABLE_DISCOVERY === "1" || HOST === "127.0.0.1" || HOST === "localhost") return;
   try {
     const sock = dgram.createSocket({ type: "udp4", reuseAddr: true });
+    const activePrefix = "OPDB_ACTIVE " + PROJECT_ID + " ";
+    const announceActive = () => {
+      try { sock.send(Buffer.from(activePrefix + ACTIVE_INSTANCE), DISCOVERY_PORT, "255.255.255.255", () => {}); } catch (e) {}
+    };
     sock.on("error", err => {
       console.warn("[" + stamp() + "] 局域网广播发现未启用：" + err.message);
       try { sock.close(); } catch (e) {}
     });
     sock.on("message", (msg, rinfo) => {
-      if (String(msg || "").trim() !== DISCOVERY_MAGIC) return;
+      const text = String(msg || "").trim();
+      // 双活保护：同一项目编号的另一实例在线时，暂停写入，避免两个副本各自更新同一份 JSON
+      if (text.startsWith(activePrefix) && text !== activePrefix + ACTIVE_INSTANCE) {
+        if (Date.now() >= conflictUntil) {
+          console.warn("[" + stamp() + "] 检测到同一项目库的另一主机在运行，已暂停写入，请停止重复主机");
+        }
+        conflictUntil = Date.now() + 15000;
+        announceActive();
+        return;
+      }
+      if (text !== DISCOVERY_MAGIC) return;
       const reply = Buffer.from(JSON.stringify({
         magic: "OPENPRODUCTDB_HOST_V1",
         tableId: TABLE_ID,
+        projectId: PROJECT_ID,
         version: APP_VERSION,
         hostname: os.hostname(),
         port: PORT,
@@ -1350,6 +1394,8 @@ function startDiscoveryResponder() {
     });
     sock.bind(DISCOVERY_PORT, () => {
       try { sock.setBroadcast(true); } catch (e) {}
+      announceActive();
+      setInterval(announceActive, 5000).unref();
     });
     sock.unref();
   } catch (e) {
@@ -2736,6 +2782,14 @@ const server = http.createServer(async (req, res) => {
     return res.end();
   }
 
+  const expectedProject = String(req.headers["x-project-id"] || url.searchParams.get("project") || "").trim();
+  if (expectedProject && expectedProject !== PROJECT_ID) {
+    return send(res, 409, { error: "项目编号不匹配，请重新连接正确的共享主机" });
+  }
+  if (conflictUntil > Date.now() && method !== "GET" && method !== "HEAD") {
+    return send(res, 423, { error: "检测到同一项目库的另一主机在运行，已暂停写入，请停止重复主机" });
+  }
+
   // 标准 MCP Streamable HTTP 服务端（/mcp）
   if (pathname === "/mcp") {
     const user = authFromReq(req, url);
@@ -2885,7 +2939,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (pathname === "/api/health" && method === "GET") {
       const cache = readJson(CACHE_FILE, []);
-      return send(res, 200, { ok: true, tableId: TABLE_ID, version: APP_VERSION, build: APP_BUILD, hostname: os.hostname(), cachedRecords: cache.length, time: stamp() });
+      return send(res, 200, { ok: true, tableId: TABLE_ID, projectId: PROJECT_ID, version: APP_VERSION, build: APP_BUILD, hostname: os.hostname(), cachedRecords: cache.length, time: stamp() });
     }
 
     // 客户端安装包下载：仅从外置 client-packages 目录按白名单 id 提供，客户无需访问 GitHub
@@ -3197,6 +3251,7 @@ const server = http.createServer(async (req, res) => {
       const hn = os.hostname();
       const mdnsHost = hn.replace(/\.local$/i, "") + ".local";
       return send(res, 200, {
+        projectId: PROJECT_ID,
         version: APP_VERSION,
         build: APP_BUILD,
         port: PORT,
@@ -3884,7 +3939,7 @@ const server = http.createServer(async (req, res) => {
     if (pathname === "/api/backup/full" && method === "GET") {
       if (normalizeRoleId(user.role) !== "admin") return send(res, 403, { error: "仅管理员可导出完整备份包" });
       const entries = [];
-      ["products.json", "meta.json", "orders.json", "audit.json", "accounts.json", "cache.json", "api_keys.json"].forEach(fname => {
+      ["project-id.txt", "products.json", "meta.json", "orders.json", "audit.json", "accounts.json", "cache.json", "api_keys.json"].forEach(fname => {
         const fp = path.join(DATA_DIR, fname);
         if (fs.existsSync(fp)) entries.push({ name: "data/" + fname, data: fs.readFileSync(fp) });
       });

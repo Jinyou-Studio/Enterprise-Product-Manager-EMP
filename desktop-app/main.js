@@ -48,9 +48,9 @@ let reconnectMisses = 0;
 function loadConfig() {
   try {
     const d = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8"));
-    return Object.assign({ serverUrl: "", language: "zh-CN", darkTitleBar: false, preferLocal: false }, d);
+    return Object.assign({ serverUrl: "", language: "zh-CN", darkTitleBar: false, preferLocal: false, projectId: "" }, d);
   } catch (e) {
-    return { serverUrl: "", language: "zh-CN", darkTitleBar: false, preferLocal: false };
+    return { serverUrl: "", language: "zh-CN", darkTitleBar: false, preferLocal: false, projectId: "" };
   }
 }
 function saveConfig(cfg) {
@@ -61,16 +61,20 @@ function saveConfig(cfg) {
   const nextServerUrl = (cfg && Object.prototype.hasOwnProperty.call(cfg, "serverUrl"))
     ? String(cfg.serverUrl || "").trim().replace(/\/+$/, "")
     : String(prev.serverUrl || "").trim().replace(/\/+$/, "");
+  const nextProjectId = (cfg && Object.prototype.hasOwnProperty.call(cfg, "projectId"))
+    ? String(cfg.projectId || "").trim()
+    : String(prev.projectId || "").trim();
   fs.mkdirSync(path.dirname(CONFIG_PATH), { recursive: true });
   fs.writeFileSync(CONFIG_PATH, JSON.stringify({
     serverUrl: nextServerUrl,
     language: nextLang === "en" ? "en" : "zh-CN",
     darkTitleBar: !!nextDark,
-    preferLocal: !!nextPreferLocal
+    preferLocal: !!nextPreferLocal,
+    projectId: nextProjectId
   }, null, 2), "utf8");
 }
 
-function checkHealth(baseUrl, timeoutMs) {
+function checkHealth(baseUrl, timeoutMs, expectedProjectId) {
   return new Promise(resolve => {
     if (!baseUrl) return resolve(false);
     try {
@@ -84,7 +88,10 @@ function checkHealth(baseUrl, timeoutMs) {
           try {
             const j = JSON.parse(raw);
             // 严格校验：端口 8080 上可能有别的软件返回 HTTP 200，绝不能误判为 OpenProductDB 服务端
-            resolve(!!(j && j.ok === true && j.tableId === "openproductdb"));
+            // 若已记住项目编号，再核对是否同一套库，防止连到测试库或另一份副本
+            const ok = !!(j && j.ok === true && j.tableId === "openproductdb" &&
+              (!expectedProjectId || !j.projectId || j.projectId === expectedProjectId));
+            resolve(ok);
           } catch (e) {
             resolve(false);
           }
@@ -95,6 +102,25 @@ function checkHealth(baseUrl, timeoutMs) {
     } catch (e) {
       resolve(false);
     }
+  });
+}
+
+function fetchProjectId(baseUrl) {
+  return new Promise(resolve => {
+    if (!baseUrl) return resolve("");
+    try {
+      const parsed = new URL(baseUrl.replace(/\/+$/, "") + "/api/health");
+      const cli = parsed.protocol === "https:" ? https : http;
+      const req = cli.get(parsed.href, { timeout: 1200 }, res => {
+        let raw = "";
+        res.on("data", c => { raw += c; });
+        res.on("end", () => {
+          try { resolve(String((JSON.parse(raw) || {}).projectId || "")); } catch (e) { resolve(""); }
+        });
+      });
+      req.on("error", () => resolve(""));
+      req.on("timeout", () => { req.destroy(); resolve(""); });
+    } catch (e) { resolve(""); }
   });
 }
 
@@ -184,6 +210,7 @@ function discoverUdpHosts(timeoutMs) {
               url,
               ip,
               port,
+              projectId: String(d.projectId || ""),
               hostname: d.hostname || ip,
               version: d.version || ""
             });
@@ -221,7 +248,9 @@ async function discoverServers(timeoutMs, allowSubnetScan) {
   }
   // 2. UDP 41234 广播自动发现局域网服务端；IP 会变，优先验证稳定的主机名地址
   const udpHosts = await discoverUdpHosts(Math.max(600, wait - 200));
+  const expectedProject = loadConfig().projectId || "";
   for (const h of udpHosts) {
+    if (expectedProject && h.projectId && h.projectId !== expectedProject) continue;
     const names = [];
     if (h.hostname && h.hostname !== h.ip) {
       const raw = String(h.hostname).split(".")[0];
@@ -615,6 +644,10 @@ function loadWorkspaceUrl(target, mode) {
   reconnectMisses = 0;
   updateTrayMenu();
   if (!currentServerUrl) return;
+  fetchProjectId(currentServerUrl).then(id => {
+    const cfg = loadConfig();
+    if (id && cfg.projectId !== id) saveConfig({ projectId: id });
+  });
   if (!mainWin || mainWin.isDestroyed()) {
     createMainWindow(currentServerUrl);
   } else {

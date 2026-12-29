@@ -15126,8 +15126,15 @@ body.app-mobile .mobile-tabbar{
         return false;
       });
     }
+    var wantProject = new URLSearchParams(window.location.search || "").get("project") || "";
     return Promise.race([
-      fetch("/api/health", {cache:"no-store"}).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){ return !!(d && d.ok && d.tableId === TABLE_META.databaseId); }).catch(function(){ return false; }),
+      fetch("/api/health", {cache:"no-store"}).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+        if(wantProject && d && d.projectId && wantProject !== d.projectId){
+          document.body.innerHTML = '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font:14px/1.7 -apple-system,BlinkMacSystemFont,\'PingFang SC\',sans-serif;color:#1f2428;background:#F5F5F7"><div style="max-width:420px;background:#fff;border:1px solid #e5e5ea;border-radius:14px;padding:24px 26px"><h2 style="margin:0 0 8px;font-size:18px">项目编号不匹配</h2><p style="margin:0;color:#4A4A4F">此链接指向另一套数据库，已阻止连接以免误操作。请从共享主机重新获取员工连接地址。</p></div></div>';
+          return new Promise(function(){});
+        }
+        return !!(d && d.ok && d.tableId === TABLE_META.databaseId);
+      }).catch(function(){ return false; }),
       new Promise(function(res){ setTimeout(function(){ res(false); }, 2500); })
     ]);
   }
