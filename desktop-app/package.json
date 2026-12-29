@@ -30,6 +30,8 @@
     },
     "files": [
       "main.js",
+      "ai-quick-lib.js",
+      "icon.png",
       "preload.js",
       "mode-dialog.html",
       "host-service.html",
