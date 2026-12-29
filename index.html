@@ -1136,6 +1136,11 @@ tbody td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nu
   transition:opacity 180ms var(--ease-out),visibility 0s;
 }
 body.app-desktop .overlay.show{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(15,23,42,.38)}
+/* Windows 桌面端 #loginView / .topbar / .side-brand 是原生可拖拽区，Electron 会忽略落在拖拽矩形内的
+   所有指针事件，连盖在上层的弹窗按钮也点不动；弹窗/灯箱显示时用 no-drag 把自身矩形从拖拽区排除。 */
+body.app-desktop.os-win .overlay.show,
+body.app-desktop.os-win .overlay.show .modal,
+body.app-desktop.os-win .lightbox.show{-webkit-app-region:no-drag;app-region:no-drag}
 .modal{
   position:relative;
   width:100%;max-width:740px;max-height:min(90dvh,880px);
