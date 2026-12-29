@@ -29,6 +29,8 @@ jobs:
           cd desktop-app && npm install --no-audit --no-fund --ignore-scripts
       - name: Typecheck all TypeScript projects
         run: npm run typecheck
+      - name: Verify version consistency across all platforms
+        run: python3 scripts/check-version.py
       - name: Build compiled JS artifacts
         run: npm run build
 
@@ -168,11 +170,29 @@ jobs:
           name: mobile-ios
           path: mobile-app/dist/*.ipa
 
+  mobile-harmony:
+    name: Mobile (HUAWEI HarmonyOS NEXT project)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare HarmonyOS project (inject connect page & sync version)
+        run: |
+          python3 scripts/prepare-harmony.py
+          python3 scripts/check-version.py
+      - name: Validate HarmonyOS project structure
+        run: python3 scripts/check-harmony.py
+      - name: Package DevEco Studio project
+        run: python3 scripts/pack-harmony.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mobile-harmony
+          path: dist/*.zip
+
   release:
     name: Publish GitHub Release
     # macOS runner 排队拥堵时不应阻塞 Windows/Linux/Android 正式交付；
     # 若本轮 macOS 产物可用，会随 download-artifact 一并发布
-    needs: [desktop-win, desktop-linux, mobile-android]
+    needs: [desktop-win, desktop-linux, mobile-android, mobile-harmony]
     if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_tag != ''
     runs-on: ubuntu-latest
     steps:
