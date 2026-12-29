@@ -1132,6 +1132,10 @@ ipcMain.handle("desktop:ai-quick-setup", async (_ev, opts) => {
       const entry = AI_QUICK.buildCodexEntry(cmd, bridgePath, apiKey);
       const raw = fs.existsSync(configFile) ? fs.readFileSync(configFile, "utf8") : "";
       AI_QUICK.writeConfigAtomic(configFile, AI_QUICK.mergeCodexToml(raw, entry));
+    } else if (tool === "acciowork") {
+      const entry = AI_QUICK.buildAccioEntry(cmd, bridgePath, apiKey);
+      const raw = fs.existsSync(configFile) ? fs.readFileSync(configFile, "utf8") : "";
+      AI_QUICK.writeConfigAtomic(configFile, AI_QUICK.mergeAccioJson(raw, entry));
     } else {
       const entry = { command: cmd, args: [bridgePath], env: envObj };
       const raw = fs.existsSync(configFile) ? fs.readFileSync(configFile, "utf8") : "";

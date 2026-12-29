@@ -6,6 +6,7 @@ const path = require("path");
 const AI_QUICK_TOOLS = {
   cursor: { name: "Cursor", restart: "重启 Cursor（或 Cmd/Ctrl+Shift+P → Reload Window）" },
   workbuddy: { name: "WorkBuddy", restart: "在插件 → MCP 服务器中点击「信任」或重启 WorkBuddy" },
+  acciowork: { name: "AccioWork", restart: "重启 AccioWork，在「设置 → 工具与 MCP」里确认 openproductdb 已启用" },
   codebuddy: { name: "腾讯 CodeBuddy", restart: "回到「我的 MCP」点连接，或重启 CodeBuddy" },
   claude: { name: "Claude Desktop", restart: "完全退出并重新打开 Claude Desktop" },
   claudecode: { name: "Claude Code", restart: "重新打开终端运行 claude" },
@@ -15,6 +16,36 @@ const AI_QUICK_TOOLS = {
   codex: { name: "Codex CLI", restart: "重新打开终端运行 codex" }
 };
 
+function accioAccountDir(home) {
+  const h = home || os.homedir();
+  const root = path.join(h, ".accio");
+  const accounts = path.join(root, "accounts");
+  try {
+    const cur = JSON.parse(fs.readFileSync(path.join(root, "state", "current-space.json"), "utf8"));
+    if (cur && cur.accountId) {
+      const id = cur.teamId ? (cur.accountId + "_" + cur.teamId) : String(cur.accountId);
+      const dir = path.join(accounts, id);
+      if (fs.existsSync(dir)) return dir;
+    }
+  } catch (e) {}
+  try {
+    const dirs = fs.readdirSync(accounts)
+      .map(n => path.join(accounts, n))
+      .filter(d => { try { return fs.statSync(d).isDirectory(); } catch (e) { return false; } });
+    const mtime = d => { try { return fs.statSync(path.join(d, "mcp-servers")).mtimeMs; } catch (e) { return 0; } };
+    dirs.sort((a, b) => mtime(b) - mtime(a));
+    if (dirs.length) return dirs[0];
+  } catch (e) {}
+  return "";
+}
+
+function accioConfigPath(home) {
+  const h = home || os.homedir();
+  const acct = accioAccountDir(h);
+  return acct ? path.join(acct, "mcp-servers", "custom.json")
+              : path.join(h, ".accio", "mcp-servers", "custom.json");
+}
+
 function aiToolConfigPath(tool, platform, home, appData) {
   const h = home || os.homedir();
   const ad = appData || process.env.APPDATA || path.join(h, "AppData", "Roaming");
@@ -22,6 +53,7 @@ function aiToolConfigPath(tool, platform, home, appData) {
   switch (tool) {
     case "cursor": return path.join(h, ".cursor", "mcp.json");
     case "workbuddy": return path.join(h, ".workbuddy", "mcp.json");
+    case "acciowork": return accioConfigPath(h);
     case "codebuddy": return path.join(h, ".codebuddy", "mcp.json");
     case "claude":
       return p === "darwin"
@@ -45,13 +77,15 @@ function aiToolConfigPath(tool, platform, home, appData) {
 
 function aiToolInstalled(tool, platform, home, appData) {
   const h = home || os.homedir();
-  const file = aiToolConfigPath(tool, platform, h, appData);
+  const p = platform || process.platform;
+  const file = aiToolConfigPath(tool, p, h, appData);
   if (!file || fs.existsSync(file)) return !!file;
   const dirs = {
     cursor: [".cursor"],
     workbuddy: [".workbuddy"],
+    acciowork: [".accio"],
     codebuddy: [".codebuddy"],
-    claude: [platform === "darwin" ? "Library/Application Support/Claude" : ".config/Claude"],
+    claude: [p === "darwin" ? "Library/Application Support/Claude" : ".config/Claude"],
     claudecode: [".claude"],
     cline: [".cline"],
     gemini: [".gemini"],
@@ -88,6 +122,27 @@ function mergeMcpJson(raw, entry) {
   return JSON.stringify(obj, null, 2) + "\n";
 }
 
+function buildAccioEntry(cmd, bridgePath, apiKey) {
+  return {
+    type: "local",
+    enabled: true,
+    timeout: 120000,
+    register_mode: "gateway",
+    command: [cmd],
+    args: [bridgePath],
+    environment: { ELECTRON_RUN_AS_NODE: "1", OPDB_API_KEY: apiKey },
+    transport: "stdio"
+  };
+}
+
+function mergeAccioJson(raw, entry) {
+  let obj = {};
+  try { obj = JSON.parse(String(raw || "")) || {}; } catch (e) { obj = {}; }
+  if (!obj.servers || typeof obj.servers !== "object" || Array.isArray(obj.servers)) obj.servers = {};
+  obj.servers.openproductdb = entry;
+  return JSON.stringify(obj, null, 2) + "\n";
+}
+
 function writeConfigAtomic(file, content) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   if (fs.existsSync(file)) {
@@ -102,9 +157,13 @@ module.exports = {
   AI_QUICK_TOOLS,
   aiToolConfigPath,
   aiToolInstalled,
+  accioAccountDir,
+  accioConfigPath,
   tomlQuote,
   buildCodexEntry,
   mergeCodexToml,
+  buildAccioEntry,
+  mergeAccioJson,
   mergeMcpJson,
   writeConfigAtomic
 };
