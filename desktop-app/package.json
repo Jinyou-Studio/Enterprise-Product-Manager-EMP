@@ -32,6 +32,7 @@
       "main.js",
       "ai-quick-lib.js",
       "icon.png",
+      "icon-win.png",
       "preload.js",
       "mode-dialog.html",
       "host-service.html",
@@ -58,13 +59,13 @@
       ]
     },
     "win": {
-      "icon": "icon.png",
+      "icon": "build/icon-win.ico",
       "target": [
         { "target": "nsis", "arch": ["x64"] }
       ]
     },
     "linux": {
-      "icon": "icon.png",
+      "icon": "icon-win.png",
       "category": "Office",
       "target": [
         { "target": "AppImage", "arch": ["x64"] },

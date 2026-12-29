@@ -46,6 +46,8 @@ app.on("child-process-gone", (_ev, details) => {
 });
 const DISCOVERY_PORT = 41234;
 const DISCOVERY_MAGIC = "OPENPRODUCTDB_DISCOVER_V1";
+// 窗口 / 托盘图标：Windows、Linux 用满画布版本（与其他软件图标等大），macOS 用带留白的标准版
+const APP_ICON_PATH = path.join(__dirname, process.platform === "darwin" ? "icon.png" : "icon-win.png");
 // 无界面共享主机模式：同一个安装包通过 --host-service 启动，不显示登录页与业务界面
 const HOST_SERVICE_MODE = process.argv.includes("--host-service");
 const HOST_SILENT = process.argv.includes("--silent");
@@ -429,7 +431,7 @@ function updateTrayMenu() {
 function ensureTray() {
   if (tray) { updateTrayMenu(); return; }
   try {
-    const iconPath = path.join(__dirname, "icon.png");
+    const iconPath = APP_ICON_PATH;
     let img = nativeImage.createFromPath(iconPath);
     if (!img.isEmpty()) img = img.resize({ width: 18, height: 18 });
     tray = new Tray(img);
@@ -672,6 +674,7 @@ function createHostWindow(baseUrl) {
     minHeight: 460,
     backgroundColor: "#FBF7F0",
     title: "OpenProductDB 共享主机",
+    icon: APP_ICON_PATH,
     webPreferences: {
       preload: path.join(__dirname, "host-preload.js"),
       contextIsolation: true,
@@ -910,6 +913,7 @@ function createMainWindow(initialUrl, initialHash) {
     minHeight: 680,
     backgroundColor: "#F5F5F7",
     title: "OpenProductDB",
+    icon: APP_ICON_PATH,
     // Windows 不再用原生 titleBarOverlay（它会把右上角画成一整块纯色，跟页面背景对不上），
     // 改为隐藏原生标题栏，由页面自绘透明的最小化/最大化/关闭按钮（悬停才显底色）。
     titleBarStyle: isMac ? "hiddenInset" : (isWin ? "hidden" : "default"),
