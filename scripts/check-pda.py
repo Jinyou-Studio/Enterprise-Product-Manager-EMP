@@ -12,7 +12,7 @@ REQUIRED = {
     ],
     "mobile-app/android/app/src/main/java/com/emp/app/MainActivity.java": [
         "new EmpPdaBridge", "addJavascriptInterface(pdaBridge, \"EMPPda\")",
-        "dispatchKeyEvent", "onDestroy",
+        "dispatchKeyEvent", "public void onDestroy",
     ],
     "mobile-app/android/app/src/main/AndroidManifest.xml": [
         "android.permission.VIBRATE",

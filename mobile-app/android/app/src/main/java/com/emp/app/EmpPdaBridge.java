@@ -204,7 +204,13 @@ public class EmpPdaBridge {
       j.put("battery", batteryPercent());
       j.put("bridge", "EMPPda/1");
       j.put("receiver", registered);
-      j.put("actions", String.join(",", actions));
+      // String.join() requires API 26; keep a manual join for minSdk 22 devices.
+      StringBuilder sb = new StringBuilder();
+      for (String a : actions) {
+        if (sb.length() > 0) sb.append(',');
+        sb.append(a);
+      }
+      j.put("actions", sb.toString());
     } catch (Exception ignored) {}
     return j.toString();
   }
