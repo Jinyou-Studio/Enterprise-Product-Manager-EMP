@@ -633,38 +633,50 @@ body.app-desktop .web-only,body.app-mobile .web-only{display:none!important}
 }
 .ov-hero-todo.has-alert .ov-hero-todo-val{color:#FDE68A}
 .ov-hero-weather{
-  display:flex;flex-direction:column;align-items:flex-end;gap:5px;min-width:0;
+  display:flex;flex-direction:column;align-items:stretch;gap:0;min-width:0;
+  padding:11px 15px 10px;border-radius:16px;
+  background:linear-gradient(180deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,.07) 100%);
+  border:1px solid rgba(255,255,255,.26);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.40),0 10px 26px rgba(4,12,28,.22);
+  -webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);
 }
 .ov-wx-head{
-  display:flex;align-items:center;gap:10px;font-size:13px;color:rgba(255,255,255,.94);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;
+  padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.22);
+  font-size:12.5px;color:rgba(255,255,255,.94);
   text-shadow:0 1px 2px rgba(0,0,0,.22);
 }
 .ov-wx-loc{
-  display:inline-flex;align-items:center;gap:4px;padding:2px 6px;margin-right:-4px;border:0;border-radius:7px;
-  background:transparent;color:rgba(255,255,255,.96);font-size:13px;font-weight:500;cursor:pointer;
+  display:inline-flex;align-items:center;gap:4px;padding:2px 6px;margin-left:-6px;border:0;border-radius:7px;
+  background:transparent;color:rgba(255,255,255,.96);font-size:12.5px;font-weight:500;cursor:pointer;min-width:0;
   transition:background-color 140ms ease,transform 100ms ease-out;
 }
 .ov-wx-loc:hover{background:rgba(255,255,255,.14)}
 .ov-wx-loc:active{transform:scale(0.97)}
 .ov-wx-loc svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .ov-wx-loc span{max-width:132px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ov-wx-clock{font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em;color:#FFFFFF}
-.ov-wx-mid{display:flex;align-items:center;gap:10px}
-.ov-wx-icon{width:40px;height:40px;flex:none;color:#FFFFFF;filter:drop-shadow(0 2px 6px rgba(0,0,0,.24))}
+.ov-wx-clock{font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em;color:#FFFFFF;flex:none}
+.ov-wx-mid{
+  display:flex;align-items:center;gap:8px;width:100%;
+  padding:9px 0;border-bottom:1px solid rgba(255,255,255,.22);
+}
+.ov-wx-icon{width:36px;height:36px;flex:none;color:#FFFFFF;filter:drop-shadow(0 2px 6px rgba(0,0,0,.24))}
 .ov-wx-icon svg{width:100%;height:100%;display:block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ov-wx-icon.is-sun{color:#FBBF24}
 .ov-wx-temp{
-  font-size:34px;font-weight:700;line-height:1;letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:#FFFFFF;
-  text-shadow:0 1px 4px rgba(0,0,0,.24);
+  font-size:31px;font-weight:700;line-height:1;letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:#FFFFFF;
+  text-shadow:0 1px 4px rgba(0,0,0,.24);flex:none;
 }
-.ov-wx-desc{font-size:15px;font-weight:550;color:rgba(255,255,255,.96);white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.2)}
+.ov-wx-desc{font-size:14px;font-weight:550;color:rgba(255,255,255,.96);white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.2)}
 .ov-wx-tag{
-  display:inline-flex;align-items:center;padding:2px 8px;border-radius:7px;
-  font-size:11.5px;font-weight:600;color:#FEF3C7;background:rgba(255,255,255,.16);
+  display:inline-flex;align-items:center;padding:2px 7px;border-radius:7px;
+  font-size:11px;font-weight:600;color:#FEF3C7;background:rgba(255,255,255,.16);
   backdrop-filter:blur(6px);white-space:nowrap;
 }
+.ov-wx-tag[hidden]{display:none}
 .ov-wx-foot{
-  display:flex;align-items:center;gap:10px;font-size:12px;color:rgba(255,255,255,.86);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;
+  padding-top:8px;font-size:11.5px;color:rgba(255,255,255,.86);
   font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.2);
 }
 
@@ -1644,7 +1656,7 @@ body.theme-dark .lb-close:hover,body.theme-dark .lb-close:focus-visible{backgrou
 @media (pointer:coarse){.kbd-hint{display:none}}
 @media (max-width:1180px){
   .ov-hero-inner{grid-template-columns:1fr;gap:14px}
-  .ov-hero-weather{align-items:flex-start}
+  .ov-hero-weather{align-items:stretch}
   .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .dash-two,.dash-three{grid-template-columns:1fr}
 }
@@ -1774,9 +1786,10 @@ body.app-desktop .topbar button,body.app-desktop .topbar input,body.app-desktop 
 body.app-desktop.os-win .topbar{padding-right:146px}
 body.app-desktop.os-win #loginView{padding-top:60px;-webkit-app-region:drag}
 body.app-desktop.os-win #loginView button,body.app-desktop.os-win #loginView input,body.app-desktop.os-win #loginView a{-webkit-app-region:no-drag}
-body.app-desktop.os-win .side-brand{padding-top:0;height:62px}
+body.app-desktop.os-win .side-brand{padding:10px 14px 10px 16px;height:auto;min-height:64px;align-items:center}
 body.app-desktop .side-brand{-webkit-app-region:drag;padding-top:34px;height:96px;align-items:flex-end;padding-bottom:10px}
 body.app-desktop .side-brand button{-webkit-app-region:no-drag}
+body.app-desktop .app-shell.side-collapsed .side-brand{padding-left:0;padding-right:0;justify-content:center}
 body.app-desktop .user-menu-wrap{display:none}
 body.app-desktop .side-foot{display:none}
 body.app-desktop .side-brand-text span{font-size:11.5px;line-height:1.3}
