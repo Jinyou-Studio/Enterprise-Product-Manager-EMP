@@ -15,6 +15,14 @@ if (process.platform === "darwin") {
   app.commandLine.appendSwitch("disable-features", "SkiaGraphite");
 }
 
+// 修复部分 Windows 机器（安装安全软件 / 虚拟机 / 无独立显卡）上 Chromium 沙箱初始化失败，
+// 双击后窗口还没出现进程就以异常代码 0x80000003 闪退的问题。
+// 必须在 app ready 与创建窗口之前追加；通过快捷方式已带同参数启动时重复传入无副作用。
+if (process.platform === "win32") {
+  app.commandLine.appendSwitch("no-sandbox");
+  app.commandLine.appendSwitch("disable-gpu-sandbox");
+}
+
 const CONFIG_PATH = path.join(app.getPath("userData"), "opdb-client-config.json");
 const STARTUP_LOG = path.join(app.getPath("userData"), "opdb-startup.log");
 function writeStartupLog(msg) {
@@ -23,6 +31,19 @@ function writeStartupLog(msg) {
     fs.appendFileSync(STARTUP_LOG, "[" + new Date().toISOString() + "] " + String(msg || "") + "\n", "utf8");
   } catch (e) {}
 }
+// 尽早落一条启动日志：即便后面在窗口出现前闪退，也能从 %APPDATA% 下的 opdb-startup.log 看出进程跑到了哪一步
+writeStartupLog("进程启动：" + process.platform + "/" + process.arch + " 参数=" + process.argv.slice(1).join(" "));
+process.on("uncaughtException", (err) => {
+  writeStartupLog("主进程未捕获异常：" + ((err && err.stack) || err));
+});
+process.on("unhandledRejection", (err) => {
+  writeStartupLog("主进程未处理 Promise 拒绝：" + ((err && err.stack) || err));
+});
+app.on("child-process-gone", (_ev, details) => {
+  try {
+    writeStartupLog("子进程退出：type=" + (details && details.type) + " reason=" + (details && details.reason) + " exitCode=" + (details && details.exitCode));
+  } catch (e) {}
+});
 const DISCOVERY_PORT = 41234;
 const DISCOVERY_MAGIC = "OPENPRODUCTDB_DISCOVER_V1";
 // 无界面共享主机模式：同一个安装包通过 --host-service 启动，不显示登录页与业务界面
