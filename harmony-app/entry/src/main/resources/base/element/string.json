@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "EMP 鸿蒙客户端"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "EMP 企业产品管理系统"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "EMP"
+    }
+  ]
+}

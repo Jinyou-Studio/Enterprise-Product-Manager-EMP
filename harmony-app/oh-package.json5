@@ -1,0 +1,11 @@
+{
+  "modelVersion": "5.0.0",
+  "name": "emp-harmony",
+  "version": "0.1.0",
+  "description": "EMP · Enterprise Product Manager for HarmonyOS NEXT (HUAWEI)",
+  "main": "",
+  "author": "EMP Contributors",
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {}
+}
