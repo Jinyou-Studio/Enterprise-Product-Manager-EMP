@@ -1784,6 +1784,30 @@ body.theme-dark .lb-close:hover,body.theme-dark .lb-close:focus-visible{backgrou
 body.app-desktop .topbar{-webkit-app-region:drag;padding-left:20px;padding-right:18px}
 body.app-desktop .topbar button,body.app-desktop .topbar input,body.app-desktop .topbar a{-webkit-app-region:no-drag}
 body.app-desktop.os-win .topbar{padding-right:146px}
+/* Windows 自绘窗口按钮：平时完全透明（露出页面背景，不再有纯白色块），鼠标悬停才显底色 */
+.win-controls{display:none}
+body.app-desktop.os-win .win-controls{
+  display:flex;position:fixed;top:0;right:0;z-index:1000;height:60px;
+  -webkit-app-region:no-drag;
+}
+body.app-desktop.os-win .win-controls button{
+  width:46px;height:100%;margin:0;padding:0;border:0;border-radius:0;background:transparent;
+  color:#1F2428;display:grid;place-items:center;cursor:default;box-shadow:none;outline:none;
+  -webkit-app-region:no-drag;
+  transition:background-color 110ms ease,color 110ms ease;
+}
+body.app-desktop.os-win.theme-dark .win-controls button{color:#F5F5F7}
+.win-controls button svg{grid-area:1/1;width:10px;height:10px;display:block;stroke:currentColor;fill:none;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}
+.win-controls button .ico-restore{display:none}
+body.app-desktop.os-win .win-controls button.is-max .ico-max{display:none}
+body.app-desktop.os-win .win-controls button.is-max .ico-restore{display:block}
+body.app-desktop.os-win .win-controls button:hover{background:rgba(15,23,42,.075)}
+body.app-desktop.os-win.theme-dark .win-controls button:hover{background:rgba(255,255,255,.10)}
+body.app-desktop.os-win .win-controls button:active{background:rgba(15,23,42,.14)}
+body.app-desktop.os-win.theme-dark .win-controls button:active{background:rgba(255,255,255,.16)}
+body.app-desktop.os-win .win-controls button.win-close:hover{background:#E81123;color:#FFFFFF}
+body.app-desktop.os-win.theme-dark .win-controls button.win-close:hover{background:#E81123;color:#FFFFFF}
+body.app-desktop.os-win .win-controls button.win-close:active{background:#F06A75;color:#FFFFFF}
 body.app-desktop.os-win #loginView{padding-top:60px;-webkit-app-region:drag}
 body.app-desktop.os-win #loginView button,body.app-desktop.os-win #loginView input,body.app-desktop.os-win #loginView a{-webkit-app-region:no-drag}
 body.app-desktop.os-win .side-brand{padding:10px 14px 10px 16px;height:auto;min-height:64px;align-items:center}
@@ -2228,6 +2252,15 @@ body.app-mobile .mobile-tabbar{
 </style>
 </head>
 <body>
+<!-- Windows 桌面端自绘窗口控制按钮（平时透明，与背景浑然一体；悬停才显底色） -->
+<div class="win-controls" id="winControls" role="group" aria-label="窗口控制">
+  <button id="winMinBtn" type="button" title="最小化" aria-label="最小化"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10"/></svg></button>
+  <button id="winMaxBtn" type="button" title="最大化" aria-label="最大化">
+    <svg class="ico-max" viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="0.5" width="9" height="9" rx="1.2"/></svg>
+    <svg class="ico-restore" viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="2.7" width="6.8" height="6.8" rx="1"/><path d="M2.7 2.7V1.6A1.1 1.1 0 0 1 3.8.5h4.6a1.1 1.1 0 0 1 1.1 1.1v4.6a1.1 1.1 0 0 1-1.1 1.1H7.3"/></svg>
+  </button>
+  <button id="winCloseBtn" class="win-close" type="button" title="关闭" aria-label="关闭"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.7 0.7l8.6 8.6M9.3 0.7L0.7 9.3"/></svg></button>
+</div>
 <a class="skip-link" href="#mainContent">跳到主内容区</a>
 
 <!-- 登录页 -->
@@ -12608,6 +12641,33 @@ textarea.ob-inp{height:auto;min-height:86px;padding:11px 13px;resize:vertical;li
       document.body.classList.add("os-mac");
     }else if(isDesktopApp && ((window.OPDB_DESKTOP && window.OPDB_DESKTOP.platform === "win32") || /Win/i.test(navigator.platform || ""))){
       document.body.classList.add("os-win");
+    }
+    // Windows 自绘窗口按钮：最小化 / 最大化-还原 / 关闭（不再使用会画出白色块的系统 titleBarOverlay）
+    if(isDesktopApp && document.body.classList.contains("os-win") && window.OPDB_DESKTOP && window.OPDB_DESKTOP.winControl){
+      var winMaxBtn = $("winMaxBtn");
+      var setWinMaxed = function(maxed){
+        if(!winMaxBtn) return;
+        winMaxBtn.classList.toggle("is-max", !!maxed);
+        var label = maxed ? "向下还原" : "最大化";
+        winMaxBtn.title = label;
+        winMaxBtn.setAttribute("aria-label", label);
+      };
+      var winAct = function(action){
+        try{
+          Promise.resolve(window.OPDB_DESKTOP.winControl(action)).then(function(r){
+            if(r && typeof r.maximized === "boolean") setWinMaxed(r.maximized);
+          }).catch(function(){});
+        }catch(e){}
+      };
+      if($("winMinBtn")) $("winMinBtn").addEventListener("click", function(){ winAct("minimize"); });
+      if(winMaxBtn) winMaxBtn.addEventListener("click", function(){ winAct("maximize"); });
+      if($("winCloseBtn")) $("winCloseBtn").addEventListener("click", function(){ winAct("close"); });
+      if(window.OPDB_DESKTOP.getWinState){
+        try{ Promise.resolve(window.OPDB_DESKTOP.getWinState()).then(function(r){ if(r) setWinMaxed(r.maximized); }).catch(function(){}); }catch(e){}
+      }
+      if(window.OPDB_DESKTOP.onWinState){
+        window.OPDB_DESKTOP.onWinState(function(st){ if(st) setWinMaxed(st.maximized); });
+      }
     }
 
     var deskDock = $("deskUserDock"), deskPop = $("deskUserPop");

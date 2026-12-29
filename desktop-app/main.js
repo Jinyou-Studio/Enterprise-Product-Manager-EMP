@@ -892,10 +892,17 @@ function buildAppMenu(lang) {
   ]);
 }
 
+function sendWinState(win) {
+  try {
+    if (win && !win.isDestroyed() && win.webContents) {
+      win.webContents.send("desktop:win-state", { maximized: win.isMaximized() });
+    }
+  } catch (e) {}
+}
+
 function createMainWindow(initialUrl) {
   const isMac = process.platform === "darwin";
   const isWin = process.platform === "win32";
-  const darkTitleBar = loadConfig().darkTitleBar === true;
   mainWin = new BrowserWindow({
     width: 1320,
     height: 860,
@@ -903,12 +910,9 @@ function createMainWindow(initialUrl) {
     minHeight: 680,
     backgroundColor: "#F5F5F7",
     title: "OpenProductDB",
+    // Windows 不再用原生 titleBarOverlay（它会把右上角画成一整块纯色，跟页面背景对不上），
+    // 改为隐藏原生标题栏，由页面自绘透明的最小化/最大化/关闭按钮（悬停才显底色）。
     titleBarStyle: isMac ? "hiddenInset" : (isWin ? "hidden" : "default"),
-    titleBarOverlay: isWin ? {
-      color: darkTitleBar ? "#1C1C1E" : "#FFFFFF",
-      symbolColor: darkTitleBar ? "#F5F5F7" : "#1F2428",
-      height: 59
-    } : undefined,
     trafficLightPosition: isMac ? { x: 14, y: 14 } : undefined,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -921,6 +925,9 @@ function createMainWindow(initialUrl) {
     return { action: "deny" };
   });
   mainWin.on("closed", () => { mainWin = null; });
+  ["maximize", "unmaximize", "enter-full-screen", "leave-full-screen"].forEach(ev => {
+    mainWin.on(ev, () => { if (mainWin && !mainWin.isDestroyed()) sendWinState(mainWin); });
+  });
   if (initialUrl) {
     mainWin.loadURL(initialUrl.replace(/\/+$/, "") + "/?app=desktop");
   }
@@ -1026,16 +1033,23 @@ ipcMain.handle("desktop:set-language", (_ev, lang) => {
   return normalized;
 });
 ipcMain.handle("desktop:set-titlebar-theme", (_ev, opts) => {
+  // Windows 改为页面自绘标题栏按钮，原生 overlay 不再使用；这里只记住偏好，避免老前端调用报错
   const dark = !!(opts && opts.dark);
   saveConfig({ darkTitleBar: dark });
-  if (process.platform === "win32" && mainWin && !mainWin.isDestroyed()) {
-    mainWin.setTitleBarOverlay({
-      color: dark ? "#1C1C1E" : "#FFFFFF",
-      symbolColor: dark ? "#F5F5F7" : "#1F2428",
-      height: 59
-    });
-  }
   return true;
+});
+// 自绘窗口按钮（Windows）：最小化 / 最大化-还原 / 关闭，并回报最大化状态
+ipcMain.handle("desktop:win-control", (ev, action) => {
+  const win = BrowserWindow.fromWebContents(ev.sender);
+  if (!win || win.isDestroyed()) return { ok: false, maximized: false };
+  if (action === "minimize") win.minimize();
+  else if (action === "maximize") { if (win.isMaximized()) win.unmaximize(); else win.maximize(); }
+  else if (action === "close") win.close();
+  return { ok: true, maximized: win.isMaximized() };
+});
+ipcMain.handle("desktop:win-state", ev => {
+  const win = BrowserWindow.fromWebContents(ev.sender);
+  return { maximized: !!(win && !win.isDestroyed() && win.isMaximized()) };
 });
 ipcMain.handle("desktop:host-status", async () => {
   const url = currentServerUrl || builtinServerUrl || "";

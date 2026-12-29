@@ -30,5 +30,13 @@ contextBridge.exposeInMainWorld("OPDB_DESKTOP", {
     return () => ipcRenderer.removeListener("desktop:server-status", listener);
   },
   setLanguage: lang => ipcRenderer.invoke("desktop:set-language", lang),
-  setTitleBarTheme: dark => ipcRenderer.invoke("desktop:set-titlebar-theme", { dark: !!dark })
+  setTitleBarTheme: dark => ipcRenderer.invoke("desktop:set-titlebar-theme", { dark: !!dark }),
+  winControl: action => ipcRenderer.invoke("desktop:win-control", action),
+  getWinState: () => ipcRenderer.invoke("desktop:win-state"),
+  onWinState: cb => {
+    if (typeof cb !== "function") return () => {};
+    const listener = (_ev, st) => cb(st);
+    ipcRenderer.on("desktop:win-state", listener);
+    return () => ipcRenderer.removeListener("desktop:win-state", listener);
+  }
 });
