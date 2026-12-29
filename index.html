@@ -130,7 +130,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
    LOGIN & SIMPLIFIED SPLASH
    ========================================================= */
 .login-wrap{
-  min-height:100dvh;padding:32px 24px;
+  position:relative;min-height:100dvh;padding:32px 24px 64px;
   display:flex;align-items:center;justify-content:center;gap:76px;
   background:
     radial-gradient(880px 520px at 14% 16%, rgba(255,255,255,.95), transparent 64%),
@@ -214,8 +214,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .demo-btn:active{transform:scale(0.97)}
 .login-foot{margin:18px 0 0;font-size:12px;color:var(--ink-3);text-align:center}
 .login-copyright{
-  position:fixed;left:0;right:0;bottom:14px;text-align:center;
+  position:absolute;left:0;right:0;bottom:14px;text-align:center;
   font-size:11.5px;line-height:1.6;color:var(--ink-3);letter-spacing:.01em;padding:0 16px;pointer-events:none;
+}
+.admin-reg-modal .modal-body{padding:16px 20px 18px}
+.ar-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px 12px}
+.ar-grid .login-field{margin-bottom:0}
+.ar-grid .login-field.full{grid-column:1 / -1}
+@media(max-width:480px){.ar-grid{grid-template-columns:1fr}.ar-grid .login-field.full{grid-column:auto}}
+@media(max-width:1180px) and (min-width:901px){
+  .login-wrap{gap:44px;padding-left:20px;padding-right:20px}
+  .login-hero{max-width:430px}
+  .login-desc{font-size:13.5px;line-height:1.65}
 }
 .side-ver{margin-top:2px;font-size:10.5px;color:var(--ink-3);text-align:center;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .app-shell.side-collapsed .side-ver{display:none}
@@ -2318,36 +2328,6 @@ body.app-mobile .mobile-tabbar{
       <button id="loginDownloadClientBtn" class="btn btn-secondary login-submit" type="button" style="margin-top:8px">下载客户端</button>
     </form>
 
-    <form id="adminRegForm" novalidate hidden>
-      <div id="adminRegError" class="login-error" role="alert"></div>
-      <div class="login-field">
-        <label for="regAdminName">姓名</label>
-        <div class="input-wrap"><input id="regAdminName" class="input-apple" type="text" placeholder="请输入姓名" autocomplete="name"></div>
-      </div>
-      <div class="login-field">
-        <label for="regAdminAccount">登录账号<span class="req">*</span></label>
-        <div class="input-wrap"><input id="regAdminAccount" class="input-apple" type="text" placeholder="请输入登录账号" autocomplete="username" spellcheck="false"></div>
-      </div>
-      <div class="login-field">
-        <label for="regAdminNo">工号<span class="req">*</span></label>
-        <div class="input-wrap"><input id="regAdminNo" class="input-apple" type="text" value="A001" placeholder="请输入工号" spellcheck="false"></div>
-      </div>
-      <div class="login-field">
-        <label for="regAdminPwd">登录密码<span class="req">*</span></label>
-        <div class="input-wrap"><input id="regAdminPwd" class="input-apple" type="password" placeholder="至少 4 位" autocomplete="new-password"></div>
-      </div>
-      <div class="login-field">
-        <label for="regAdminPwd2">确认密码<span class="req">*</span></label>
-        <div class="input-wrap"><input id="regAdminPwd2" class="input-apple" type="password" placeholder="请再次输入密码" autocomplete="new-password"></div>
-      </div>
-      <div class="login-field">
-        <label for="regAdminPhone">手机号</label>
-        <div class="input-wrap"><input id="regAdminPhone" class="input-apple" type="tel" placeholder="请输入手机号" autocomplete="tel"></div>
-      </div>
-      <button id="adminRegSubmit" class="btn btn-primary login-submit" type="submit">完成注册并登录</button>
-      <button id="backToLoginBtn" class="btn btn-secondary login-submit" type="button" style="margin-top:8px">返回登录</button>
-    </form>
-
     <p class="login-foot">如需开通账号或重置密码，请联系系统管理员或你的上级领导</p>
   </div>
   <div class="login-copyright">OpenProductDB v0.0.38 · MIT Open Source License<br>© 2026 Jinyou Studio · 堇佑超Ai玩</div>
@@ -2364,6 +2344,53 @@ body.app-mobile .mobile-tabbar{
       <div id="clientDownloadList" style="display:flex;flex-direction:column;gap:8px"></div>
       <div id="clientDownloadExternal" hidden style="padding-top:6px"></div>
     </div>
+  </div>
+</div>
+
+<div id="adminRegOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="adminRegTitle">
+  <div class="modal admin-reg-modal" style="max-width:460px">
+    <div class="modal-head">
+      <div>
+        <h2 id="adminRegTitle" class="modal-title">注册管理员账号</h2>
+        <p class="modal-sub">系统首次启用：请注册唯一的超级管理员账号</p>
+      </div>
+      <button id="adminRegClose" class="modal-close" type="button" aria-label="关闭弹窗">×</button>
+    </div>
+    <form id="adminRegForm" class="modal-form" novalidate>
+      <div class="modal-body">
+        <div id="adminRegError" class="login-error" role="alert"></div>
+        <div class="ar-grid">
+          <div class="login-field">
+            <label for="regAdminName">姓名</label>
+            <div class="input-wrap"><input id="regAdminName" class="input-apple" type="text" placeholder="请输入姓名" autocomplete="name"></div>
+          </div>
+          <div class="login-field">
+            <label for="regAdminNo">工号<span class="req">*</span></label>
+            <div class="input-wrap"><input id="regAdminNo" class="input-apple" type="text" value="A001" placeholder="请输入工号" spellcheck="false"></div>
+          </div>
+          <div class="login-field full">
+            <label for="regAdminAccount">登录账号<span class="req">*</span></label>
+            <div class="input-wrap"><input id="regAdminAccount" class="input-apple" type="text" placeholder="请输入登录账号" autocomplete="username" spellcheck="false"></div>
+          </div>
+          <div class="login-field">
+            <label for="regAdminPwd">登录密码<span class="req">*</span></label>
+            <div class="input-wrap"><input id="regAdminPwd" class="input-apple" type="password" placeholder="至少 4 位" autocomplete="new-password"></div>
+          </div>
+          <div class="login-field">
+            <label for="regAdminPwd2">确认密码<span class="req">*</span></label>
+            <div class="input-wrap"><input id="regAdminPwd2" class="input-apple" type="password" placeholder="请再次输入密码" autocomplete="new-password"></div>
+          </div>
+          <div class="login-field full">
+            <label for="regAdminPhone">手机号</label>
+            <div class="input-wrap"><input id="regAdminPhone" class="input-apple" type="tel" placeholder="请输入手机号" autocomplete="tel"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="backToLoginBtn" class="btn btn-secondary" type="button">取消</button>
+        <button id="adminRegSubmit" class="btn btn-primary" type="submit">完成注册并登录</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -11588,16 +11615,13 @@ textarea.ob-inp{height:auto;min-height:86px;padding:11px 13px;resize:vertical;li
     if(btn) navigateTo(btn.getAttribute("data-page"));
   });
 
-  /* 登录与管理员注册 */
-  function toggleAdminRegMode(on){
-    $("loginForm").hidden = !!on;
-    $("adminRegForm").hidden = !on;
-    $("loginError").classList.remove("show");
+  /* 登录与管理员注册（注册表单以弹窗形式出现） */
+  function openAdminRegModal(){
     $("adminRegError").classList.remove("show");
-    $("loginCardTitle").textContent = on ? "注册管理员账号" : "账号登录";
-    $("loginCardSub").textContent = on ? "系统首次启用：请注册唯一的超级管理员账号" : "请输入登录账号或工号";
-    if(on) setTimeout(function(){ $("regAdminAccount").focus(); }, 30);
+    openOverlay("adminRegOverlay");
+    setTimeout(function(){ $("regAdminAccount").focus(); }, 60);
   }
+  function closeAdminRegModal(){ closeOverlay("adminRegOverlay"); }
   function checkHasAdmin(){
     if(SERVER_MODE){
       return fetch("/api/auth/has-admin", {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(d){ return !!(d && d.hasAdmin); }).catch(function(){ return false; });
@@ -11606,7 +11630,10 @@ textarea.ob-inp{height:auto;min-height:86px;padding:11px 13px;resize:vertical;li
   }
   function refreshAdminRegState(){
     checkHasAdmin().then(function(hasAdmin){
-      if(hasAdmin && !$("adminRegForm").hidden) toggleAdminRegMode(false);
+      if(hasAdmin && $("adminRegOverlay").classList.contains("show")){
+        closeAdminRegModal();
+        openOverlay("adminExistsOverlay");
+      }
     });
   }
   function doRegisterAdmin(){
@@ -11628,15 +11655,14 @@ textarea.ob-inp{height:auto;min-height:86px;padding:11px 13px;resize:vertical;li
     }
     checkHasAdmin().then(function(hasAdmin){
       if(hasAdmin){
-        errEl.textContent = "系统已存在管理员账号，不支持重复注册";
-        errEl.classList.add("show");
-        refreshAdminRegState();
+        closeAdminRegModal();
+        openOverlay("adminExistsOverlay");
         return;
       }
       if(SERVER_MODE){
         return api("/api/auth/register-admin", {method:"POST", body:{name:name, no:no, phone:phone, account:account, password:pwd}}).then(function(d){
           setToken(d.token); state.currentUser = d.user; writeSession(d.user);
-          toggleAdminRegMode(false); renderAuth(); loadAllData();
+          closeAdminRegModal(); renderAuth(); loadAllData();
           toast("管理员注册成功，已自动登录，接下来带你完成初始设置");
           openOnboarding();
         });
@@ -11646,7 +11672,7 @@ textarea.ob-inp{height:auto;min-height:86px;padding:11px 13px;resize:vertical;li
       saveAccounts(list);
       var u = {account:account, name:name, no:no, phone:phone, role:"admin"};
       state.currentUser = u; writeSession(u);
-      toggleAdminRegMode(false); renderAuth(); loadAllData();
+      closeAdminRegModal(); renderAuth(); loadAllData();
       toast("管理员注册成功，已自动登录，接下来带你完成初始设置");
       openOnboarding();
     }).catch(function(err){
@@ -11662,13 +11688,15 @@ textarea.ob-inp{height:auto;min-height:86px;padding:11px 13px;resize:vertical;li
   $("openAdminRegBtn").addEventListener("click", function(){
     checkHasAdmin().then(function(hasAdmin){
       if(hasAdmin){ openOverlay("adminExistsOverlay"); return; }
-      toggleAdminRegMode(true);
+      openAdminRegModal();
     });
   });
+  if($("adminRegClose")) $("adminRegClose").addEventListener("click", function(){ closeAdminRegModal(); });
+  if($("adminRegOverlay")) $("adminRegOverlay").addEventListener("click", function(e){ if(e.target === $("adminRegOverlay")) closeAdminRegModal(); });
+  $("backToLoginBtn").addEventListener("click", function(){ closeAdminRegModal(); });
   if($("adminExistsClose")) $("adminExistsClose").addEventListener("click", function(){ closeOverlay("adminExistsOverlay"); });
   if($("adminExistsOk")) $("adminExistsOk").addEventListener("click", function(){ closeOverlay("adminExistsOverlay"); });
   if($("adminExistsOverlay")) $("adminExistsOverlay").addEventListener("click", function(e){ if(e.target === $("adminExistsOverlay")) closeOverlay("adminExistsOverlay"); });
-  $("backToLoginBtn").addEventListener("click", function(){ toggleAdminRegMode(false); });
   $("adminRegForm").addEventListener("submit", function(e){ e.preventDefault(); doRegisterAdmin(); });
   if($("f_imgUrlBtn")){
     $("f_imgUrlBtn").addEventListener("click", function(){
