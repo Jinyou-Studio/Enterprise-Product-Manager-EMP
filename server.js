@@ -18,7 +18,7 @@ const crypto = require("crypto");
 
 const ROOT = __dirname;
 const PORT = Number(process.env.PORT || 8080);
-const HOST = process.env.HOST || "0.0.0.0";
+const HOST = process.env.HOST || "127.0.0.1";
 const DISCOVERY_PORT = Number(process.env.DISCOVERY_PORT || 41234);
 const DISCOVERY_MAGIC = "OPENPRODUCTDB_DISCOVER_V1";
 const TABLE_ID = "openproductdb";

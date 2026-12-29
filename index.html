@@ -11612,6 +11612,8 @@ body.app-mobile .mobile-tabbar{
         (isNas ? '<li>把 NAS 映射为电脑上的盘符（Windows「映射网络驱动器」→ Z:\\；Mac 访达「连接服务器」→ smb://NAS地址；Linux 挂载 SMB/NFS）。</li>' : '') +
         '<li>选择或确认数据库文件存放位置（现有数据会自动迁移过去，不会丢）。</li>' +
         '<li>点「一键让其他电脑连我」，员工就能自动连上。</li></ol>' +
+        '<label style="display:flex;align-items:center;gap:7px;margin:0 0 8px;font-size:12.5px;color:var(--ink-2);cursor:pointer">' +
+        '<input id="wizShareLan" type="checkbox" style="accent-color:var(--accent)">允许局域网内其他电脑连我（默认仅本机访问；点下方一键按钮会自动开启）</label>' +
         '<div class="wiz-box" id="wizDirBox">当前存放位置：' + esc(wizDir || "读取中…") + '</div>' +
         '<div class="wiz-actions">' +
         '<button id="wizPickDirBtn" class="btn" type="button">' + (isNas ? '选择 NAS 上的文件夹' : '选择存放位置') + '</button>' +
@@ -11680,7 +11682,9 @@ body.app-mobile .mobile-tabbar{
     window.OPDB_DESKTOP.localBindHost().then(function(r){
       if(!r || !r.ok) throw new Error((r && r.error) || "开启共享失败");
       wizLanUrl = r.lanUrl || window.location.origin;
-      $("wizResult").textContent = "已开启！员工连接地址：" + wizLanUrl;
+      $("wizResult").textContent = "已开启局域网访问！员工连接地址：" + wizLanUrl;
+      var cb = $("wizShareLan");
+      if(cb) cb.checked = true;
       var copy = $("wizCopyAddrBtn");
       if(copy) copy.style.display = "";
     }).catch(function(e){ wizErr((e && e.message) || "开启共享失败"); });

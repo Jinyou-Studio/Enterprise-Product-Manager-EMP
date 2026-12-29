@@ -40,6 +40,7 @@ let handlingAutoReinstall = false;
 let builtinServerProc = null;
 let builtinServerUrl = "";
 let builtinServerStderr = "";
+let builtinShareLan = false;
 let currentMode = "";        // "builtin" | "shared"
 let currentServerUrl = "";
 let reconnectBusy = false;
@@ -48,9 +49,9 @@ let reconnectMisses = 0;
 function loadConfig() {
   try {
     const d = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8"));
-    return Object.assign({ serverUrl: "", language: "zh-CN", darkTitleBar: false, preferLocal: false, projectId: "" }, d);
+    return Object.assign({ serverUrl: "", language: "zh-CN", darkTitleBar: false, preferLocal: false, projectId: "", shareLan: false }, d);
   } catch (e) {
-    return { serverUrl: "", language: "zh-CN", darkTitleBar: false, preferLocal: false, projectId: "" };
+    return { serverUrl: "", language: "zh-CN", darkTitleBar: false, preferLocal: false, projectId: "", shareLan: false };
   }
 }
 function saveConfig(cfg) {
@@ -58,6 +59,7 @@ function saveConfig(cfg) {
   const nextLang = (cfg && cfg.language) ? cfg.language : prev.language;
   const nextDark = (cfg && typeof cfg.darkTitleBar === "boolean") ? cfg.darkTitleBar : prev.darkTitleBar;
   const nextPreferLocal = (cfg && typeof cfg.preferLocal === "boolean") ? cfg.preferLocal : prev.preferLocal;
+  const nextShareLan = (cfg && typeof cfg.shareLan === "boolean") ? cfg.shareLan : prev.shareLan;
   const nextServerUrl = (cfg && Object.prototype.hasOwnProperty.call(cfg, "serverUrl"))
     ? String(cfg.serverUrl || "").trim().replace(/\/+$/, "")
     : String(prev.serverUrl || "").trim().replace(/\/+$/, "");
@@ -70,7 +72,8 @@ function saveConfig(cfg) {
     language: nextLang === "en" ? "en" : "zh-CN",
     darkTitleBar: !!nextDark,
     preferLocal: !!nextPreferLocal,
-    projectId: nextProjectId
+    projectId: nextProjectId,
+    shareLan: !!nextShareLan
   }, null, 2), "utf8");
 }
 
@@ -337,9 +340,24 @@ function updateTrayMenu() {
       }
     },
     {
+      label: cfg.shareLan ? "当前允许局域网访问（点击改为仅本机）" : "当前仅本机访问（点击允许局域网）",
+      click: async () => {
+        const next = !loadConfig().shareLan;
+        saveConfig({ shareLan: next, preferLocal: true });
+        const url = await startBuiltinServer();
+        currentServerUrl = url;
+        loadWorkspaceUrl(url, "builtin");
+        updateTrayMenu();
+      }
+    },
+    {
       label: "让其他电脑连我（一键开启）",
       click: async () => {
-        const url = builtinServerUrl || currentServerUrl || "";
+        saveConfig({ preferLocal: true, shareLan: true });
+        const url = await startBuiltinServer();
+        currentServerUrl = url;
+        loadWorkspaceUrl(url, "builtin");
+        updateTrayMenu();
         const r = await fetchHostApi(url, "/api/host/local-bind", "POST", {});
         if (!r || !r.ok) {
           dialog.showMessageBoxSync({ type: "warning", title: "无法开启共享", message: (r && r.error) || "请先注册老板管理员账号，再点此开启" });
@@ -477,13 +495,15 @@ function stopBuiltinServer() {
   const proc = builtinServerProc;
   builtinServerProc = null;
   builtinServerUrl = "";
+  builtinShareLan = false;
   try {
     if (!proc.killed) proc.kill("SIGTERM");
   } catch (e) {}
 }
 
 async function startBuiltinServer() {
-  if (builtinServerProc && builtinServerUrl && await checkHealth(builtinServerUrl, 800)) {
+  const wantShareLan = !!(HOST_SERVICE_MODE || loadConfig().shareLan);
+  if (builtinServerProc && builtinServerUrl && builtinShareLan === wantShareLan && await checkHealth(builtinServerUrl, 800)) {
     return builtinServerUrl;
   }
   stopBuiltinServer();
@@ -499,8 +519,11 @@ async function startBuiltinServer() {
   const legacy = findLegacyServerPaths();
   const env = Object.assign({}, process.env, {
     ELECTRON_RUN_AS_NODE: "1",
-    PORT: String(port)
+    PORT: String(port),
+    HOST: wantShareLan ? "0.0.0.0" : "127.0.0.1",
+    DISABLE_DISCOVERY: wantShareLan ? "0" : "1"
   });
+  builtinShareLan = wantShareLan;
   if (legacy.dataDirs.length > 0 && !env.OPDB_LEGACY_DATA_DIR) {
     env.OPDB_LEGACY_DATA_DIR = legacy.dataDirs.join(path.delimiter);
   }
@@ -1000,7 +1023,23 @@ ipcMain.handle("desktop:host-status", async () => {
   try { autostart = app.getLoginItemSettings().openAtLogin; } catch (e) {}
   return Object.assign({ url, autostart }, info || {});
 });
+ipcMain.handle("desktop:set-share-lan", async (_ev, enabled) => {
+  const on = !!enabled;
+  saveConfig({ shareLan: on, preferLocal: true });
+  const url = await startBuiltinServer();
+  currentServerUrl = url;
+  loadWorkspaceUrl(url, "builtin");
+  updateTrayMenu();
+  return { ok: true, shareLan: on, url };
+});
 ipcMain.handle("desktop:host-local-bind", async () => {
+  if (!loadConfig().shareLan && currentMode !== "host") {
+    saveConfig({ shareLan: true, preferLocal: true });
+    const url = await startBuiltinServer();
+    currentServerUrl = url;
+    loadWorkspaceUrl(url, "builtin");
+    updateTrayMenu();
+  }
   const url = builtinServerUrl || currentServerUrl || "";
   let host = "";
   try { host = new URL(url).hostname; } catch (e) {}

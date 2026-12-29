@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld("OPDB_DESKTOP", {
   openModeDialog: () => ipcRenderer.invoke("desktop:open-mode-dialog"),
   discoverHosts: () => ipcRenderer.invoke("desktop:discover-hosts"),
   localBindHost: () => ipcRenderer.invoke("desktop:host-local-bind"),
+  setShareLan: enabled => ipcRenderer.invoke("desktop:set-share-lan", enabled),
   copyText: text => ipcRenderer.invoke("desktop:host-copy-text", text),
   getAiKey: () => ipcRenderer.invoke("desktop:get-ai-key"),
   saveAiKey: key => ipcRenderer.invoke("desktop:save-ai-key", key),
