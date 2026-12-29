@@ -1909,7 +1909,6 @@ body.app-desktop.os-mac .modal-close:active{filter:brightness(.85);transform:sca
 body.app-desktop.os-mac .modal-head{padding:14px 20px 14px 42px!important;min-height:44px}
 body.app-desktop.os-mac #aboutOverlay .modal-head{min-height:36px!important;padding:14px 18px 0 42px!important}
 body.app-desktop.os-mac .set-side{padding-top:44px!important}
-body.app-desktop.os-mac #aiTutorialOverlay #aiTutScroll{padding-top:44px!important}
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:15px 0;border-bottom:0}
 .set-row-l{min-width:0;flex:1}
 .set-row-l strong{display:block;font-size:14.5px;font-weight:550;color:var(--ink)}
@@ -2781,9 +2780,11 @@ body.app-mobile .mobile-tabbar{
 <!-- AI Agent 接入详细教程弹窗（面向普通员工的通俗手把手向导） -->
 <div id="aiTutorialOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="aiTutTitle">
   <div class="modal" style="max-width:700px">
-    <button id="aiTutClose" class="modal-close" type="button" aria-label="关闭教程" style="position:absolute;top:12px;right:12px;z-index:31">×</button>
-    <div id="aiTutScroll" style="flex:1;min-height:0;overflow-y:auto;padding:26px 28px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch">
-    <h2 id="aiTutTitle" style="margin:0 0 4px;font-size:20px;font-weight:700;color:var(--ink)">AI Agent 接入操作教程</h2>
+    <div class="modal-head">
+      <h3 id="aiTutTitle">AI Agent 接入操作教程</h3>
+      <button id="aiTutClose" class="modal-close" type="button" aria-label="关闭教程">×</button>
+    </div>
+    <div id="aiTutScroll" style="flex:1;min-height:0;overflow-y:auto;padding:18px 28px 26px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch">
     <p style="margin:0 0 18px;font-size:13px;color:#6E6E73">填一次密钥，点一下「一键接入」，就能让 AI 帮你录产品、查库存、改价格。不用找配置文件、不用装 Node.js。</p>
 
     <div style="margin-bottom:16px">
