@@ -22,13 +22,21 @@ if os.path.exists(ver_path):
         app_version = vf.read().strip() or "0.0.1"
 
 node_bin = shutil.which("node")
+tsc_js = os.path.join(ROOT, "node_modules", "typescript", "bin", "tsc")
 tsc_bin = shutil.which("tsc") or os.path.join(ROOT, "node_modules", ".bin", "tsc")
-if not os.path.exists(tsc_bin):
+# Prefer running the TypeScript compiler through `node` so the build works on
+# Windows too, where node_modules/.bin/tsc is a POSIX shell script that cannot
+# be launched directly by subprocess/CreateProcess.
+if node_bin and os.path.exists(tsc_js):
+    tsc_cmd = [node_bin, tsc_js]
+elif os.path.exists(tsc_bin):
+    tsc_cmd = [tsc_bin]
+else:
     print("FAIL: TypeScript compiler not found; run npm install first")
     sys.exit(1)
 
 # Compile src/app.ts -> src/app.js (strict TypeScript frontend source of truth)
-res = subprocess.run([tsc_bin, "-p", frontend_tsconfig], capture_output=True, text=True)
+res = subprocess.run(tsc_cmd + ["-p", frontend_tsconfig], capture_output=True, text=True)
 if res.returncode != 0:
     print("FAIL: frontend TypeScript compilation")
     print(res.stdout)
