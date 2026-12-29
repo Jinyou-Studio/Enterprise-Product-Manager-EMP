@@ -1,6 +1,6 @@
 {
   "name": "openproductdb-mobile",
-  "version": "0.0.38",
+  "version": "0.0.39",
   "description": "OpenProductDB · 移动端扫码入库与产品库 App（Capacitor Android / iOS）",
   "author": "OpenProductDB Contributors",
   "license": "MIT",
