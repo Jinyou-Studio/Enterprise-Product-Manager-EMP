@@ -2783,16 +2783,26 @@ body.app-mobile .mobile-tabbar{
   <div class="modal" style="max-width:700px;padding:26px 28px;overflow-y:auto">
     <button id="aiTutClose" class="modal-close" type="button" aria-label="关闭教程" style="position:absolute;top:12px;right:12px">×</button>
     <h2 id="aiTutTitle" style="margin:0 0 4px;font-size:20px;font-weight:700;color:var(--ink)">AI Agent 接入操作教程</h2>
-    <p style="margin:0 0 18px;font-size:13px;color:#6E6E73">按下面 3 步操作，你的 AI 助手就能直接帮你把产品录入OpenProductDB 数据库、查库存、改价格。</p>
+    <p style="margin:0 0 18px;font-size:13px;color:#6E6E73">填一次密钥，点一下「一键接入」，就能让 AI 帮你录产品、查库存、改价格。不用找配置文件、不用装 Node.js。</p>
 
     <div style="margin-bottom:16px">
       <div style="font-size:13.5px;font-weight:650;color:var(--ink);margin-bottom:6px">第 1 步：填入老板发给你的「专属接入密钥」</div>
       <div style="display:flex;gap:8px;align-items:center">
-        <input id="aiTutKeyInp" class="ai-input" type="text" placeholder="把 sk_opdb_... 粘贴到这里，下方配置会自动填好（没领密钥请找管理员开通）">
+        <input id="aiTutKeyInp" class="ai-input" type="text" placeholder="把 sk_opdb_... 粘贴到这里（没领密钥请找管理员开通）">
       </div>
+      <div style="font-size:11.5px;color:#6E6E73;margin-top:5px">密钥只保存在这台电脑，下次打开会自动填好，不用重复粘贴。</div>
     </div>
 
-    <div style="margin-bottom:16px">
+    <div id="aiQuickSection" style="display:none;margin-bottom:16px;padding:14px 16px;border-radius:12px;border:1px solid rgba(0,113,227,.22);background:rgba(0,113,227,.05)">
+      <div style="font-size:13.5px;font-weight:650;color:var(--ink);margin-bottom:4px">第 2 步：点一下「一键接入」，自动配好</div>
+      <div style="font-size:12px;color:#6E6E73;margin-bottom:10px">只显示你电脑上已安装的 AI 工具；会自动放好桥接文件并合并写入配置，不会覆盖你原来配的其他工具。</div>
+      <div id="aiQuickTools" class="ai-pill-grid"></div>
+      <div id="aiQuickMsg" style="font-size:12.5px;line-height:1.6;margin-top:10px;min-height:18px"></div>
+    </div>
+
+    <details id="aiManualWrap" style="margin-bottom:16px">
+      <summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:var(--ink-2);padding:6px 0">需要手动配置？展开完整教程（含 Antigravity / TRAE / 豆包 / 扣子等 13 家）</summary>
+    <div style="margin-bottom:16px;margin-top:12px">
       <div style="font-size:13.5px;font-weight:650;color:var(--ink);margin-bottom:6px">第 2 步：选择连接方式（防断电换 IP）</div>
       <div class="ai-pill-grid" id="aiTutConnPills">
         <button class="ai-pill-btn active" type="button" data-ai-tut-conn="bridge">防断电免固定 IP（推荐）</button>
@@ -2835,10 +2845,12 @@ body.app-mobile .mobile-tabbar{
         <a class="ai-cta-sec" id="aiTutDlBridgeBtn" href="/api/ai/bridge.js" download="opdb-mcp-bridge.js">下载桥接文件（opdb-mcp-bridge.js）</a>
         <a class="ai-cta-sec" href="/api/ai/skill.md" target="_blank">下载完整操作手册 ↗</a>
       </div>
-      <div style="margin-top:14px;padding:10px 13px;border-radius:10px;background:rgba(22,163,74,.08);font-size:12.5px;color:var(--ink);line-height:1.55">
-        <b>配好后怎么测试成功没？</b> 打开 AI 对话框，直接对它说：<br>
-        「<span style="color:#16A34A;font-weight:600">帮我查一下OpenProductDB 产品库里现在有多少款产品，再看看有哪些分类？</span>」—— 如果能准确报出系统里的数量，就说明已经完全打通！
-      </div>
+    </div>
+    </details>
+
+    <div style="margin-top:14px;padding:10px 13px;border-radius:10px;background:rgba(22,163,74,.08);font-size:12.5px;color:var(--ink);line-height:1.55">
+      <b>配好后怎么测试成功没？</b> 打开 AI 对话框，直接对它说：<br>
+      「<span style="color:#16A34A;font-weight:600">帮我查一下OpenProductDB 产品库里现在有多少款产品，再看看有哪些分类？</span>」—— 如果能准确报出系统里的数量，就说明已经完全打通！
     </div>
   </div>
 </div>
@@ -12687,7 +12699,60 @@ body.app-mobile .mobile-tabbar{
       if($("aiTutCode")) $("aiTutCode").textContent = codeText;
       if($("aiTutHint")) $("aiTutHint").textContent = hint;
     }
+    function renderAiQuickTools(data){
+      var box = $("aiQuickTools");
+      if(!box) return;
+      var list = (data && Array.isArray(data.tools)) ? data.tools : [];
+      var installed = (data && Array.isArray(data.installed)) ? data.installed : [];
+      var show = installed.length ? list.filter(function(t){ return t.installed; }) : list;
+      if(!show.length){ box.innerHTML = '<span style="font-size:12.5px;color:var(--ink-2)">暂未检测到已安装的 AI 工具，请先安装后再打开本页面。</span>'; return; }
+      box.innerHTML = show.map(function(t){
+        return '<button class="ai-pill-btn" type="button" data-ai-quick="' + esc(t.id) + '">一键接入 ' + esc(t.name) + '</button>';
+      }).join("");
+    }
+    function runAiQuickSetup(tool, btn){
+      var key = String(($("aiTutKeyInp") && $("aiTutKeyInp").value) || "").trim();
+      var msg = $("aiQuickMsg");
+      if(!/^sk_opdb_[A-Za-z0-9]{20,}$/.test(key)){
+        if(msg){ msg.style.color = "var(--red)"; msg.textContent = "请先在第 1 步粘贴老板发给你的 sk_opdb_... 接入密钥"; }
+        return;
+      }
+      var orig = btn.textContent;
+      btn.disabled = true; btn.textContent = "正在写入配置…";
+      if(msg){ msg.style.color = "var(--ink-2)"; msg.textContent = "正在自动放好桥接文件并写入配置，请稍候…"; }
+      Promise.resolve(window.OPDB_DESKTOP.saveAiKey(key)).then(function(){
+        return window.OPDB_DESKTOP.aiQuickSetup({ tool: tool, apiKey: key });
+      }).then(function(r){
+        btn.disabled = false; btn.textContent = orig;
+        if(!r || !r.ok){
+          if(msg){ msg.style.color = "var(--red)"; msg.textContent = (r && r.error) || "接入失败，请展开下方手动配置"; }
+          return;
+        }
+        if(msg){
+          msg.style.color = "var(--green)";
+          msg.innerHTML = "已配好 <b>" + esc(r.name) + "</b>！" + esc(r.restart) + "。<br><span style=\"font-size:11.5px;color:var(--ink-2)\">配置已写入 " + esc(r.configPath) + "（原配置如有已自动备份）</span>";
+        }
+        toast(r.name + " 已一键接入，重启后即可使用");
+      }).catch(function(e){
+        btn.disabled = false; btn.textContent = orig;
+        if(msg){ msg.style.color = "var(--red)"; msg.textContent = (e && e.message) || "接入失败，请展开下方手动配置"; }
+      });
+    }
     function openAiTutorialModal(){
+      var canQuick = !!(window.OPDB_DESKTOP && typeof window.OPDB_DESKTOP.aiQuickSetup === "function");
+      var quick = $("aiQuickSection"), manual = $("aiManualWrap");
+      if(quick) quick.style.display = canQuick ? "" : "none";
+      if(manual) manual.open = !canQuick;
+      if(canQuick){
+        if($("aiQuickMsg")) $("aiQuickMsg").textContent = "";
+        Promise.all([
+          window.OPDB_DESKTOP.getAiKey ? Promise.resolve(window.OPDB_DESKTOP.getAiKey()) : Promise.resolve(""),
+          window.OPDB_DESKTOP.aiQuickTools ? Promise.resolve(window.OPDB_DESKTOP.aiQuickTools()) : Promise.resolve(null)
+        ]).then(function(res){
+          if(res[0] && $("aiTutKeyInp") && !$("aiTutKeyInp").value.trim()) $("aiTutKeyInp").value = res[0];
+          renderAiQuickTools(res[1]);
+        }).catch(function(){});
+      }
       if(SERVER_MODE && !aiPanelState.lanBase){
         api("/api/server-info").then(function(info){
           if(info){
@@ -12768,6 +12833,10 @@ body.app-mobile .mobile-tabbar{
       renderAiTutorial();
     });
     if($("aiTutKeyInp")) $("aiTutKeyInp").addEventListener("input", renderAiTutorial);
+    if($("aiQuickTools")) $("aiQuickTools").addEventListener("click", function(e){
+      var b = e.target.closest("[data-ai-quick]");
+      if(b) runAiQuickSetup(b.getAttribute("data-ai-quick"), b);
+    });
     if($("aiTutUseAppEngine")) $("aiTutUseAppEngine").addEventListener("change", renderAiTutorial);
     if($("aiTutCopyBtn")) $("aiTutCopyBtn").addEventListener("click", function(){
       if($("aiTutCode")) copyText($("aiTutCode").textContent, $("aiTutCopyBtn"));
