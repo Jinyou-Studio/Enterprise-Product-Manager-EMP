@@ -7,6 +7,8 @@ const AI_QUICK_TOOLS = {
   cursor: { name: "Cursor", restart: "重启 Cursor（或 Cmd/Ctrl+Shift+P → Reload Window）" },
   workbuddy: { name: "WorkBuddy", restart: "在插件 → MCP 服务器中点击「信任」或重启 WorkBuddy" },
   acciowork: { name: "AccioWork", restart: "重启 AccioWork，在「设置 → 工具与 MCP」里确认 openproductdb 已启用" },
+  antigravity: { name: "Antigravity", restart: "回到 Antigravity 执行 Developer: Reload Window（或重启 Antigravity）" },
+  trae: { name: "TRAE", restart: "重启 TRAE，或在「设置 → MCP」里刷新一下列表" },
   codebuddy: { name: "腾讯 CodeBuddy", restart: "回到「我的 MCP」点连接，或重启 CodeBuddy" },
   claude: { name: "Claude Desktop", restart: "完全退出并重新打开 Claude Desktop" },
   claudecode: { name: "Claude Code", restart: "重新打开终端运行 claude" },
@@ -46,6 +48,23 @@ function accioConfigPath(home) {
               : path.join(h, ".accio", "mcp-servers", "custom.json");
 }
 
+function traeCandidateDirs(platform, home, appData) {
+  const h = home || os.homedir();
+  const p = platform || process.platform;
+  const base = p === "darwin"
+    ? path.join(h, "Library", "Application Support")
+    : p === "win32"
+      ? (appData || process.env.APPDATA || path.join(h, "AppData", "Roaming"))
+      : path.join(h, ".config");
+  return ["TRAE SOLO CN", "TRAE CN", "Trae CN", "TRAE", "Trae"].map(n => path.join(base, n));
+}
+
+function traeConfigPath(platform, home, appData) {
+  const dirs = traeCandidateDirs(platform, home, appData);
+  const hit = dirs.find(d => fs.existsSync(d));
+  return path.join(hit || dirs[0], "User", "mcp.json");
+}
+
 function aiToolConfigPath(tool, platform, home, appData) {
   const h = home || os.homedir();
   const ad = appData || process.env.APPDATA || path.join(h, "AppData", "Roaming");
@@ -54,6 +73,8 @@ function aiToolConfigPath(tool, platform, home, appData) {
     case "cursor": return path.join(h, ".cursor", "mcp.json");
     case "workbuddy": return path.join(h, ".workbuddy", "mcp.json");
     case "acciowork": return accioConfigPath(h);
+    case "antigravity": return path.join(h, ".gemini", "config", "mcp_config.json");
+    case "trae": return traeConfigPath(p, h, ad);
     case "codebuddy": return path.join(h, ".codebuddy", "mcp.json");
     case "claude":
       return p === "darwin"
@@ -80,10 +101,12 @@ function aiToolInstalled(tool, platform, home, appData) {
   const p = platform || process.platform;
   const file = aiToolConfigPath(tool, p, h, appData);
   if (!file || fs.existsSync(file)) return !!file;
+  if (tool === "trae") return traeCandidateDirs(p, h, appData).some(d => fs.existsSync(d));
   const dirs = {
     cursor: [".cursor"],
     workbuddy: [".workbuddy"],
     acciowork: [".accio"],
+    antigravity: [".gemini/antigravity", ".gemini/config/mcp_config.json"],
     codebuddy: [".codebuddy"],
     claude: [p === "darwin" ? "Library/Application Support/Claude" : ".config/Claude"],
     claudecode: [".claude"],
