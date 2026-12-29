@@ -2130,7 +2130,7 @@ function buildAiSkillMarkdown(baseUrl) {
     "所有请求必须携带管理员分配给该员工的专属密钥：`Authorization: Bearer <API_KEY>`（权限实时跟随该员工岗位）。",
     "",
     "## 一、推荐接入方式（MCP 协议）",
-    "- **适用工具**：Antigravity、Claude、Codex、TRAE、WorkBuddy、AccioWork",
+    "- **适用工具**：Antigravity、WorkBuddy、AccioWork、TRAE、Codex、Claude Desktop / Claude Code、Cursor、Cline、腾讯 CodeBuddy、Gemini CLI、Windsurf",
     "- **MCP 地址**：`" + baseUrl + "/mcp`",
     "- 可用工具：`search_products`、`get_product`、`list_taxonomy_and_suppliers`、`create_product`、`batch_import_products`、`update_product`、`delete_product`、`adjust_inventory`、`create_supplier`、`list_orders`、`create_purchase_order`、`list_audit_logs`。",
     "",
@@ -2163,7 +2163,7 @@ function buildMcpBridgeScript(opts) {
   return `#!/usr/bin/env node
 /**
  * OpenProductDB 产品数据库 · 本地 MCP 自动寻址桥接器
- * 作用：让 Antigravity / Claude / TRAE / WorkBuddy / Codex / AccioWork 通过 stdio 接入，
+ * 作用：让 Antigravity / Claude / Cursor / Cline / CodeBuddy / Gemini CLI / Windsurf / TRAE / WorkBuddy / Codex / AccioWork 通过 stdio 接入，
  *       当公司共享主机因断电重启换了局域网 IP 时，自动通过 UDP ${dPort} 重新发现主机，无需修改 AI 配置。
  */
 "use strict";

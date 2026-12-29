@@ -2656,7 +2656,7 @@ body.app-mobile .mobile-tabbar{
             <button class="flat-dd-btn" id="setOpenLanBtn" type="button" style="min-width:auto;padding:0 14px">查看地址</button>
           </div>
           <div class="set-row">
-            <div class="set-row-l"><strong>AI Agent 接入教程</strong><span>让 Antigravity、WorkBuddy、AccioWork、TRAE、Codex、豆包等连入产品库，说话即可录入或查库存。</span></div>
+            <div class="set-row-l"><strong>AI Agent 接入教程</strong><span>让 Cursor、Cline、Claude、腾讯 CodeBuddy、Gemini CLI、Windsurf、WorkBuddy、TRAE 等连入产品库，说话即可录入或查库存。</span></div>
             <button class="flat-dd-btn" id="setOpenAiTutBtn" type="button" style="min-width:auto;padding:0 14px;border-color:var(--accent);color:var(--accent)">查看接入教程</button>
           </div>
           <div class="set-row">
@@ -2726,7 +2726,7 @@ body.app-mobile .mobile-tabbar{
             <div class="set-row-l" style="width:100%;display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
               <div style="flex:1">
                 <strong>主流 AI 工具一键接入配置</strong>
-                <span>支持 <b>Antigravity、WorkBuddy、AccioWork、Codex、Claude、TRAE（扣子）</b>；支持防园区断电换 IP 自动寻址模式。</span>
+                <span>支持 <b>Antigravity、WorkBuddy、AccioWork、TRAE、Codex、Claude、Cursor、Cline、腾讯 CodeBuddy、Gemini CLI、Windsurf（及扣子 OpenAPI）</b>；支持防园区断电换 IP 自动寻址模式。</span>
               </div>
               <button class="ai-cta-blue" id="aiOpenTutBtn" type="button" style="height:34px;padding:0 14px;font-size:12.5px;flex:none">AI Agent 接入教程</button>
             </div>
@@ -2815,6 +2815,11 @@ body.app-mobile .mobile-tabbar{
         <button class="ai-pill-btn" type="button" data-ai-tut-tool="trae">TRAE（国内/国际版）</button>
         <button class="ai-pill-btn" type="button" data-ai-tut-tool="codex">Codex</button>
         <button class="ai-pill-btn" type="button" data-ai-tut-tool="claude">Claude</button>
+        <button class="ai-pill-btn" type="button" data-ai-tut-tool="cursor">Cursor</button>
+        <button class="ai-pill-btn" type="button" data-ai-tut-tool="cline">Cline（VS Code）</button>
+        <button class="ai-pill-btn" type="button" data-ai-tut-tool="codebuddy">腾讯 CodeBuddy</button>
+        <button class="ai-pill-btn" type="button" data-ai-tut-tool="gemini">Gemini CLI</button>
+        <button class="ai-pill-btn" type="button" data-ai-tut-tool="windsurf">Windsurf</button>
         <button class="ai-pill-btn" type="button" data-ai-tut-tool="doubao">豆包 / 千问办公</button>
         <button class="ai-pill-btn" type="button" data-ai-tut-tool="coze">扣子 / 其他 Agent</button>
       </div>
@@ -12554,6 +12559,22 @@ body.app-mobile .mobile-tabbar{
              "AI 协作指南（Skill）：\n" + ipBase + "/api/ai/skill.md\n\n" +
              "鉴权请求头：\nAuthorization: Bearer " + tok;
     }
+    function buildToolSnippet(tool, conn, tok, useApp){
+      var obj;
+      try {
+        obj = JSON.parse(buildAiSnippet(conn === "bridge" ? "bridge" : conn, tok, useApp));
+      } catch(e) { obj = { mcpServers: { openproductdb: {} } }; }
+      var entry = obj.mcpServers.openproductdb;
+      if(tool === "cline"){
+        if(conn !== "bridge") entry.type = "streamableHttp";
+        entry.disabled = false;
+      } else if(tool === "codebuddy"){
+        entry.type = conn === "bridge" ? "stdio" : "streamableHttp";
+      } else if(tool === "gemini" && conn !== "bridge"){
+        entry.httpUrl = entry.url; delete entry.url;
+      }
+      return JSON.stringify(obj, null, 2);
+    }
     function renderAiConfigPreview(){
       var pre = $("aiConfigPreview"); if(!pre) return;
       pre.textContent = buildAiSnippet(aiPanelState.tpl, aiPanelState.lastKey, false);
@@ -12597,10 +12618,15 @@ body.app-mobile .mobile-tabbar{
         trae: "TRAE（国内版 / 国际版）· 接入步骤",
         codex: "Codex · 接入步骤",
         claude: "Claude · 接入步骤",
+        cursor: "Cursor · 接入步骤",
+        cline: "Cline（VS Code）· 接入步骤",
+        codebuddy: "腾讯 CodeBuddy · 接入步骤",
+        gemini: "Gemini CLI · 接入步骤",
+        windsurf: "Windsurf · 接入步骤",
         doubao: "豆包 / 千问办公 · 接入说明",
         coze: "扣子（Coze）及其他平台 · 接入步骤"
       };
-      var codeText = buildAiSnippet(conn === "bridge" ? "bridge" : (conn === "mdns" ? "mdns" : "mcp"), tok, useApp);
+      var codeText = buildAiSnippet(conn === "bridge" ? "bridge" : conn, tok, useApp);
       var steps = [];
       var hint = "不会找配置文件时，也可以把下面整段内容直接发给你的本地 AI 助手，让它自己帮你配进 MCP 里。";
 
@@ -12625,6 +12651,21 @@ body.app-mobile .mobile-tabbar{
         }
       }else if(tool === "claude"){
         steps = [bridgeStep, "打开 <b>Claude Desktop</b> 设置 → <b>Developer → Edit Config</b>（或 Claude Code 终端执行）。", "把下方 JSON 粘贴到 <code>claude_desktop_config.json</code> 保存并重启 Claude。"];
+      }else if(tool === "cursor"){
+        steps = [bridgeStep, "打开 <b>Cursor</b> → <b>Settings → Tools &amp; MCP → New MCP Server</b>（或直接打开 <code>~/.cursor/mcp.json</code>）。", "把下方内容粘贴到 <code>mcpServers</code> 里保存，回到 Tools &amp; MCP 看到 <code>openproductdb</code> 亮绿即可。"];
+        codeText = buildToolSnippet(tool, conn, tok, useApp);
+      }else if(tool === "cline"){
+        steps = [bridgeStep, "打开 VS Code 的 <b>Cline</b> 面板 → 顶部 <b>MCP 服务器</b> 图标 → <b>Configure → 配置 MCP 服务器</b>（打开 <code>cline_mcp_settings.json</code>）。", "把下方内容粘贴到 <code>mcpServers</code> 里保存，重启 Cline 即可看到工具列表。"];
+        codeText = buildToolSnippet(tool, conn, tok, useApp);
+      }else if(tool === "codebuddy"){
+        steps = [bridgeStep, "打开 <b>腾讯 CodeBuddy</b> → 输入框左下角 <b>+ → 配置 MCP</b>（打开 <code>~/.codebuddy/mcp.json</code>，Windows 在 <code>%USERPROFILE%\\.codebuddy\\mcp.json</code>）。", "把下方内容粘贴到 <code>mcpServers</code> 里保存，回到「我的 MCP」显示已连接即可。"];
+        codeText = buildToolSnippet(tool, conn, tok, useApp);
+      }else if(tool === "gemini"){
+        steps = [bridgeStep, "用编辑器打开 <code>~/.gemini/settings.json</code>（Windows 在 <code>C:\\Users\\你的用户名\\.gemini\\settings.json</code>）。", "把下方内容加入 <code>mcpServers</code> 保存，重启 Gemini CLI 即可（也可运行 <code>gemini mcp list</code> 确认）。"];
+        codeText = buildToolSnippet(tool, conn, tok, useApp);
+      }else if(tool === "windsurf"){
+        steps = [bridgeStep, "打开 <b>Windsurf</b> → <b>Windsurf Settings → Cascade → Plugins → 查看原始配置</b>（打开 <code>~/.codeium/windsurf/mcp_config.json</code>）。", "把下方内容粘贴到 <code>mcpServers</code> 里保存，点插件列表的刷新按钮即可。"];
+        codeText = buildToolSnippet(tool, conn, tok, useApp);
       }else if(tool === "doubao"){
         steps = [
           "<b>重要提醒</b>：豆包网页版 / 千问办公网页版跑在互联网云端，<u>无法直接连接公司内网电脑</u>；如果只是用电脑办公，建议用左边的 WorkBuddy / TRAE / AccioWork。",
