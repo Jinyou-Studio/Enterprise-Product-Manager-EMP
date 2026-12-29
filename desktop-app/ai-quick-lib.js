@@ -1,0 +1,110 @@
+"use strict";
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+
+const AI_QUICK_TOOLS = {
+  cursor: { name: "Cursor", restart: "重启 Cursor（或 Cmd/Ctrl+Shift+P → Reload Window）" },
+  workbuddy: { name: "WorkBuddy", restart: "在插件 → MCP 服务器中点击「信任」或重启 WorkBuddy" },
+  codebuddy: { name: "腾讯 CodeBuddy", restart: "回到「我的 MCP」点连接，或重启 CodeBuddy" },
+  claude: { name: "Claude Desktop", restart: "完全退出并重新打开 Claude Desktop" },
+  claudecode: { name: "Claude Code", restart: "重新打开终端运行 claude" },
+  cline: { name: "Cline", restart: "重启 VS Code 或 Cline 面板" },
+  gemini: { name: "Gemini CLI", restart: "重新打开终端运行 gemini" },
+  windsurf: { name: "Windsurf", restart: "重启 Windsurf 并点插件列表刷新" },
+  codex: { name: "Codex CLI", restart: "重新打开终端运行 codex" }
+};
+
+function aiToolConfigPath(tool, platform, home, appData) {
+  const h = home || os.homedir();
+  const ad = appData || process.env.APPDATA || path.join(h, "AppData", "Roaming");
+  const p = platform || process.platform;
+  switch (tool) {
+    case "cursor": return path.join(h, ".cursor", "mcp.json");
+    case "workbuddy": return path.join(h, ".workbuddy", "mcp.json");
+    case "codebuddy": return path.join(h, ".codebuddy", "mcp.json");
+    case "claude":
+      return p === "darwin"
+        ? path.join(h, "Library", "Application Support", "Claude", "claude_desktop_config.json")
+        : p === "win32"
+          ? path.join(ad, "Claude", "claude_desktop_config.json")
+          : path.join(h, ".config", "Claude", "claude_desktop_config.json");
+    case "claudecode": return path.join(h, ".claude.json");
+    case "cline":
+      return p === "darwin"
+        ? path.join(h, "Library", "Application Support", "Code", "User", "globalStorage", "saoudrizwan.claude-dev", "settings", "cline_mcp_settings.json")
+        : p === "win32"
+          ? path.join(ad, "Code", "User", "globalStorage", "saoudrizwan.claude-dev", "settings", "cline_mcp_settings.json")
+          : path.join(h, ".config", "Code", "User", "globalStorage", "saoudrizwan.claude-dev", "settings", "cline_mcp_settings.json");
+    case "gemini": return path.join(h, ".gemini", "settings.json");
+    case "windsurf": return path.join(h, ".codeium", "windsurf", "mcp_config.json");
+    case "codex": return path.join(h, ".codex", "config.toml");
+    default: return "";
+  }
+}
+
+function aiToolInstalled(tool, platform, home, appData) {
+  const h = home || os.homedir();
+  const file = aiToolConfigPath(tool, platform, h, appData);
+  if (!file || fs.existsSync(file)) return !!file;
+  const dirs = {
+    cursor: [".cursor"],
+    workbuddy: [".workbuddy"],
+    codebuddy: [".codebuddy"],
+    claude: [platform === "darwin" ? "Library/Application Support/Claude" : ".config/Claude"],
+    claudecode: [".claude"],
+    cline: [".cline"],
+    gemini: [".gemini"],
+    windsurf: [".codeium/windsurf", ".config/devin"],
+    codex: [".codex"]
+  };
+  return (dirs[tool] || []).some(d => fs.existsSync(path.join(h, d)));
+}
+
+function tomlQuote(s) {
+  return String(s || "").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+}
+
+function buildCodexEntry(cmd, bridgePath, apiKey) {
+  return "[mcp_servers.openproductdb]\n" +
+    "command = \"" + tomlQuote(cmd) + "\"\n" +
+    "args = [\"" + tomlQuote(bridgePath) + "\"]\n" +
+    "env = { ELECTRON_RUN_AS_NODE = \"1\", OPDB_API_KEY = \"" + tomlQuote(apiKey) + "\" }\n";
+}
+
+function mergeCodexToml(raw, entry) {
+  const src = String(raw || "");
+  const sec = /\[mcp_servers\.openproductdb\]([\s\S]*?)(?=\n\[|\s*$)/;
+  return sec.test(src)
+    ? src.replace(sec, entry.trimEnd() + "\n")
+    : src.replace(/\s*$/, "") + "\n\n" + entry.trimEnd() + "\n";
+}
+
+function mergeMcpJson(raw, entry) {
+  let obj = {};
+  try { obj = JSON.parse(String(raw || "")) || {}; } catch (e) { obj = {}; }
+  if (!obj.mcpServers || typeof obj.mcpServers !== "object" || Array.isArray(obj.mcpServers)) obj.mcpServers = {};
+  obj.mcpServers.openproductdb = entry;
+  return JSON.stringify(obj, null, 2) + "\n";
+}
+
+function writeConfigAtomic(file, content) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  if (fs.existsSync(file)) {
+    fs.copyFileSync(file, file + ".opdb-backup-" + Date.now());
+  }
+  const tmp = file + ".tmp-" + Date.now() + "-" + process.pid;
+  fs.writeFileSync(tmp, content, "utf8");
+  fs.renameSync(tmp, file);
+}
+
+module.exports = {
+  AI_QUICK_TOOLS,
+  aiToolConfigPath,
+  aiToolInstalled,
+  tomlQuote,
+  buildCodexEntry,
+  mergeCodexToml,
+  mergeMcpJson,
+  writeConfigAtomic
+};

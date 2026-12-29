@@ -8,6 +8,7 @@ const http = require("http");
 const https = require("https");
 const net = require("net");
 const { spawn } = require("child_process");
+const AI_QUICK = require("./ai-quick-lib");
 
 // 避免部分 Intel Mac / macOS 下 Chromium 33 SkiaGraphite 合成块在输入框聚焦时出现灰块撕裂
 if (process.platform === "darwin") {
@@ -553,6 +554,23 @@ function fetchHostApi(baseUrl, apiPath, method, payload) {
   });
 }
 
+function fetchTextUrl(baseUrl, apiPath, timeoutMs) {
+  return new Promise(resolve => {
+    let url;
+    try { url = new URL(String(baseUrl || "").replace(/\/+$/, "") + apiPath); }
+    catch (e) { return resolve(""); }
+    if (url.protocol !== "http:" && url.protocol !== "https:") return resolve("");
+    const cli = url.protocol === "https:" ? https : http;
+    const req = cli.get(url, { timeout: timeoutMs || 3000 }, res => {
+      let raw = "";
+      res.on("data", c => { raw += c; });
+      res.on("end", () => resolve(res.statusCode === 200 ? raw : ""));
+    });
+    req.on("error", () => resolve(""));
+    req.on("timeout", () => { req.destroy(); resolve(""); });
+  });
+}
+
 async function startHostService() {
   let url = "";
   try { url = await startBuiltinServer(); }
@@ -998,6 +1016,61 @@ ipcMain.handle("desktop:host-open-data", async () => {
 });
 ipcMain.handle("desktop:open-mode-dialog", () => { openServerDialog(false); return true; });
 ipcMain.handle("desktop:discover-hosts", () => discoverServers(1800));
+
+// 一键接入 AI Agent：客户端代劳写桥接文件与官方 MCP 配置，员工不用碰隐藏目录与 JSON
+const AI_KEY_FILE = path.join(app.getPath("userData"), "opdb-ai-key.json");
+ipcMain.handle("desktop:get-ai-key", () => {
+  try { return String(JSON.parse(fs.readFileSync(AI_KEY_FILE, "utf8")).apiKey || ""); }
+  catch (e) { return ""; }
+});
+ipcMain.handle("desktop:save-ai-key", (_ev, key) => {
+  try {
+    const clean = String(key || "").trim();
+    if (clean) fs.writeFileSync(AI_KEY_FILE, JSON.stringify({ apiKey: clean }, null, 2), { mode: 0o600 });
+    else { try { fs.unlinkSync(AI_KEY_FILE); } catch (e) {} }
+    return true;
+  } catch (e) { return false; }
+});
+ipcMain.handle("desktop:ai-quick-tools", () => {
+  const tools = Object.keys(AI_QUICK.AI_QUICK_TOOLS).map(id => ({ id, name: AI_QUICK.AI_QUICK_TOOLS[id].name, installed: AI_QUICK.aiToolInstalled(id), configPath: AI_QUICK.aiToolConfigPath(id) }));
+  return { tools, installed: tools.filter(t => t.installed).map(t => t.id) };
+});
+ipcMain.handle("desktop:ai-quick-setup", async (_ev, opts) => {
+  const tool = String((opts && opts.tool) || "").trim();
+  const apiKey = String((opts && opts.apiKey) || "").trim();
+  const meta = AI_QUICK.AI_QUICK_TOOLS[tool];
+  if (!meta) return { error: "暂不支持该工具一键接入，请使用下方手动配置" };
+  if (!/^sk_opdb_[A-Za-z0-9]{20,}$/.test(apiKey)) return { error: "请先粘贴正确的 sk_opdb_... 接入密钥" };
+  const configFile = AI_QUICK.aiToolConfigPath(tool);
+  const url = currentServerUrl || builtinServerUrl || "";
+  if (!url) return { error: "客户端尚未连接服务端，请稍后再试" };
+  try {
+    const hostScript = await fetchTextUrl(url, "/api/ai/bridge.js?key=" + encodeURIComponent(apiKey), 4000);
+    if (!hostScript || hostScript.indexOf("OPENPRODUCTDB_DISCOVER_V1") < 0) {
+      return { error: "获取桥接文件失败，请确认与服务端连接正常" };
+    }
+    const bridgePath = path.join(os.homedir(), "opdb-mcp-bridge.js");
+    const tmpBridge = bridgePath + ".tmp-" + Date.now();
+    fs.writeFileSync(tmpBridge, hostScript, "utf8");
+    fs.renameSync(tmpBridge, bridgePath);
+
+    const cmd = process.execPath;
+    const envObj = { ELECTRON_RUN_AS_NODE: "1", OPDB_API_KEY: apiKey };
+    if (tool === "codex") {
+      const entry = AI_QUICK.buildCodexEntry(cmd, bridgePath, apiKey);
+      const raw = fs.existsSync(configFile) ? fs.readFileSync(configFile, "utf8") : "";
+      AI_QUICK.writeConfigAtomic(configFile, AI_QUICK.mergeCodexToml(raw, entry));
+    } else {
+      const entry = { command: cmd, args: [bridgePath], env: envObj };
+      const raw = fs.existsSync(configFile) ? fs.readFileSync(configFile, "utf8") : "";
+      AI_QUICK.writeConfigAtomic(configFile, AI_QUICK.mergeMcpJson(raw, entry));
+    }
+    writeStartupLog("已一键接入 AI Agent：" + meta.name + " 配置文件：" + configFile + " 桥接器：" + bridgePath);
+    return { ok: true, tool, name: meta.name, configPath: configFile, bridgePath, restart: meta.restart };
+  } catch (e) {
+    return { error: "写入配置失败：" + (e && e.message ? e.message : String(e)) };
+  }
+});
 ipcMain.handle("desktop:pick-data-dir", async (_ev, currentPath) => {
   const pick = await dialog.showOpenDialog(mainWin || undefined, {
     title: "选择服务端数据存储目录（支持本机磁盘、移动硬盘或 NAS 映射目录）",
