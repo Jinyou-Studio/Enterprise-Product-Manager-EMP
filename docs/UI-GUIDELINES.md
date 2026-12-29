@@ -55,9 +55,9 @@ for p in ["desktop-app/icon-win.png", "desktop-app/icon.png"]:
 - 打 32px / 48px 缩略图与旧版对比，新图应比旧图视觉大 ~20%，与 Edge / 微信等常见软件并列时不显小；
 - Windows 打包后检查 `win-unpacked/OpenProductDB.exe` 图标与安装版快捷方式（旧安装升级后 Explorer 可能短暂缓存旧图标，测试时用全新安装或刷新图标缓存）。
 
-### 1.5 设计师交付规格（只收 3 个母版，禁止自由发挥）
+### 1.5 设计师交付规格（只收 4 类母版，禁止自由发挥）
 
-只向设计师要 3 个母版，派生规格全部由 AI 按规范生成，避免「一堆文件被混用」：
+只向设计师要这 4 类母版，派生规格全部由 AI 按规范生成，避免「一堆文件被混用」：
 
 | 文件名（放 `Logo母版/`） | 内容 | 规格 |
 |---|---|---|
@@ -65,21 +65,31 @@ for p in ["desktop-app/icon-win.png", "desktop-app/icon.png"]:
 | `02-图形标.svg` / `.png` | 图形标（只图形，不带字标） | 1024×1024 透明底 PNG，**方形满画布**（alpha bbox = 0,0,1024,1024，不得带留白）；SVG 为纯矢量路径 |
 | `03-方形应用图标.png` | 方形应用图标（Windows/Linux/macOS/Android 图标底稿） | 1024×1024 透明底、圆角、**满画布**（圆角约边长 20%，主体离边 ≥10%） |
 
-可选第 4 件：`04-深色底反白Logo.svg/.png`、`04-深色底反白图形标.svg/.png`（深色主题用）。
+第 4 类（可选但建议）：`04-深色底反白Logo.png`、`04-深色底反白图形标.png`（深色主题、启动页用）。
 
 - **圆角不是随便画的**：自定义圆角半径取边长 20% 左右（1024 画布约 200~210px，可接受 18%~22%，不得 <12% 或 >24%）；主体图形距边缘 ≥ 边长 10%；不要投影、描边、外发光；小尺寸 16/24/32/48 下圆角要清晰。Windows/Linux 用自带圆角满画布版；macOS 由工具自动加 9%~10% 留白；iOS 要直角不透明；Android 前景为白色线稿居中。
 - **禁止**：给方形图标套大留白、把横版 logo 塞进方形图标、拉伸/改色/加阴影、白底 JPG/截图/样机、自由命名文件。
-- 给设计师的一页说明在母版目录内：`/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料/Logo母版/说明.md`（设计师按同名覆盖这 5 个文件即可，不碰代码）。
+- 给设计师的一页说明在母版目录内：`/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料/Logo母版/说明.md`（设计师按同名覆盖即可，不碰代码）。
 
 ### 1.6 设计师母版目录 + 一键派生（不要手工逐个建文件，也不要提前生成派生文件堆在资料目录）
 
-- 母版目录：`/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料/Logo母版/`，只放发给设计师替换的几个文件（`01-横版全称Logo.svg/.png`、`02-图形标.svg/.png`、`03-方形应用图标.png`、`说明.md`）。
-- 派生脚本：`/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料/一键派生.py`（输出到系统临时目录，不污染资料目录；`--install` 一次性覆盖进项目）。
+- 母版目录：`/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料/Logo母版/`，只放发给设计师替换的文件（`01-横版全称Logo.svg/.png`、`02-图形标.svg/.png`、`03-方形应用图标.png`、`04-深色底反白Logo.png`、`04-深色底反白图形标.png`、`说明.md`）。
+- 通用派生脚本：`/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料/一键派生.py`（不绑定任何项目，只往 `--out` 指定的目录输出通用图标包，默认系统临时目录）。
+- 通用规范 / 设计师说明也在该目录（`UI-GUIDELINES.md` 通用版、`Logo母版/说明.md`），本文件是 OpenProductDB 专属条目。
 
 ```bash
 cd "/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料"
-python3 一键派生.py --check     # 校验母版（重点：02-图形标 满画布 100%）
-python3 一键派生.py --install <OpenProductDB 项目根>   # 派生 33 个文件并覆盖进项目
+python3 一键派生.py --check                          # 校验母版（重点：02-图形标 满画布 100%）
+python3 一键派生.py --out /tmp/logo-kit              # 派生通用图标包（不写项目）
+# 再按本项目路径放置：
+#   logo/logo-full.png        -> logo-full.png
+#   logo/logo-mark.png        -> logo-mark.png
+#   windows/icon-win.png      -> desktop-app/icon-win.png
+#   windows/icon-win.ico      -> desktop-app/build/icon-win.ico
+#   macos/icon-mac.png        -> desktop-app/icon.png
+#   web/app-icon-512.png      -> app-icon.png
+#   android/mipmap-*/         -> mobile-app/android/app/src/main/res/mipmap-*/
+#   android/splash/*/         -> mobile-app/android/app/src/main/res/drawable*/
 # 然后在项目根执行 python3 scripts/assemble.py，再按第 5 节验证
 ```
 
