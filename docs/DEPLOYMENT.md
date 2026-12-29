@@ -54,6 +54,7 @@ Enterprise Product Manager（EMP）采用「单中心服务端 + 多终端客户
   - **macOS**：`EMP-<版本>-mac-arm64.dmg`（Apple Silicon）、`EMP-<版本>-mac-x64.dmg`（Intel）
   - **Linux**：`EMP-<版本>-linux-x64.AppImage`、`EMP-<版本>-linux-x64.deb`
   - **Android**：`EMP-<版本>-android.apk`（可直接安装）
+  - **PDA / 工业手持终端**：`EMP-<版本>-pda-universal.apk`（通用 Android PDA 包：扫码、物理按键、反馈与自检，详见 [`PDA.md`](PDA.md)）
   - **HUAWEI EMUI / HarmonyOS 2/3/4**：直接使用上面的 `EMP-<版本>-android.apk`
   - **HUAWEI HarmonyOS NEXT（纯血鸿蒙）**：`EMP-<版本>-harmonyos-project.zip`（完整 DevEco Studio 工程，导入后 Build Hap 生成 `.hap`；托管 CI 无鸿蒙 SDK 与签名材料，不能直接产出签名 HAP，详见 [`HARMONYOS.md`](HARMONYOS.md)）
   - **iOS**：`EMP-<版本>-ios-unsigned.ipa`（未签名包，可通过 AltStore/Sideloadly 签名安装或使用 Xcode 签名）
