@@ -114,7 +114,7 @@ self_check → discovering → candidate_found → connecting → connected ⇄ 
 
 ## 8. 统一安装包与系统权限
 
-- Windows / macOS 各一个包（`desktop-app`），Android 与 PDA 共用 `EMP-0.1.3-pda-universal.apk`；Linux/NAS/机房用容器镜像或服务端包。**目标机无需预装额外运行时**（内置 Electron/Node 运行时）。
+- Windows / macOS 各一个包（`desktop-app`），Android 与 PDA 共用 `EMP-0.1.4-pda-universal.apk`；Linux/NAS/机房用容器镜像或服务端包。**目标机无需预装额外运行时**（内置 Electron/Node 运行时）。
 - 统一安装包内同时含客户端能力与可选主机能力（`--host-service`、`shareLan`、托盘、开机自启）。
 - 防火墙按程序放行：`netsh advfirewall firewall add rule ... program="EMP.exe"`（`install-windows-service.bat`），不只按固定端口；UDP 41234 是发现协议标识。
 - macOS 本地网络权限：自检与 `local_no_permission` 文案引导；容器部署注意广播可达，跨网段用域名/反向代理/企业组网 + 管理员预置地址。
