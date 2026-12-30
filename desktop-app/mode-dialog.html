@@ -81,13 +81,13 @@
 
   <!-- ============ 第二步 A：本机作为共享服务器 ============ -->
   <div id="branchA" class="hidden">
-    <div class="notice">本机将成为<b>唯一主数据</b>所在电脑。其他设备只调用本机 API，不直接读写数据文件。</div>
-    <label>数据存储路径</label>
+    <div class="notice">本机将成为<b>唯一主数据</b>所在电脑。完成设置后<b>立即自动共享</b>，其他电脑、手机、PDA 会自动发现并连接，<b>不需要创建共享文件夹或网络盘</b>。</div>
+    <label>本机数据存放目录（仅本机使用，不是共享路径）</label>
     <div class="row">
       <input type="text" id="dataPath" placeholder="推荐：本机用户数据目录（自动管理）" autocomplete="off">
       <button type="button" class="mini" id="pickDirBtn">更改…</button>
     </div>
-    <div class="msg" id="dataPathMsg">默认路径由软件自动管理，安装升级不会覆盖数据。</div>
+    <div class="msg" id="dataPathMsg">默认路径由软件自动管理，安装升级不会覆盖数据；其他设备不需要也不应填写此项。</div>
     <div class="notice" style="margin-top:10px">请勿选择共享文件夹、网络盘或多台电脑同时读写的目录；那会造成数据损坏。</div>
     <label class="chk"><input type="checkbox" id="importExisting"> 导入已有数据（旧版本或另一台电脑导出的备份）</label>
     <label>运行方式</label>
@@ -200,11 +200,14 @@
     if (!await validateDir()) return;
     var mode = document.querySelector('input[name="runMode"]:checked').value;
     var role = mode === "headless" ? "headless_host" : "host_with_ui";
-    setMsg($("branchAMsg"), "正在保存设置并启动…", "ok");
-    var r = await D.finishSetup({ role: role, dataDir: $("dataPath").value.trim(), importExisting: $("importExisting").checked });
-    if (r && r.ok && role !== "headless_host") window.close();
-    else if (r && r.ok) setMsg($("branchAMsg"), "已切换为后台共享主机，本窗口即将关闭。", "ok");
-    else setMsg($("branchAMsg"), (r && r.message) || "设置未保存，请重试。", "error");
+    setMsg($("branchAMsg"), "正在保存设置并启动共享…", "ok");
+    var r;
+    try { r = await D.finishSetup({ role: role, dataDir: $("dataPath").value.trim(), importExisting: $("importExisting").checked }); }
+    catch (e) { setMsg($("branchAMsg"), "启动失败：" + (e && e.message ? e.message : String(e)), "error"); return; }
+    if (r && r.ok) {
+      setMsg($("branchAMsg"), role === "headless_host" ? "已自动开启共享，后台主机状态页即将显示。" : "已自动开启共享，其他设备现在可以直接连接。", "ok");
+      setTimeout(function () { window.close(); }, 800);
+    } else setMsg($("branchAMsg"), (r && r.message) || "设置未保存，请重试。", "error");
   });
 
   /* ---------- 第二步 B ---------- */

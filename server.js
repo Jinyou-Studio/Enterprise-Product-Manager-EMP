@@ -112,6 +112,7 @@ let conflictUntil = 0;
 const ACTIVE_INSTANCE = crypto.randomUUID();
 /* 主机启动顺序（基线 §6）：先 listen -> 检查数据库 -> 完成迁移 -> API 就绪 -> 才广播 */
 let HOST_READY = false;
+let DISCOVERY_STARTED = false;
 let HOST_HEALTH_STAGE = "db_unavailable";
 function hostHealthStage() {
     if (!HOST_READY)
@@ -1500,6 +1501,8 @@ function ensureDailySnapshot() {
     }
 }
 function startDiscoveryResponder() {
+    if (DISCOVERY_STARTED)
+        return;
     if (process.env.DISABLE_DISCOVERY === "1" || HOST === "127.0.0.1" || HOST === "localhost")
         return;
     // 只有 API 就绪（数据库可用、迁移完成）后才允许宣告/应答，避免客户端连到半启动主机
@@ -1559,6 +1562,7 @@ function startDiscoveryResponder() {
             sock.send(reply, rinfo.port, rinfo.address, () => { });
         });
         sock.bind(DISCOVERY_PORT, () => {
+            DISCOVERY_STARTED = true;
             try {
                 sock.setBroadcast(true);
             }
@@ -4404,8 +4408,21 @@ server.listen(PORT, HOST, () => {
     setInterval(ensureDailySnapshot, 6 * 3600 * 1000).unref();
     if (HOST_READY)
         startDiscoveryResponder();
-    else
+    else {
         console.warn("[发现] 数据库未就绪，暂不对外广播（客户端将看到「共享服务器正在启动」）");
+        // 首次引导刚创建数据目录时，数据库可能在监听之后才就绪；轮询补开广播，避免永远不被发现
+        const t = setInterval(() => {
+            if (!HOST_READY) {
+                HOST_HEALTH_STAGE = checkDatabaseReady();
+                HOST_READY = HOST_HEALTH_STAGE === "ready";
+            }
+            if (HOST_READY && !DISCOVERY_STARTED) {
+                startDiscoveryResponder();
+                clearInterval(t);
+            }
+        }, 3000);
+        t.unref();
+    }
     const nets = require("os").networkInterfaces();
     const ips = [];
     Object.keys(nets).forEach(name => {

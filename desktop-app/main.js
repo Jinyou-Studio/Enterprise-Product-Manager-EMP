@@ -784,8 +784,13 @@ async function startBuiltinServer() {
     if (legacy.cfgFiles.length > 0 && !env.EMP_LEGACY_STORAGE_CONFIG_FILE) {
         env.EMP_LEGACY_STORAGE_CONFIG_FILE = legacy.cfgFiles.join(path.delimiter);
     }
-    // 不硬传 DATA_DIR，由 server.js 自行按 DATA_DIR > USER_DATA_HOME/storage-config.json > USER_DATA_HOME 解析
-    delete env.DATA_DIR;
+    // 引导页选择的数据目录必须生效；未选时由 server.js 自行按
+    // DATA_DIR > USER_DATA_HOME/storage-config.json > USER_DATA_HOME 解析
+    const cfgDataDir = String(loadConfig().dataDir || "").trim();
+    if (cfgDataDir)
+        env.DATA_DIR = cfgDataDir;
+    else
+        delete env.DATA_DIR;
     // 清除可能干扰内置 Node 运行时的外部环境变量（Windows 开发机常见 NODE_OPTIONS）
     delete env.NODE_OPTIONS;
     delete env.STORAGE_CONFIG_FILE;
@@ -907,8 +912,8 @@ async function startHostService() {
         writeStartupLog("员工连接地址：" + (info.lanUrl || url) + " 一次性加入码：" + String(info.code).slice(0, 3) + " " + String(info.code).slice(3));
     }
     ensureTray();
-    if (!HOST_SILENT)
-        createHostWindow();
+    // 状态页不是登录页：无人值守模式也显示一次，避免 macOS 上只有托盘图标、用户找不到
+    createHostWindow();
 }
 function createHostWindow() {
     if (hostWin && !hostWin.isDestroyed()) {
@@ -994,9 +999,10 @@ async function resolveSharedHost(allowSubnetScan) {
             setLanState("host_starting");
             return "";
         }
+        // 配对是可选增强（绑定管理员账号），绝不作为安装/连接的前置门槛；
+        // 与移动端/鸿蒙端 classify 及 server.ts /api/health 的 ok 口径保持一致
         if (h.healthStage === "pairing_required" || h.needsPairing) {
-            setLanState("pairing_required");
-            return "";
+            writeStartupLog("主机尚未绑定管理员账号，按可选增强处理，正常连接");
         }
         if (cfg.lockedInstanceId && h.instanceId !== cfg.lockedInstanceId) {
             setLanState("waiting_host");
@@ -1571,12 +1577,30 @@ async function finishSetup(opts) {
         loadWorkspaceUrl(url, "shared");
         return { ok: true, role };
     }
-    const target = await resolveTargetServer();
-    if (target)
+    // 引导落点：启动失败必须回传可理解的错误，不能让引导页卡在「正在保存设置并启动…」
+    try {
+        const target = await resolveTargetServer();
+        if (!target) {
+            openServerDialog(false);
+            return { ok: true, role };
+        }
+        if (role === "host_with_ui") {
+            // 创建数据目录后立即自动对外共享：绑定本机已注册的管理员账号（可选增强，失败不阻断共享）
+            try {
+                await fetchHostApi(target, "/api/host/local-bind", "POST", {});
+            }
+            catch (e) { }
+            writeStartupLog("已自动开启共享：" + target + " 数据目录：" + (loadConfig().dataDir || "默认"));
+        }
         loadWorkspaceUrl(target, target === builtinServerUrl ? "builtin" : "shared");
-    else
+        return { ok: true, role };
+    }
+    catch (e) {
+        const msg = (e && typeof e === "object" && "message" in e) ? String(e.message) : String(e);
+        writeStartupLog("首次设置后启动失败：" + msg);
         openServerDialog(false);
-    return { ok: true, role };
+        return { ok: false, role, message: msg };
+    }
 }
 electron_1.ipcMain.handle("desktop:get-lan-state", () => {
     const msg = lanMessage(lanState);
