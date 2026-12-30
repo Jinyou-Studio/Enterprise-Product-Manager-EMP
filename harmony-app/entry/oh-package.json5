@@ -1,6 +1,6 @@
 {
   "name": "entry",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "EMP HarmonyOS NEXT entry module",
   "main": "./src/main/ets/entryability/EntryAbility.ets",
   "author": "EMP Contributors",
