@@ -2,115 +2,327 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<title>切换服务端地址 · EMP</title>
+<title>EMP · 首次设置 / 更改本机角色</title>
 <style>
   *{box-sizing:border-box}
-  body{margin:0;padding:24px;font-family:"Noto Sans SC","Source Han Sans SC",sans-serif;background:#fff;color:#1D1D1F}
-  body.os-mac{padding-top:42px;-webkit-app-region:no-drag}
+  body{margin:0;padding:22px 24px;font-family:"Noto Sans SC","Source Han Sans SC",sans-serif;background:#fff;color:#1D1D1F}
+  body.os-mac{padding-top:40px;-webkit-app-region:no-drag}
   body.os-mac h2{-webkit-app-region:drag}
-  h2{margin:0 0 6px;font-size:18px;font-weight:700}
-  p.sub{margin:0 0 16px;font-size:12.5px;color:#6E6E73;line-height:1.5}
-  .current{padding:10px 12px;border-radius:10px;background:#F5F5F7;font-size:12px;color:#48484A;margin-bottom:14px;line-height:1.5}
-  .current strong{color:#1D1D1F;font-weight:600;word-break:break-all}
-  .panel{padding:14px;border-radius:12px;background:#F5F5F7}
-  label{display:block;font-size:12px;font-weight:600;color:#48484A;margin-bottom:6px}
+  h2{margin:0 0 5px;font-size:18px;font-weight:700}
+  p.sub{margin:0 0 15px;font-size:12.5px;color:#6E6E73;line-height:1.55}
+  .step-tag{display:inline-block;font-size:11px;font-weight:600;color:#0071E3;background:rgba(0,113,227,.08);border-radius:6px;padding:3px 8px;margin-bottom:9px}
+  .opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:14px;border:1px solid rgba(60,60,67,.16);border-radius:12px;background:#fff;cursor:pointer;margin-bottom:10px}
+  .opt:hover:not(:disabled){border-color:#0071E3;background:rgba(0,113,227,.03)}
+  .opt.sel{border-color:#0071E3;box-shadow:0 0 0 3px rgba(0,113,227,.12)}
+  .opt:disabled{opacity:.5;cursor:not-allowed;background:#F5F5F7}
+  .opt .ic{flex:0 0 34px;height:34px;border-radius:9px;background:rgba(0,113,227,.1);color:#0071E3;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .opt b{display:block;font-size:13.5px;font-weight:650;margin-bottom:3px}
+  .opt small{display:block;font-size:11.5px;color:#6E6E73;line-height:1.5}
+  .notice{padding:10px 12px;border-radius:10px;background:#F5F5F7;font-size:12px;color:#48484A;line-height:1.6;margin-bottom:12px}
+  .notice strong{color:#1D1D1F;font-weight:600;word-break:break-all}
+  .notice.blue{background:rgba(0,113,227,.07);color:#0058B0}
+  .adv{margin-top:6px;font-size:11.5px;color:#6E6E73}
+  .adv button{border:0;background:none;color:#0071E3;font-size:11.5px;cursor:pointer;padding:2px 0;text-decoration:underline}
+  .confirm{margin-top:10px;padding:12px;border-radius:10px;background:#FFF8E6;border:1px solid rgba(215,150,0,.25);font-size:12px;line-height:1.6}
+  label{display:block;font-size:12px;font-weight:600;color:#48484A;margin:12px 0 6px}
   .row{display:flex;gap:8px}
-  .row input{flex:1;height:38px;padding:0 12px;border:1px solid rgba(60,60,67,.2);border-radius:9px;font-size:13px;background:#fff;color:#1D1D1F}
-  .scan-btn{height:38px;padding:0 14px;border-radius:9px;font-size:12.5px;font-weight:600;cursor:pointer;border:1px solid rgba(0,113,227,.3);background:#fff;color:#0071E3;white-space:nowrap}
-  .scan-btn:hover{background:rgba(0,113,227,.06)}
-  .hosts{margin-top:10px;display:flex;flex-direction:column;gap:6px;max-height:110px;overflow:auto}
-  .host-item{display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-radius:8px;background:#fff;border:1px solid rgba(60,60,67,.12);font-size:12.5px;cursor:pointer}
+  input[type=text],input[type=url]{flex:1;height:38px;padding:0 12px;border:1px solid rgba(60,60,67,.2);border-radius:9px;font-size:13px;background:#fff;color:#1D1D1F}
+  input:focus{outline:none;border-color:#0071E3;box-shadow:0 0 0 3px rgba(0,113,227,.14)}
+  button.mini{height:38px;padding:0 12px;border-radius:9px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid rgba(0,113,227,.3);background:#fff;color:#0071E3;white-space:nowrap}
+  .radio{display:flex;gap:9px;align-items:flex-start;padding:10px 12px;border:1px solid rgba(60,60,67,.14);border-radius:10px;margin-bottom:8px;cursor:pointer;font-size:12.5px;line-height:1.55}
+  .radio input{margin-top:2px;accent-color:#0071E3}
+  .chk{display:flex;gap:8px;align-items:center;font-size:12.5px;color:#48484A;margin-top:10px;cursor:pointer}
+  .chk input{accent-color:#0071E3}
+  .hosts{margin-top:8px;display:flex;flex-direction:column;gap:6px;max-height:132px;overflow:auto}
+  .host-item{display:flex;align-items:center;justify-content:space-between;padding:9px 11px;border-radius:9px;background:#fff;border:1px solid rgba(60,60,67,.14);font-size:12.5px;cursor:pointer}
   .host-item:hover{border-color:#0071E3}
+  .host-item.sel{border-color:#0071E3;background:rgba(0,113,227,.04)}
   .host-item small{color:#6E6E73;font-family:"Noto Sans Mono","DejaVu Sans Mono",monospace}
-  .tip{margin-top:10px;font-size:11.5px;color:#6E6E73;line-height:1.5}
-  .err{margin-top:10px;font-size:12px;min-height:18px;line-height:1.45}
-  .err.error{color:#D70015}
-  .err.info{color:#6E6E73}
-  .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
-  button.btn{height:36px;padding:0 16px;border-radius:10px;font-size:13.5px;font-weight:600;cursor:pointer;border:1px solid rgba(60,60,67,.16);background:#fff;color:#1D1D1F}
+  .msg{margin-top:9px;font-size:11.5px;min-height:17px;line-height:1.5;color:#6E6E73}
+  .msg.error{color:#B25000}
+  .msg.ok{color:#0071E3}
+  .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:16px;border-top:1px solid rgba(60,60,67,.1);padding-top:13px}
+  .foot .left{font-size:11px;color:#8E8E93}
+  button.btn{height:36px;padding:0 16px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid rgba(60,60,67,.16);background:#fff;color:#1D1D1F}
   button.btn.primary{background:#0071E3;border-color:#0071E3;color:#fff}
+  button.btn:disabled{opacity:.55;cursor:not-allowed}
+  .status-card{padding:16px;border-radius:12px;background:#F5F5F7;margin-bottom:12px}
+  .status-card h3{margin:0 0 6px;font-size:14px;font-weight:650;color:#1D1D1F}
+  .status-card p{margin:0;font-size:12px;color:#6E6E73;line-height:1.6}
+  .hidden{display:none}
 </style>
 </head>
 <body>
-  <h2>切换服务端地址</h2>
-  <p class="sub">软件平时会自动连接本机服务或共享主机，无需手动配置。需要接入另一台共享主机或自建服务器时，在此选择或输入地址。</p>
+  <span class="step-tag" id="stepTag">首次设置</span>
+  <h2 id="title">选择本机角色</h2>
+  <p class="sub" id="subtitle">一次确定本机角色，之后每次启动直接运行，不再重复询问。</p>
 
-  <div class="current" id="currentBox">当前使用：<strong id="currentUrl">读取中…</strong></div>
-
-  <div class="panel">
-    <label for="serverUrl">服务端地址</label>
-    <div class="row">
-      <input id="serverUrl" type="url" placeholder="例如 http://192.168.1.100:8080">
-      <button type="button" class="scan-btn" id="scanBtn">自动搜索共享主机</button>
+  <!-- ============ 第一步：选择本机角色 ============ -->
+  <div id="stepRole">
+    <div class="notice blue hidden" id="detectedBox"></div>
+    <button type="button" class="opt" id="optA">
+      <span class="ic">A</span>
+      <span><b>将本机作为共享服务器</b><small>数据保存在本机，其他电脑、手机、PDA 自动发现并连接。单人公司或老板电脑兼用时选这个。</small></span>
+    </button>
+    <button type="button" class="opt" id="optB">
+      <span class="ic">B</span>
+      <span><b>已有共享服务器，本机作为员工电脑 / 客户端</b><small>不保存主数据，不选择本机数据路径；自动寻找公司共享服务器，找不到会等待并自动重试。</small></span>
+    </button>
+    <div class="adv" id="advancedNewHost">
+      检测到已有共享服务器仍需新建主机？<button type="button" id="advBtn">高级：仍然新建主机</button>
     </div>
-    <div class="hosts" id="hostsList"></div>
-    <div class="tip">换电脑、换网络无需配置：回到公司局域网时会自动连回共享主机；也可在此手动指定共享主机或云服务器地址。</div>
+    <div class="confirm hidden" id="advancedConfirm">
+      新建主机会产生多个共享服务器，可能导致数据分叉；仅在迁移或换主机时使用。确认继续？
+      <div style="margin-top:9px"><button type="button" class="mini" id="advYes">确认继续</button> <button type="button" class="mini" id="advNo">取消</button></div>
+    </div>
+    <div class="msg" id="roleMsg"></div>
+    <div class="foot"><span class="left">首次引导只出现一次，之后可在「设置」中更改</span><button type="button" class="btn primary" id="roleNext" disabled>下一步</button></div>
   </div>
 
-  <div class="err" id="err"></div>
-  <div class="foot">
-    <button type="button" class="btn" onclick="window.close()">关闭</button>
-    <button type="button" class="btn primary" id="saveBtn">连接并进入工作台</button>
+  <!-- ============ 第二步 A：本机作为共享服务器 ============ -->
+  <div id="branchA" class="hidden">
+    <div class="notice">本机将成为<b>唯一主数据</b>所在电脑。其他设备只调用本机 API，不直接读写数据文件。</div>
+    <label>数据存储路径</label>
+    <div class="row">
+      <input type="text" id="dataPath" placeholder="推荐：本机用户数据目录（自动管理）" autocomplete="off">
+      <button type="button" class="mini" id="pickDirBtn">更改…</button>
+    </div>
+    <div class="msg" id="dataPathMsg">默认路径由软件自动管理，安装升级不会覆盖数据。</div>
+    <div class="notice" style="margin-top:10px">请勿选择共享文件夹、网络盘或多台电脑同时读写的目录；那会造成数据损坏。</div>
+    <label class="chk"><input type="checkbox" id="importExisting"> 导入已有数据（旧版本或另一台电脑导出的备份）</label>
+    <label>运行方式</label>
+    <label class="radio"><input type="radio" name="runMode" value="with_ui" checked><span><b>同时在这台电脑上打开工作界面</b><br><small>老板电脑兼用、单人使用；托盘常驻并对外广播，手机/PDA 也能连。</small></span></label>
+    <label class="radio"><input type="radio" name="runMode" value="headless"><span><b>仅作为后台服务器运行</b><br><small>无人值守主机、服务器、NAS、云服务器；不进入登录页，注册开机自启。</small></span></label>
+    <div class="msg" id="branchAMsg"></div>
+    <div class="foot"><button type="button" class="btn" id="backA">返回</button><button type="button" class="btn primary" id="finishA">完成设置</button></div>
   </div>
+
+  <!-- ============ 第二步 B：已有共享服务器（不出现本机数据路径） ============ -->
+  <div id="branchB" class="hidden">
+    <div class="notice blue" id="discoverNotice">正在自动寻找公司共享服务器…</div>
+    <div class="hosts" id="hostsListB"></div>
+    <div class="row" style="margin-top:10px">
+      <input type="url" id="manualUrl" placeholder="手动填写一次稳定地址（域名或管理员给出的地址）" autocomplete="off">
+      <button type="button" class="mini" id="rescanBtn">重新搜索</button>
+    </div>
+    <label style="margin-top:12px">兜底方式（企业 Wi-Fi 隔离 / 广播不可达时）</label>
+    <div class="row">
+      <input type="text" id="qrPairInput" placeholder="粘贴管理员二维码内容 / 一次性配对码 / 连接地址">
+      <button type="button" class="mini" id="qrBtn">扫码配对</button>
+    </div>
+    <div class="msg" id="qrMsg">可向管理员索取二维码或配对码；也可填写稳定域名或管理员预置地址，不需要理解 IP 和端口。</div>
+    <div class="notice hidden" id="pinnedBox"></div>
+    <div class="msg" id="branchBMsg"></div>
+    <div class="foot"><button type="button" class="btn" id="backB">返回</button><button type="button" class="btn primary" id="finishB">确认并连接</button></div>
+  </div>
+
+  <!-- ============ 状态 / 管理入口（日常启动不重复引导） ============ -->
+  <div id="statusPane" class="hidden">
+    <div class="status-card"><h3 id="statusTitle">正在寻找共享服务器</h3><p id="statusDetail"></p></div>
+    <div class="notice">日常换网络、主机重启、IP 或端口变化会自动恢复，不会重新出现首次引导页。</div>
+    <div class="msg" id="statusMsg"></div>
+    <div class="foot">
+      <span class="left"><button type="button" class="mini" id="copyDiagBtn">复制诊断信息</button></span>
+      <span><button type="button" class="btn" id="changeRoleBtn">更改本机角色 / 更换共享服务器</button> <button type="button" class="btn" onclick="window.close()">关闭</button></span>
+    </div>
+  </div>
+
 <script>
-  if (window.EMP_DESKTOP && window.EMP_DESKTOP.platform === "darwin") {
-    document.body.classList.add("os-mac");
-  }
-  const serverUrl = document.getElementById("serverUrl");
-  const scanBtn = document.getElementById("scanBtn");
-  const hostsList = document.getElementById("hostsList");
-  const errEl = document.getElementById("err");
-  const currentUrl = document.getElementById("currentUrl");
+  var D = window.EMP_DESKTOP || {};
+  if (D.platform === "darwin") document.body.classList.add("os-mac");
+  var $ = function (id) { return document.getElementById(id); };
+  var cfg = {}, selectedRole = "", selectedHost = "", candidates = [], setupCompleted = false;
 
-  function setMsg(text, kind) {
-    errEl.textContent = text || "";
-    errEl.className = "err" + (kind ? " " + kind : "");
+  function show(id) {
+    ["stepRole", "branchA", "branchB", "statusPane"].forEach(function (k) { $(k).classList.toggle("hidden", k !== id); });
   }
+  function setMsg(el, text, kind) { el.textContent = text || ""; el.className = "msg" + (kind ? " " + kind : ""); }
+  function setHeader(tag, title, sub) { $("stepTag").textContent = tag; $("title").textContent = title; $("subtitle").textContent = sub; }
 
-  async function scanHosts(){
-    if (!window.EMP_DESKTOP || !window.EMP_DESKTOP.discoverHosts) return;
-    setMsg("");
-    scanBtn.disabled = true;
-    scanBtn.textContent = "搜索中…";
-    hostsList.innerHTML = "";
-    try{
-      const list = await window.EMP_DESKTOP.discoverHosts();
-      if (!list || !list.length) {
-        setMsg("局域网内暂未发现其他共享主机；若已知地址可直接手动输入。", "info");
-      } else {
-        list.forEach(h => {
-          const el = document.createElement("div");
-          el.className = "host-item";
-          el.innerHTML = `<strong>${h.hostname || "EMP 服务端"}</strong><small>${h.url}</small>`;
-          el.addEventListener("click", () => { serverUrl.value = h.url; setMsg(""); });
-          hostsList.appendChild(el);
-        });
-        if (!serverUrl.value.trim()) serverUrl.value = list[0].url;
-      }
-    }catch(e){
-      setMsg("搜索失败：" + ((e && e.message) || e), "error");
-    }finally{
-      scanBtn.disabled = false;
-      scanBtn.textContent = "自动搜索共享主机";
+  /* ---------- 第一步：选择本机角色 ---------- */
+  function renderDetected(list) {
+    var hasLocalHost = cfg.setupCompleted && (cfg.role === "host_with_ui" || cfg.role === "headless_host" || cfg.shareLan);
+    var names = (list || []).map(function (h) { return (h.displayName || h.hostname || "共享服务器") + "（" + h.url + "）"; });
+    if (names.length || hasLocalHost) {
+      $("detectedBox").classList.remove("hidden");
+      $("detectedBox").innerHTML = "已检测到共享服务器：<strong>" + (names.join("；") || (cfg.hostUrl || "本机主机服务")) + "</strong>。为避免多主写入，选项 A 默认不可用。";
+      $("optA").disabled = true;
+    } else {
+      $("detectedBox").classList.add("hidden");
+      $("optA").disabled = false;
     }
   }
-  scanBtn.addEventListener("click", scanHosts);
-
-  if(window.EMP_DESKTOP){
-    window.EMP_DESKTOP.getConfig().then(c => {
-      const cur = (c && (c.serverUrl || c.hostUrl)) || "";
-      currentUrl.textContent = cur || "本机内置服务（自动）";
-      serverUrl.value = cur;
-    });
+  function chooseRole(role) {
+    selectedRole = role;
+    $("optA").classList.toggle("sel", role === "A");
+    $("optB").classList.toggle("sel", role === "B");
+    $("roleNext").disabled = false;
+    setMsg($("roleMsg"), "");
   }
-  document.getElementById("saveBtn").addEventListener("click", async () => {
-    setMsg("");
-    try{
-      await window.EMP_DESKTOP.saveConfig({ serverUrl: serverUrl.value.trim() });
-    }catch(e){
-      setMsg((e && e.message) || "连接失败，请检查地址是否正确", "error");
+  $("optA").addEventListener("click", function () { if (!$("optA").disabled) chooseRole("A"); });
+  $("optB").addEventListener("click", function () { chooseRole("B"); });
+  $("advBtn").addEventListener("click", function () { $("advancedConfirm").classList.remove("hidden"); });
+  $("advNo").addEventListener("click", function () { $("advancedConfirm").classList.add("hidden"); });
+  $("advYes").addEventListener("click", function () {
+    $("advancedConfirm").classList.add("hidden");
+    $("optA").disabled = false;
+    chooseRole("A");
+    setMsg($("roleMsg"), "已允许新建主机：继续前请确认不是误建，否则会产生多个共享服务器。", "error");
+  });
+  $("roleNext").addEventListener("click", function () {
+    if (selectedRole === "A") {
+      setHeader("第二步 · 本机作为共享服务器", "设置共享服务器", "选择数据存放位置与运行方式，完成后立即生效。");
+      show("branchA");
+    } else if (selectedRole === "B") {
+      setHeader("第二步 · 已有共享服务器", "寻找公司共享服务器", "本机作为员工电脑 / 纯客户端，不保存主数据，也无需选择本机数据路径。");
+      show("branchB");
+      runDiscover();
     }
   });
+
+  /* ---------- 第二步 A ---------- */
+  $("pickDirBtn").addEventListener("click", async function () {
+    if (!D.pickDataDir) return;
+    var dir = await D.pickDataDir($("dataPath").value || "");
+    if (dir) { $("dataPath").value = dir; await validateDir(); }
+  });
+  async function validateDir() {
+    var dir = $("dataPath").value.trim();
+    if (!dir) { setMsg($("dataPathMsg"), "使用推荐默认路径（本机用户数据目录，自动管理）。", "ok"); return true; }
+    var r = D.lanValidateDataDir ? await D.lanValidateDataDir(dir) : { ok: true, message: "" };
+    setMsg($("dataPathMsg"), r.message || "", r.ok ? "ok" : "error");
+    return !!r.ok;
+  }
+  $("dataPath").addEventListener("change", validateDir);
+  $("backA").addEventListener("click", function () { setHeader("首次设置", "选择本机角色", "一次确定本机角色，之后每次启动直接运行，不再重复询问。"); show("stepRole"); });
+  $("finishA").addEventListener("click", async function () {
+    if (!await validateDir()) return;
+    var mode = document.querySelector('input[name="runMode"]:checked').value;
+    var role = mode === "headless" ? "headless_host" : "host_with_ui";
+    setMsg($("branchAMsg"), "正在保存设置并启动…", "ok");
+    var r = await D.finishSetup({ role: role, dataDir: $("dataPath").value.trim(), importExisting: $("importExisting").checked });
+    if (r && r.ok && role !== "headless_host") window.close();
+    else if (r && r.ok) setMsg($("branchAMsg"), "已切换为后台共享主机，本窗口即将关闭。", "ok");
+    else setMsg($("branchAMsg"), (r && r.message) || "设置未保存，请重试。", "error");
+  });
+
+  /* ---------- 第二步 B ---------- */
+  function renderCandidates(list) {
+    candidates = list || [];
+    $("hostsListB").innerHTML = "";
+    if (!candidates.length) return;
+    candidates.forEach(function (h) {
+      var el = document.createElement("div");
+      el.className = "host-item";
+      el.innerHTML = "<strong>" + (h.displayName || h.hostname || "共享服务器") + "</strong><small>" + h.url + "</small>";
+      el.addEventListener("click", function () {
+        selectedHost = h.url;
+        Array.prototype.forEach.call($("hostsListB").children, function (c) { c.classList.remove("sel"); });
+        el.classList.add("sel");
+        $("manualUrl").value = h.url;
+        setMsg($("branchBMsg"), "已选定共享服务器；发现多个主机时必须明确选择，不会自动写入。", "ok");
+      });
+      $("hostsListB").appendChild(el);
+    });
+  }
+  async function runDiscover() {
+    $("discoverNotice").textContent = "正在寻找共享服务器，自动重试中…";
+    setMsg($("branchBMsg"), "");
+    try {
+      var list = await D.lanDiscover();
+      renderCandidates(list);
+      $("discoverNotice").textContent = list.length === 1
+        ? "已找到 1 台共享服务器，请确认后连接。"
+        : (list.length > 1 ? "发现 " + list.length + " 台共享服务器，请选择（不会自动选一台写入）。" : "暂未发现共享服务器，可用下方兜底方式，或直接确认后进入等待状态自动重试。");
+      if (list.length === 1) {
+        selectedHost = list[0].url;
+        $("manualUrl").value = list[0].url;
+        setMsg($("branchBMsg"), "已找到共享服务器，正在连接…", "ok");
+      }
+    } catch (e) {
+      $("discoverNotice").textContent = "发现服务暂不可用，可用二维码配对或管理员地址连接。";
+    }
+  }
+  $("rescanBtn").addEventListener("click", runDiscover);
+  $("qrBtn").addEventListener("click", async function () {
+    var raw = $("qrPairInput").value.trim();
+    if (!raw) {
+      try {
+        if (window.BarcodeDetector) {
+          var det = new window.BarcodeDetector({ formats: ["qr_code"] });
+          var stream = await navigator.mediaDevices.getUserMedia({ video: true });
+          var video = document.createElement("video"); video.srcObject = stream; await video.play();
+          var codes = await det.detect(video);
+          stream.getTracks().forEach(function (t) { t.stop(); });
+          if (codes && codes[0]) raw = codes[0].rawValue || "";
+        }
+      } catch (e) {}
+    }
+    if (!raw) { setMsg($("qrMsg"), "请粘贴管理员提供的二维码内容 / 配对码 / 连接地址，或联系管理员获取。", "error"); return; }
+    var m = /(https?:\/\/[^\s]+)/i.exec(raw);
+    if (m) { selectedHost = m[1].replace(/\/+$/, ""); $("manualUrl").value = selectedHost; setMsg($("qrMsg"), "已读取二维码中的连接地址，点击「确认并连接」。", "ok"); }
+    else if (/^[A-Za-z0-9]{4,12}$/.test(raw)) { setMsg($("qrMsg"), "已读取一次性配对码，请联系管理员在本机完成配对后连接。", "ok"); }
+    else setMsg($("qrMsg"), "无法识别二维码内容，请改用手动填写稳定地址。", "error");
+  });
+  $("backB").addEventListener("click", function () { setHeader("首次设置", "选择本机角色", "一次确定本机角色，之后每次启动直接运行，不再重复询问。"); show("stepRole"); });
+  $("finishB").addEventListener("click", async function () {
+    var url = ($("manualUrl").value || selectedHost || "").trim().replace(/\/+$/, "");
+    if (url && !/^https?:\/\//i.test(url)) url = "http://" + url;
+    if (url) {
+      setMsg($("branchBMsg"), "正在连接共享服务器…", "ok");
+      var pick = await D.lanPickHost(url);
+      if (pick && pick.ok) { window.close(); return; }
+      setMsg($("branchBMsg"), (pick && pick.message) || "共享服务器暂未响应", "error");
+    }
+    var r = await D.finishSetup({ role: "client", serverUrl: url, pinnedHostUrl: cfg.pinnedHostUrl || "" });
+    if (r && r.ok) window.close();
+  });
+
+  /* ---------- 状态 / 管理入口 ---------- */
+  function renderState(ev) {
+    if (!ev) return;
+    $("statusTitle").textContent = ev.title || "正在寻找共享服务器";
+    $("statusDetail").textContent = ev.detail || "";
+  }
+  $("copyDiagBtn").addEventListener("click", async function () {
+    var d = D.lanDiagnostics ? await D.lanDiagnostics() : {};
+    if (D.copyText) await D.copyText(JSON.stringify(d, null, 2));
+    setMsg($("statusMsg"), "诊断信息已复制，可发给管理员（无需理解技术细节）。", "ok");
+  });
+  $("changeRoleBtn").addEventListener("click", function () {
+    setHeader("更改本机角色", "选择本机角色", "修改时重新走对应分支并校验；日常 IP / 端口变化不会触发本页。");
+    selectedRole = ""; selectedHost = "";
+    $("optA").classList.remove("sel"); $("optB").classList.remove("sel");
+    $("roleNext").disabled = true;
+    show("stepRole");
+    if (D.lanDiscover) D.lanDiscover().then(renderDetected);
+  });
+
+  if (D.onLanState) D.onLanState(renderState);
+  if (D.getLanState) D.getLanState().then(renderState);
+
+  /* 引导只在首次安装 / 首次启动出现一次；setupCompleted 后按已保存角色直接运行 */
+  (async function init() {
+    if (D.getConfig) cfg = (await D.getConfig()) || {};
+    setupCompleted = !!cfg.setupCompleted;
+    if (setupCompleted) {
+      setHeader("当前状态", "EMP 运行状态", "本机角色已保存，日常启动不会重复出现首次引导页。");
+      show("statusPane");
+      if (cfg.pinnedHostUrl) {
+        $("pinnedBox").classList.remove("hidden");
+        $("pinnedBox").textContent = "管理员预置地址：" + cfg.pinnedHostUrl;
+      }
+    }
+    if (D.lanDiscover) {
+      try { renderDetected(await D.lanDiscover()); } catch (e) {}
+    }
+    if (D.lanSelfCheck) {
+      try {
+        var sc = await D.lanSelfCheck();
+        if (sc && sc.code && sc.code !== "NONE" && !setupCompleted) setMsg($("roleMsg"), "本机自检：" + (sc.code === "LOCAL_NO_NETWORK" ? "本机没有网络" : sc.code === "LOCAL_NO_LAN_PERMISSION" ? "本机未授予本地网络权限" : "本机发现能力被禁用"), "error");
+      } catch (e) {}
+    }
+  })();
 </script>
 </body>
 </html>

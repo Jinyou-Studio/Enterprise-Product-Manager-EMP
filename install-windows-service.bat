@@ -38,10 +38,11 @@ if not exist "%DATA_DIR%\backups" mkdir "%DATA_DIR%\backups"
 set "RUNNER=%APP_DIR%\run-headless-server.cmd"
 (
   echo @echo off
-  echo set "PORT=8080"
+  echo set "PORT=0"
   echo set "DATA_DIR=%DATA_DIR%"
   echo set "BACKUP_DIR=%DATA_DIR%\backups"
   echo cd /d "%APP_DIR%"
+  echo set "EMP_ROLE=headless_host"
   echo node "%APP_DIR%\server.js"
 ) > "%RUNNER%"
 
@@ -54,10 +55,14 @@ if %errorlevel% neq 0 (
   exit /b 1
 )
 
-:: 放行 Windows 防火墙（8080 TCP 数据服务 + 41234 UDP 局域网自动发现）
-netsh advfirewall firewall delete rule name="EMP-HTTP" >nul 2>&1
+:: 按程序放行防火墙（数据端口动态分配，不只按固定端口放行）；UDP 发现端口属于协议标识
+netsh advfirewall firewall delete rule name="EMP-Program" >nul 2>&1
+netsh advfirewall firewall delete rule name="EMP-Node" >nul 2>&1
 netsh advfirewall firewall delete rule name="EMP-UDP" >nul 2>&1
-netsh advfirewall firewall add rule name="EMP-HTTP" dir=in action=allow protocol=TCP localport=8080 >nul
+:: 桌面统一安装包场景：按 EMP.exe 程序放行
+if exist "%APP_DIR%\EMP.exe" netsh advfirewall firewall add rule name="EMP-Program" dir=in action=allow program="%APP_DIR%\EMP.exe" >nul
+:: 服务端包/无头场景：按 node.exe 程序放行，动态端口不受固定端口限制
+for /f "delims=" %%N in ('where node') do netsh advfirewall firewall add rule name="EMP-Node" dir=in action=allow program="%%N" >nul
 netsh advfirewall firewall add rule name="EMP-UDP" dir=in action=allow protocol=UDP localport=41234 >nul
 
 :: 立即启动服务
@@ -68,7 +73,7 @@ echo [完成] EMP 无头服务端已安装并启动！
 echo  - 数据存储目录：%DATA_DIR%
 echo  - 每日自动备份：%DATA_DIR%\backups
 echo  - 开机自动启动：已注册 SYSTEM 级开机任务（撤掉显示器、不输开机密码也能自动服务）
-echo  - 局域网自动发现：已放行 TCP 8080 与 UDP 41234 端口
+echo  - 防火墙：按程序放行 EMP.exe / node.exe，保留 UDP 41234 发现端口；数据端口为系统动态分配
 echo.
 echo [提醒] 撤掉显示器前，请在 Windows「电源选项」中将「睡眠」设为「从不」。
 echo 如需卸载服务，运行：schtasks /Delete /TN "EMPServer" /F

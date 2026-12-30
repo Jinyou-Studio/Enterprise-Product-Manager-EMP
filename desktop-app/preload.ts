@@ -7,13 +7,17 @@ interface DesktopConfig {
   preferLocal: boolean;
   projectId: string;
   shareLan: boolean;
+  role: string; setupCompleted: boolean;
+  lastHostInstanceId: string; lockedInstanceId: string;
+  pinnedHostUrl: string; dataDir: string;
   [key: string]: unknown;
 }
 interface ServerStatusEvent { mode: string; url: string; }
+interface LanStateEvent { state: string; code: string; category: string; title: string; detail: string; candidates?: unknown[]; instanceId?: string; url?: string; }
 interface WinStateEvent { maximized: boolean; }
 interface QuickSetupOptions { [key: string]: unknown; }
 
-let cachedCfg: DesktopConfig = { serverUrl: "", language: "zh-CN", darkTitleBar: false, preferLocal: false, projectId: "", shareLan: false };
+let cachedCfg: DesktopConfig = { serverUrl: "", language: "zh-CN", darkTitleBar: false, preferLocal: false, projectId: "", shareLan: false, role: "", setupCompleted: false, lastHostInstanceId: "", lockedInstanceId: "", pinnedHostUrl: "", dataDir: "" };
 ipcRenderer.invoke("desktop:get-config").then((c: DesktopConfig) => { cachedCfg = c || cachedCfg; }).catch(() => {});
 
 contextBridge.exposeInMainWorld("EMP_DESKTOP", {
@@ -24,6 +28,19 @@ contextBridge.exposeInMainWorld("EMP_DESKTOP", {
   getConfig: (): Promise<DesktopConfig> => ipcRenderer.invoke("desktop:get-config"),
   saveConfig: (cfg: Partial<DesktopConfig>): Promise<unknown> => ipcRenderer.invoke("desktop:save-config", cfg),
   openModeDialog: (): Promise<unknown> => ipcRenderer.invoke("desktop:open-mode-dialog"),
+  getLanState: (): Promise<LanStateEvent> => ipcRenderer.invoke("desktop:get-lan-state"),
+  lanSelfCheck: (): Promise<unknown> => ipcRenderer.invoke("desktop:lan-self-check"),
+  lanDiscover: (): Promise<unknown[]> => ipcRenderer.invoke("desktop:lan-discover"),
+  finishSetup: (opts: Record<string, unknown>): Promise<unknown> => ipcRenderer.invoke("desktop:finish-setup", opts),
+  lanPickHost: (url: string): Promise<unknown> => ipcRenderer.invoke("desktop:lan-pick-host", url),
+  lanDiagnostics: (): Promise<unknown> => ipcRenderer.invoke("desktop:lan-diagnostics"),
+  lanValidateDataDir: (dir: string): Promise<{ ok: boolean; message: string; freeMB?: number }> => ipcRenderer.invoke("desktop:lan-validate-data-dir", dir),
+  onLanState: (cb: (ev: LanStateEvent) => void): (() => void) => {
+    if (typeof cb !== "function") return () => {};
+    const listener = (_ev: IpcRendererEvent, ev: LanStateEvent) => cb(ev);
+    ipcRenderer.on("desktop:lan-state", listener);
+    return () => ipcRenderer.removeListener("desktop:lan-state", listener);
+  },
   discoverHosts: (): Promise<Array<{ url: string; hostname?: string; ip?: string }>> => ipcRenderer.invoke("desktop:discover-hosts"),
   localBindHost: (): Promise<unknown> => ipcRenderer.invoke("desktop:host-local-bind"),
   setShareLan: (enabled: boolean): Promise<unknown> => ipcRenderer.invoke("desktop:set-share-lan", enabled),

@@ -51,7 +51,8 @@
       { "from": "../emp-logo-light.png", "to": "server/emp-logo-light.png" },
       { "from": "../emp-logo-dark.png", "to": "server/emp-logo-dark.png" },
       { "from": "../fonts", "to": "server/fonts" },
-      { "from": "../assets", "to": "server/assets" }
+      { "from": "../assets", "to": "server/assets" },
+      { "from": "../shared/lan-protocol.json", "to": "server/lan-protocol.json" }
     ],
     "mac": {
       "category": "public.app-category.business",

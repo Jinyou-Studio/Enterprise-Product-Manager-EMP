@@ -1,4 +1,5 @@
 import base64
+import json
 import os
 import re
 import shutil
@@ -15,6 +16,7 @@ full_path = os.path.join(ROOT, "emp-logo-light.png")
 full_dark_path = os.path.join(ROOT, "emp-logo-dark.png")
 ver_path = os.path.join(ROOT, "VERSION")
 geo_cn_path = os.path.join(ROOT, "geo-cn.json")
+LAN_PROTOCOL_FILE = os.path.join(ROOT, "shared", "lan-protocol.json")
 
 app_version = "0.0.1"
 if os.path.exists(ver_path):
@@ -66,12 +68,17 @@ assert "{{APP_SCRIPT}}" in html, "Missing {{APP_SCRIPT}}"
 assert "{{LOGO_MARK_DATA_URI}}" in html, "Missing {{LOGO_MARK_DATA_URI}}"
 assert "{{LOGO_FULL_DATA_URI}}" in html, "Missing {{LOGO_FULL_DATA_URI}}"
 assert "{{APP_VERSION}}" in html, "Missing {{APP_VERSION}}"
+assert "{{LAN_PROTOCOL_JSON}}" in html, "Missing {{LAN_PROTOCOL_JSON}}"
+with open(LAN_PROTOCOL_FILE, "r", encoding="utf-8") as pf:
+    lan_protocol_json = pf.read().strip()
+assert json.loads(lan_protocol_json)["protocolVersion"] == 1, "Invalid lan-protocol.json"
 
 replacements = (
     ("{{LOGO_MARK_DATA_URI}}", mark_uri),
     ("{{LOGO_FULL_DATA_URI}}", full_uri),
     ("{{LOGO_FULL_DARK_DATA_URI}}", full_dark_uri),
     ("{{APP_VERSION}}", app_version),
+    ("{{LAN_PROTOCOL_JSON}}", lan_protocol_json),
 )
 assembled = html
 for key, value in replacements:

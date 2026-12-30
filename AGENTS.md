@@ -47,6 +47,7 @@ Enterprise Product Manager (EMP) is a local-first, zero-runtime-dependency enter
 ### TypeScript typecheck & full build
 ```bash
 npm run typecheck
+python3 scripts/check-lan.py
 npm run build
 # or frontend-only assembly + syntax check:
 python3 scripts/assemble.py

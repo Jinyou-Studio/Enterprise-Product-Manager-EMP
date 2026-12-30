@@ -55,10 +55,160 @@ const DISCOVERY_MAGIC = "EMP_DISCOVER_V1";
 // 窗口 / 托盘图标：Windows、Linux 用满画布版本（与其他软件图标等大），macOS 用带留白的标准版
 const APP_ICON_PATH = path.join(__dirname, process.platform === "darwin" ? "icon.png" : "icon-win.png");
 // 无界面共享主机模式：同一个安装包通过 --host-service 启动，不显示登录页与业务界面
-const HOST_SERVICE_MODE = process.argv.includes("--host-service");
+const HOST_SERVICE_MODE = process.argv.includes("--host-service") || process.env.EMP_ROLE === "headless_host";
 const HOST_SILENT = process.argv.includes("--silent");
 // GitHub Releases 在线检查更新开关（私有仓库期间默认关闭，公开后置为 true 并填写 owner/repo）
 const GITHUB_UPDATE_CONFIG = { enabled: false, repo: "" };
+// ---------------------------------------------------------------------------
+// 局域网共享协议（Agent A 冻结）：唯一真源 shared/lan-protocol.json，
+// 桌面端只读取它，不另造同义状态词 / 文案。scripts/check-lan.py 强制校验一致性。
+// ---------------------------------------------------------------------------
+const LAN_PROTOCOL_VERSION = 1;
+function lanProtocolFiles() {
+    const packaged = process.resourcesPath ? path.join(process.resourcesPath, "server", "lan-protocol.json") : "";
+    return [packaged, path.join(__dirname, "..", "shared", "lan-protocol.json")].filter(Boolean);
+}
+function loadLanProtocol() {
+    for (const f of lanProtocolFiles()) {
+        try {
+            const j = JSON.parse(fs.readFileSync(f, "utf8"));
+            if (j && j.protocolVersion === LAN_PROTOCOL_VERSION && j.messages)
+                return j;
+        }
+        catch (e) { }
+    }
+    // 极端情况下协议文件缺失：退化为最小可用映射，仍不把连接失败统一显示为技术报错
+    return {
+        protocolVersion: LAN_PROTOCOL_VERSION, discoveryMagic: DISCOVERY_MAGIC,
+        replyMagic: "EMP_HOST_V1", discoveryPort: DISCOVERY_PORT,
+        states: [], healthStages: [], errorCodes: [], roles: [],
+        healthMessages: {},
+        messages: {
+            waiting_host: { title: "等待共享服务器开机，自动重试中", detail: "恢复后自动连接。", code: "HOST_NOT_FOUND", category: "host" },
+            host_starting: { title: "共享服务器正在启动", detail: "就绪后自动进入工作台。", code: "HOST_DB_STARTING", category: "host" },
+            version_incompatible: { title: "共享服务器版本与客户端不兼容，请升级", detail: "请升级客户端。", code: "HOST_VERSION_INCOMPATIBLE", category: "host" },
+            pairing_required: { title: "需要业务操作员或管理员配对", detail: "请联系管理员。", code: "HOST_PAIRING_REQUIRED", category: "host" },
+            multiple_hosts: { title: "发现多个共享服务器，请选择", detail: "请选定唯一共享服务器。", code: "MULTIPLE_HOSTS", category: "host" },
+            network_isolated: { title: "当前网络隔离了设备，请扫码配对或使用管理员地址", detail: "请用兜底方式连接。", code: "NETWORK_ISOLATED", category: "local" },
+            local_no_network: { title: "本机没有网络", detail: "请连接网络后重试。", code: "LOCAL_NO_NETWORK", category: "local" },
+            local_no_permission: { title: "本机未授予本地网络权限", detail: "请在系统设置中允许。", code: "LOCAL_NO_LAN_PERMISSION", category: "local" },
+            local_discovery_disabled: { title: "本机发现能力被禁用", detail: "可使用扫码配对或管理员地址。", code: "LOCAL_DISCOVERY_DISABLED", category: "local" },
+            connected: { title: "已连接共享服务器", detail: "", code: "NONE", category: "none" },
+            discovering: { title: "正在寻找共享服务器", detail: "", code: "NONE", category: "none" },
+            connecting: { title: "已找到共享服务器，正在连接", detail: "", code: "NONE", category: "none" },
+            candidate_found: { title: "已找到共享服务器，正在连接", detail: "", code: "NONE", category: "none" }
+        }
+    };
+}
+const LAN_PROTO = loadLanProtocol();
+let lanState = "self_check";
+function lanMessage(state) {
+    return LAN_PROTO.messages[state] || { title: "正在寻找共享服务器", detail: "", code: "NONE", category: "none" };
+}
+function setLanState(state, extra) {
+    lanState = state;
+    const msg = lanMessage(state);
+    const ev = Object.assign({
+        state, code: msg.code, category: msg.category, title: msg.title, detail: msg.detail
+    }, extra || {});
+    try {
+        electron_1.BrowserWindow.getAllWindows().forEach(w => {
+            if (!w.isDestroyed() && w.webContents)
+                w.webContents.send("desktop:lan-state", ev);
+        });
+    }
+    catch (e) { }
+    writeStartupLog("LAN state=" + state + " code=" + ev.code + (ev.url ? " url=" + ev.url : ""));
+    return ev;
+}
+/** 本机自检：网络 / 本地网络权限 / 发现能力（基线 §6 客户端启动流程第 1 步） */
+function lanSelfCheck() {
+    const nets = os.networkInterfaces();
+    let networkReady = false;
+    Object.keys(nets).forEach(k => (nets[k] || []).forEach(n => {
+        if (n.family === "IPv4" && !n.internal)
+            networkReady = true;
+    }));
+    const lanPermission = networkReady; // macOS 本地网络权限由系统弹窗授予；失败会在发现阶段降级
+    let discoveryAvailable = true;
+    try {
+        const probe = dgram.createSocket("udp4");
+        probe.on("error", () => { });
+        probe.bind(0, () => { try {
+            probe.close();
+        }
+        catch (e) { } });
+    }
+    catch (e) {
+        discoveryAvailable = false;
+    }
+    const state = !networkReady ? "local_no_network"
+        : (!lanPermission ? "local_no_permission"
+            : (!discoveryAvailable ? "local_discovery_disabled" : "self_check"));
+    const code = !networkReady ? "LOCAL_NO_NETWORK"
+        : (!lanPermission ? "LOCAL_NO_LAN_PERMISSION"
+            : (!discoveryAvailable ? "LOCAL_DISCOVERY_DISABLED" : "NONE"));
+    return { networkReady, lanPermission, discoveryAvailable, state, code };
+}
+/** 多主机选择/锁定规则：绝不静默选一个写入（基线 §4 / §9） */
+function selectCandidate(list) {
+    if (!list || !list.length)
+        return null;
+    const cfg = loadConfig();
+    if (cfg.lockedInstanceId) {
+        const locked = list.find(h => h.instanceId === cfg.lockedInstanceId);
+        if (locked)
+            return locked;
+        setLanState("waiting_host", { candidates: list });
+        return null;
+    }
+    if (cfg.lastHostInstanceId) {
+        const remembered = list.filter(h => h.instanceId === cfg.lastHostInstanceId);
+        if (remembered.length === 1)
+            return remembered[0];
+        if (remembered.length > 1) {
+            setLanState("multiple_hosts", { candidates: list });
+            return null;
+        }
+    }
+    if (list.length === 1)
+        return list[0];
+    setLanState("multiple_hosts", { candidates: list });
+    return null;
+}
+/** 分级健康检查：客户端据此区分「正在启动」「版本不兼容」「需要配对」等状态 */
+function checkHealthDetailed(baseUrl, timeoutMs) {
+    return new Promise(resolve => {
+        if (!baseUrl)
+            return resolve(null);
+        try {
+            const parsed = new URL(baseUrl.replace(/\/+$/, "") + "/api/health?protocolVersion=" + LAN_PROTOCOL_VERSION);
+            const cli = parsed.protocol === "https:" ? https : http;
+            const req = cli.get(parsed.href, { timeout: timeoutMs || 1400 }, res => {
+                let raw = "";
+                res.on("data", c => { raw += c; });
+                res.on("end", () => {
+                    if (res.statusCode !== 200)
+                        return resolve(null);
+                    try {
+                        const j = JSON.parse(raw);
+                        if (!j || j.tableId !== "emp")
+                            return resolve(null);
+                        resolve(j);
+                    }
+                    catch (e) {
+                        resolve(null);
+                    }
+                });
+            });
+            req.on("error", () => resolve(null));
+            req.on("timeout", () => { req.destroy(); resolve(null); });
+        }
+        catch (e) {
+            resolve(null);
+        }
+    });
+}
 let mainWin = null;
 let hostWin = null;
 let serverDlg = null;
@@ -76,11 +226,16 @@ let reconnectMisses = 0;
 function loadConfig() {
     try {
         const d = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8"));
-        return Object.assign({ serverUrl: "", language: "zh-CN", darkTitleBar: false, preferLocal: false, projectId: "", shareLan: false }, d);
+        return Object.assign(emptyConfig(), d);
     }
     catch (e) {
-        return { serverUrl: "", language: "zh-CN", darkTitleBar: false, preferLocal: false, projectId: "", shareLan: false };
+        return emptyConfig();
     }
+}
+function emptyConfig() {
+    return { serverUrl: "", language: "zh-CN", darkTitleBar: false, preferLocal: false,
+        projectId: "", shareLan: false, role: "", setupCompleted: false,
+        lastHostInstanceId: "", lockedInstanceId: "", pinnedHostUrl: "", dataDir: "" };
 }
 function saveConfig(cfg) {
     const prev = loadConfig();
@@ -94,15 +249,22 @@ function saveConfig(cfg) {
     const nextProjectId = (cfg && Object.prototype.hasOwnProperty.call(cfg, "projectId"))
         ? String(cfg.projectId || "").trim()
         : String(prev.projectId || "").trim();
+    const next = emptyConfig();
+    next.serverUrl = nextServerUrl;
+    next.language = nextLang === "en" ? "en" : "zh-CN";
+    next.darkTitleBar = !!nextDark;
+    next.preferLocal = !!nextPreferLocal;
+    next.projectId = nextProjectId;
+    next.shareLan = !!nextShareLan;
+    // 运行时自动层与管理员预置层：客户端缓存实例 ID / 稳定名称，绝不缓存裸 IP 作为唯一身份
+    next.role = (cfg && cfg.role !== undefined) ? cfg.role : prev.role;
+    next.setupCompleted = (cfg && typeof cfg.setupCompleted === "boolean") ? cfg.setupCompleted : prev.setupCompleted;
+    next.lastHostInstanceId = (cfg && cfg.lastHostInstanceId !== undefined) ? String(cfg.lastHostInstanceId || "").trim() : prev.lastHostInstanceId;
+    next.lockedInstanceId = (cfg && cfg.lockedInstanceId !== undefined) ? String(cfg.lockedInstanceId || "").trim() : prev.lockedInstanceId;
+    next.pinnedHostUrl = (cfg && cfg.pinnedHostUrl !== undefined) ? String(cfg.pinnedHostUrl || "").trim().replace(/\/+$/, "") : prev.pinnedHostUrl;
+    next.dataDir = (cfg && cfg.dataDir !== undefined) ? String(cfg.dataDir || "").trim() : prev.dataDir;
     fs.mkdirSync(path.dirname(CONFIG_PATH), { recursive: true });
-    fs.writeFileSync(CONFIG_PATH, JSON.stringify({
-        serverUrl: nextServerUrl,
-        language: nextLang === "en" ? "en" : "zh-CN",
-        darkTitleBar: !!nextDark,
-        preferLocal: !!nextPreferLocal,
-        projectId: nextProjectId,
-        shareLan: !!nextShareLan
-    }, null, 2), "utf8");
+    fs.writeFileSync(CONFIG_PATH, JSON.stringify(next, null, 2), "utf8");
 }
 function checkHealth(baseUrl, timeoutMs, expectedProjectId) {
     return new Promise(resolve => {
@@ -244,7 +406,7 @@ function discoverUdpHosts(timeoutMs) {
         };
         try {
             sock = dgram.createSocket("udp4");
-            sock.on("error", finish);
+            sock.on("error", () => { setLanState("local_discovery_disabled"); finish(); });
             sock.on("message", (msg, rinfo) => {
                 try {
                     const d = JSON.parse(String(msg || ""));
@@ -262,7 +424,13 @@ function discoverUdpHosts(timeoutMs) {
                             port,
                             projectId: String(d.projectId || ""),
                             hostname: d.hostname || ip,
-                            version: d.version || ""
+                            version: d.version || "",
+                            instanceId: String(d.instanceId || ""),
+                            displayName: String(d.displayName || d.hostname || ip),
+                            protocolVersion: Number(d.protocolVersion) || 0,
+                            needsPairing: !!d.needsPairing,
+                            capabilities: Array.isArray(d.capabilities) ? d.capabilities : [],
+                            healthStage: d.healthStage || "ready"
                         });
                     }
                 }
@@ -772,10 +940,9 @@ function loadWorkspaceUrl(target, mode, hash) {
     updateTrayMenu();
     if (!currentServerUrl)
         return;
-    fetchProjectId(currentServerUrl).then(id => {
-        const cfg = loadConfig();
-        if (id && cfg.projectId !== id)
-            saveConfig({ projectId: id });
+    checkHealthDetailed(currentServerUrl, 1200).then(h => {
+        if (h && h.instanceId)
+            saveConfig({ lastHostInstanceId: h.instanceId, projectId: h.projectId || "" });
     });
     if (!mainWin || mainWin.isDestroyed()) {
         createMainWindow(currentServerUrl, hash);
@@ -792,41 +959,102 @@ function loadWorkspaceUrl(target, mode, hash) {
     }
     catch (e) { }
 }
-async function tryConnectSharedHost(forceDiscover, allowSubnetScan) {
-    const cfg = loadConfig();
-    if (cfg.preferLocal)
+async function tryConnectSharedHost(_forceDiscover, allowSubnetScan) {
+    const url = await resolveSharedHost(allowSubnetScan);
+    if (!url)
         return false;
-    if (!forceDiscover && cfg.serverUrl && await checkHealth(cfg.serverUrl, 1000)) {
-        saveConfig({ serverUrl: cfg.serverUrl });
-        loadWorkspaceUrl(cfg.serverUrl, "shared");
-        return true;
-    }
-    const found = await discoverServers(forceDiscover ? 1800 : 1000, allowSubnetScan);
-    if (found.length > 0) {
-        saveConfig({ serverUrl: found[0].url });
-        loadWorkspaceUrl(found[0].url, "shared");
-        return true;
-    }
-    return false;
+    loadWorkspaceUrl(url, "shared");
+    return true;
 }
+/** 已保存角色为纯客户端时的完整连接流程（基线 §6 客户端启动流程 1~6） */
+async function resolveSharedHost(allowSubnetScan) {
+    const cfg = loadConfig();
+    const self = lanSelfCheck();
+    if (self.code !== "NONE") {
+        setLanState(self.state);
+        return "";
+    }
+    setLanState("discovering");
+    const accept = (url, h) => {
+        // 身份是实例 ID，地址与端口只作「现查现用」，日常 IP/端口变化不触发首次引导
+        saveConfig({ serverUrl: url, lastHostInstanceId: h.instanceId || "", projectId: h.projectId || cfg.projectId });
+        setLanState("connected", { instanceId: h.instanceId, url });
+        return url;
+    };
+    const classify = (h) => {
+        if (!h) {
+            setLanState("waiting_host");
+            return "";
+        }
+        if (h.protocolVersion !== LAN_PROTOCOL_VERSION || h.healthStage === "protocol_incompatible") {
+            setLanState("version_incompatible");
+            return "";
+        }
+        if (h.healthStage === "db_migrating" || h.healthStage === "db_unavailable") {
+            setLanState("host_starting");
+            return "";
+        }
+        if (h.healthStage === "pairing_required" || h.needsPairing) {
+            setLanState("pairing_required");
+            return "";
+        }
+        if (cfg.lockedInstanceId && h.instanceId !== cfg.lockedInstanceId) {
+            setLanState("waiting_host");
+            return "";
+        }
+        return "ok";
+    };
+    // 1. 管理员预置稳定地址（固定域名 / 企业组网），广播发现不是唯一连接方式
+    if (cfg.pinnedHostUrl) {
+        const h = await checkHealthDetailed(cfg.pinnedHostUrl, 1800);
+        if (h && classify(h) === "ok")
+            return accept(cfg.pinnedHostUrl, h);
+        if (h)
+            return "";
+    }
+    // 2. 上次成功的地址先复查，但身份仍以实例 ID 为准
+    if (cfg.serverUrl && cfg.lastHostInstanceId) {
+        const h = await checkHealthDetailed(cfg.serverUrl, 1200);
+        if (h && h.instanceId === cfg.lastHostInstanceId && classify(h) === "ok")
+            return accept(cfg.serverUrl, h);
+    }
+    // 3. 局域网发现：一个则健康检查，多个则候选列表或按锁定实例自动选择
+    const found = await discoverServers(1600, allowSubnetScan);
+    if (found.length > 0)
+        setLanState("candidate_found", { candidates: found });
+    const chosen = selectCandidate(found);
+    if (!chosen) {
+        if (lanState !== "multiple_hosts")
+            setLanState(found.length ? "network_isolated" : "waiting_host", { candidates: found });
+        return "";
+    }
+    const h = await checkHealthDetailed(chosen.url, 1800);
+    if (classify(h) !== "ok")
+        return "";
+    return accept(chosen.url, h);
+}
+/** 按已保存的四种角色决定启动路径（基线 §3 角色矩阵） */
 async function resolveTargetServer() {
     const cfg = loadConfig();
-    // 客户明确选择「使用本机内置服务」时不探测地址，换网络完全无感
-    if (cfg.preferLocal)
+    if (cfg.role === "client")
+        return await resolveSharedHost(true);
+    // 本机模式 / 本机兼主机：一台电脑单包即用，手机/PDA 要访问时同时开启局域网主机能力
+    if (cfg.role === "host_with_ui" && !cfg.shareLan)
+        saveConfig({ shareLan: true });
+    if (cfg.role === "local" || cfg.role === "host_with_ui" || cfg.role === "headless_host") {
         return await startBuiltinServer();
-    if (cfg.serverUrl && await checkHealth(cfg.serverUrl, 1200))
-        return cfg.serverUrl;
-    // IP 变化 / 换网络后自动重发现（主机名 -> UDP -> 子网扫描），找不到静默回本机，绝不弹配置窗
-    const found = await discoverServers(1600);
-    if (found.length > 0) {
-        saveConfig({ serverUrl: found[0].url });
-        return found[0].url;
     }
-    return await startBuiltinServer();
+    // 尚未完成首次引导：不自动变主机、不自动选主机，交由引导页决定
+    return "";
 }
 async function connectAndLoadWorkspace() {
     let target = "";
     try {
+        // 引导页只在首次安装 / 首次启动出现一次，后续按已保存角色直接运行
+        if (!loadConfig().setupCompleted) {
+            openServerDialog(false);
+            return "";
+        }
         target = await resolveTargetServer();
         writeStartupLog("启动成功：" + (target === builtinServerUrl ? "本机内置服务" : "共享主机") + " " + target);
     }
@@ -837,32 +1065,45 @@ async function connectAndLoadWorkspace() {
         openServerDialog(true);
         return;
     }
+    if (!target) {
+        // 发现不到服务器不是报错退出，而是进入「等待服务器」并自动重试（基线 §2.10 / §6）
+        if (lanState !== "multiple_hosts" && lanState !== "version_incompatible")
+            setLanState("waiting_host");
+        openServerDialog(false);
+        return "";
+    }
     loadWorkspaceUrl(target, target === builtinServerUrl ? "builtin" : "shared");
 }
-// 后台静默重连：离开公司自动切本机数据，回到公司自动连回共享主机，全程不弹配置窗
+// 心跳与自动重试：主机下线 / IP 变化时回到等待状态，绝不自动变成本地主（禁止事项）
 function startAutoReconnect() {
     setInterval(async () => {
-        if (isQuitting || reconnectBusy || !mainWin || mainWin.isDestroyed())
+        if (isQuitting || reconnectBusy || HOST_SERVICE_MODE)
             return;
         const cfg = loadConfig();
+        if (!cfg.setupCompleted || cfg.role !== "client")
+            return;
         reconnectBusy = true;
         try {
-            if (currentMode === "builtin" && !cfg.preferLocal) {
-                if (await tryConnectSharedHost(false, false))
-                    return;
-            }
-            else if (currentMode === "shared") {
-                const alive = currentServerUrl && await checkHealth(currentServerUrl, 900);
-                if (alive) {
+            // 建立连接后保持心跳；主机正在启动数据库 / 版本不兼容分别给出分级状态
+            if (lanState === "connected" && currentServerUrl) {
+                const h = await checkHealthDetailed(currentServerUrl, 900);
+                if (h && h.healthStage === "ready" && h.protocolVersion === LAN_PROTOCOL_VERSION) {
                     reconnectMisses = 0;
                     return;
                 }
-                reconnectMisses++;
-                if (reconnectMisses >= 2) {
-                    const url = await startBuiltinServer();
-                    loadWorkspaceUrl(url, "builtin");
+                if (h && (h.healthStage === "db_migrating" || h.healthStage === "db_unavailable")) {
+                    setLanState("host_starting");
+                    return;
+                }
+                if (h && (h.protocolVersion !== LAN_PROTOCOL_VERSION || h.healthStage === "protocol_incompatible")) {
+                    setLanState("version_incompatible");
+                    return;
                 }
             }
+            // 主机晚开机 / 每天断电 / IP 每天变化：自动重发现并恢复
+            const url = await resolveSharedHost(false);
+            if (url)
+                loadWorkspaceUrl(url, "shared");
         }
         catch (e) { }
         finally {
@@ -1027,15 +1268,17 @@ function openServerDialog(exitIfEmpty) {
     serverDlg = new electron_1.BrowserWindow({
         parent: (mainWin && mainWin.isVisible()) ? mainWin : undefined,
         modal: !!(mainWin && mainWin.isVisible()),
-        width: 480,
-        height: isMac ? 450 : 430,
-        resizable: false,
+        width: 560,
+        height: isMac ? 660 : 640,
+        minWidth: 520,
+        minHeight: 560,
+        resizable: true,
         minimizable: false,
         maximizable: false,
         backgroundColor: "#FFFFFF",
         titleBarStyle: isMac ? "hiddenInset" : "default",
         trafficLightPosition: isMac ? { x: 14, y: 14 } : undefined,
-        title: "连接 EMP 服务端",
+        title: "EMP · 首次设置 / 更改本机角色",
         webPreferences: {
             preload: path.join(__dirname, "preload.js"),
             contextIsolation: true,
@@ -1254,6 +1497,152 @@ electron_1.ipcMain.handle("desktop:host-open-data", async () => {
     return false;
 });
 electron_1.ipcMain.handle("desktop:open-mode-dialog", () => { openServerDialog(false); return true; });
+/** 管理员预置 / 安装参数 / 组策略：无图形环境不依赖引导页完成等效设置 */
+function applyInstallPolicy() {
+    const argv = process.argv.slice(1).join(" ");
+    const m = /--role=(local|host_with_ui|headless_host|client)/.exec(argv);
+    const envRole = String(process.env.EMP_ROLE || "").trim();
+    const role = m ? m[1] : (LAN_PROTO.roles.indexOf(envRole) >= 0 ? envRole : "");
+    const pinned = String(process.env.EMP_PINNED_HOST_URL || "").trim().replace(/\/+$/, "");
+    const locked = String(process.env.EMP_LOCKED_INSTANCE_ID || "").trim();
+    const dataDir = String(process.env.EMP_DATA_DIR || "").trim();
+    if (!role && !pinned && !locked && !dataDir)
+        return;
+    const next = {};
+    if (role) {
+        next.role = role;
+        next.setupCompleted = true;
+    }
+    if (pinned)
+        next.pinnedHostUrl = pinned;
+    if (locked)
+        next.lockedInstanceId = locked;
+    if (dataDir)
+        next.dataDir = dataDir;
+    saveConfig(next);
+    writeStartupLog("已应用安装参数/管理员预置：role=" + (role || "-") + " pinned=" + (pinned ? "yes" : "no") + " locked=" + (locked ? "yes" : "no"));
+}
+/** 引导完成落点（基线 §4 表格）：保存角色后不再反复询问 */
+async function finishSetup(opts) {
+    const role = String(opts.role || "");
+    if (LAN_PROTO.roles.indexOf(role) < 0)
+        return { ok: false, role: "", message: "请选择本机角色" };
+    const next = { role, setupCompleted: true };
+    if (opts.dataDir !== undefined)
+        next.dataDir = String(opts.dataDir || "").trim();
+    if (opts.pinnedHostUrl !== undefined)
+        next.pinnedHostUrl = String(opts.pinnedHostUrl || "").trim().replace(/\/+$/, "");
+    if (opts.lockedInstanceId !== undefined)
+        next.lockedInstanceId = String(opts.lockedInstanceId || "").trim();
+    if (opts.serverUrl !== undefined)
+        next.serverUrl = String(opts.serverUrl || "").trim().replace(/\/+$/, "");
+    if (opts.lastHostInstanceId !== undefined)
+        next.lastHostInstanceId = String(opts.lastHostInstanceId || "").trim();
+    if (role === "host_with_ui" || role === "headless_host")
+        next.shareLan = true;
+    if (role === "client")
+        next.preferLocal = false;
+    if (role === "local")
+        next.preferLocal = true;
+    saveConfig(next);
+    if (serverDlg && !serverDlg.isDestroyed())
+        serverDlg.close();
+    if (role === "headless_host") {
+        // 仅后台服务器：不进入登录页，直接后台常驻并注册等效自启
+        try {
+            electron_1.app.setLoginItemSettings({ openAtLogin: true, args: ["--host-service", "--silent"] });
+        }
+        catch (e) { }
+        isQuitting = true;
+        electron_1.app.relaunch({ args: ["--host-service", "--silent"] });
+        electron_1.app.quit();
+        return { ok: true, role };
+    }
+    if (role === "client" && opts.serverUrl) {
+        const url = String(opts.serverUrl || "").trim().replace(/\/+$/, "");
+        const h = await checkHealthDetailed(url, 2500);
+        if (!h) {
+            setLanState("waiting_host");
+            openServerDialog(false);
+            return { ok: true, role, message: "共享服务器暂未响应，已进入等待状态" };
+        }
+        saveConfig({ serverUrl: url, lastHostInstanceId: h.instanceId || "" });
+        setLanState("connected", { instanceId: h.instanceId, url });
+        loadWorkspaceUrl(url, "shared");
+        return { ok: true, role };
+    }
+    const target = await resolveTargetServer();
+    if (target)
+        loadWorkspaceUrl(target, target === builtinServerUrl ? "builtin" : "shared");
+    else
+        openServerDialog(false);
+    return { ok: true, role };
+}
+electron_1.ipcMain.handle("desktop:get-lan-state", () => {
+    const msg = lanMessage(lanState);
+    return { state: lanState, code: msg.code, category: msg.category, title: msg.title, detail: msg.detail };
+});
+electron_1.ipcMain.handle("desktop:lan-self-check", () => lanSelfCheck());
+electron_1.ipcMain.handle("desktop:lan-discover", () => discoverServers(1800));
+electron_1.ipcMain.handle("desktop:finish-setup", (_ev, opts) => finishSetup(opts || {}));
+electron_1.ipcMain.handle("desktop:lan-pick-host", async (_ev, rawUrl) => {
+    const url = String(rawUrl || "").trim().replace(/\/+$/, "");
+    if (!/^https?:\/\//i.test(url))
+        return { ok: false, message: "地址格式不正确" };
+    const h = await checkHealthDetailed(url, 2500);
+    if (!h)
+        return { ok: false, message: "共享服务器未响应" };
+    if (h.protocolVersion !== LAN_PROTOCOL_VERSION)
+        return { ok: false, message: "共享服务器版本与客户端不兼容，请升级" };
+    if (h.healthStage === "db_migrating" || h.healthStage === "db_unavailable")
+        return { ok: false, message: "共享服务器正在启动数据库" };
+    const cfg = loadConfig();
+    if (cfg.lockedInstanceId && h.instanceId !== cfg.lockedInstanceId)
+        return { ok: false, message: "该主机不是管理员锁定的共享服务器" };
+    saveConfig({ serverUrl: url, lastHostInstanceId: h.instanceId || "", pinnedHostUrl: cfg.pinnedHostUrl });
+    setLanState("connected", { instanceId: h.instanceId, url });
+    loadWorkspaceUrl(url, "shared");
+    return { ok: true, instanceId: h.instanceId };
+});
+electron_1.ipcMain.handle("desktop:lan-validate-data-dir", async (_ev, rawDir) => {
+    const dir = String(rawDir || "").trim();
+    if (!dir)
+        return { ok: true, recommended: true, message: "使用推荐默认路径（本机用户数据目录）" };
+    // 共享文件夹 / 网络盘禁止作为主数据库目录（禁止把数据库放在共享文件夹里多机读写）
+    if (/^\\\\|^\/Volumes\/|^\/mnt\/|^\/media\//i.test(dir)) {
+        return { ok: false, message: "请不要选择共享文件夹或网络盘，主数据只保存在唯一共享服务器上" };
+    }
+    try {
+        fs.mkdirSync(dir, { recursive: true });
+        fs.accessSync(dir, fs.constants.W_OK | fs.constants.R_OK);
+        let freeMB = 0;
+        try {
+            const st = fs.statfsSync;
+            if (st) {
+                const v = st.call(fs, dir);
+                freeMB = Math.round(v.bavail * v.bsize / 1048576);
+            }
+        }
+        catch (e) { }
+        if (freeMB > 0 && freeMB < 512)
+            return { ok: false, message: "磁盘可用空间不足（" + freeMB + " MB），请至少保留 512 MB" };
+        return { ok: true, freeMB, message: "目录可写，可用空间 " + (freeMB || "未知") + " MB" };
+    }
+    catch (e) {
+        return { ok: false, message: "该目录不可写或没有权限，请更换数据存储路径" };
+    }
+});
+electron_1.ipcMain.handle("desktop:lan-diagnostics", () => {
+    const cfg = loadConfig();
+    const report = {
+        role: cfg.role || "client", state: lanState, code: lanMessage(lanState).code,
+        protocolVersion: LAN_PROTOCOL_VERSION, instanceId: "", lastHostInstanceId: cfg.lastHostInstanceId,
+        pinnedHostUrl: cfg.pinnedHostUrl, version: electron_1.app.getVersion(), platform: process.platform,
+        time: new Date().toISOString(),
+        notes: ["复制诊断信息给管理员", "启动日志：" + STARTUP_LOG]
+    };
+    return report;
+});
 electron_1.ipcMain.handle("desktop:discover-hosts", () => discoverServers(1800));
 // 一键接入 AI Agent：客户端代劳写桥接文件与官方 MCP 配置，员工不用碰隐藏目录与 JSON
 const AI_KEY_FILE = path.join(electron_1.app.getPath("userData"), "emp-ai-key.json");
@@ -1401,6 +1790,7 @@ else {
 electron_1.app.whenReady().then(() => {
     if (!gotSingleLock)
         return;
+    applyInstallPolicy();
     if (HOST_SERVICE_MODE) {
         if (process.platform === "darwin")
             electron_1.Menu.setApplicationMenu(null);

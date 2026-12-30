@@ -17,5 +17,5 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "files": ["server.ts"]
+  "files": ["server.ts", "shared/lan-protocol.d.ts"]
 }

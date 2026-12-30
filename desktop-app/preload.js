@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 const electron_1 = require("electron");
-let cachedCfg = { serverUrl: "", language: "zh-CN", darkTitleBar: false, preferLocal: false, projectId: "", shareLan: false };
+let cachedCfg = { serverUrl: "", language: "zh-CN", darkTitleBar: false, preferLocal: false, projectId: "", shareLan: false, role: "", setupCompleted: false, lastHostInstanceId: "", lockedInstanceId: "", pinnedHostUrl: "", dataDir: "" };
 electron_1.ipcRenderer.invoke("desktop:get-config").then((c) => { cachedCfg = c || cachedCfg; }).catch(() => { });
 electron_1.contextBridge.exposeInMainWorld("EMP_DESKTOP", {
     platform: process.platform,
@@ -11,6 +11,20 @@ electron_1.contextBridge.exposeInMainWorld("EMP_DESKTOP", {
     getConfig: () => electron_1.ipcRenderer.invoke("desktop:get-config"),
     saveConfig: (cfg) => electron_1.ipcRenderer.invoke("desktop:save-config", cfg),
     openModeDialog: () => electron_1.ipcRenderer.invoke("desktop:open-mode-dialog"),
+    getLanState: () => electron_1.ipcRenderer.invoke("desktop:get-lan-state"),
+    lanSelfCheck: () => electron_1.ipcRenderer.invoke("desktop:lan-self-check"),
+    lanDiscover: () => electron_1.ipcRenderer.invoke("desktop:lan-discover"),
+    finishSetup: (opts) => electron_1.ipcRenderer.invoke("desktop:finish-setup", opts),
+    lanPickHost: (url) => electron_1.ipcRenderer.invoke("desktop:lan-pick-host", url),
+    lanDiagnostics: () => electron_1.ipcRenderer.invoke("desktop:lan-diagnostics"),
+    lanValidateDataDir: (dir) => electron_1.ipcRenderer.invoke("desktop:lan-validate-data-dir", dir),
+    onLanState: (cb) => {
+        if (typeof cb !== "function")
+            return () => { };
+        const listener = (_ev, ev) => cb(ev);
+        electron_1.ipcRenderer.on("desktop:lan-state", listener);
+        return () => electron_1.ipcRenderer.removeListener("desktop:lan-state", listener);
+    },
     discoverHosts: () => electron_1.ipcRenderer.invoke("desktop:discover-hosts"),
     localBindHost: () => electron_1.ipcRenderer.invoke("desktop:host-local-bind"),
     setShareLan: (enabled) => electron_1.ipcRenderer.invoke("desktop:set-share-lan", enabled),

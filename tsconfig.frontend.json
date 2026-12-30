@@ -20,6 +20,7 @@
     "types": []
   },
   "files": [
-    "src/app.ts"
+    "src/app.ts",
+    "shared/lan-protocol.d.ts"
   ]
 }

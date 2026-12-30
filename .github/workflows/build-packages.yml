@@ -33,6 +33,8 @@ jobs:
         run: python3 scripts/check-version.py
       - name: Verify PDA client integrity
         run: python3 scripts/check-pda.py
+      - name: Verify frozen LAN sharing protocol
+        run: python3 scripts/check-lan.py
       - name: Build compiled JS artifacts
         run: npm run build
 

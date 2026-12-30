@@ -1,0 +1,77 @@
+{
+  "protocolVersion": 1,
+  "discoveryMagic": "EMP_DISCOVER_V1",
+  "replyMagic": "EMP_HOST_V1",
+  "discoveryPort": 41234,
+  "portPolicy": "ephemeral",
+  "portPolicyNote": "共享服务器 HTTP 端口不写死，优先由系统分配空闲端口（PORT=0 或桌面 findFreePort）；防火墙按程序放行。",
+  "tableId": "emp",
+  "identityKeys": {
+    "lastHostInstanceId": "lastHostInstanceId",
+    "lockedInstanceId": "lockedInstanceId",
+    "pinnedHostUrl": "pinnedHostUrl",
+    "mobileLastHostInstanceId": "emp_mobile_host_instance",
+    "mobilePinnedHostUrl": "emp_mobile_pinned_host"
+  },
+  "roles": ["local", "host_with_ui", "headless_host", "client"],
+  "roleLabels": {
+    "local": "本机模式",
+    "host_with_ui": "本机兼主机",
+    "headless_host": "专用无头主机",
+    "client": "纯客户端"
+  },
+  "states": [
+    "self_check", "discovering", "candidate_found", "multiple_hosts",
+    "connecting", "connected", "waiting_host", "host_starting",
+    "version_incompatible", "pairing_required", "local_no_network",
+    "local_no_permission", "local_discovery_disabled", "network_isolated"
+  ],
+  "healthStages": [
+    "process_stopped", "db_unavailable", "db_migrating",
+    "pairing_required", "protocol_incompatible", "ready"
+  ],
+  "errorCodes": [
+    "NONE", "LOCAL_NO_NETWORK", "LOCAL_NO_LAN_PERMISSION",
+    "LOCAL_DISCOVERY_DISABLED", "HOST_NOT_FOUND", "HOST_NOT_STARTED",
+    "HOST_DB_STARTING", "HOST_DB_UNAVAILABLE", "HOST_VERSION_INCOMPATIBLE",
+    "HOST_PAIRING_REQUIRED", "MULTIPLE_HOSTS", "NETWORK_ISOLATED"
+  ],
+  "capabilities": [
+    "pim", "wms", "purchase_order", "ai_agent",
+    "barcode_label", "pda", "backup_restore", "diagnostics"
+  ],
+  "messages": {
+    "self_check": { "title": "正在检查本机网络", "detail": "检查网络连接、本地网络权限与发现能力。", "code": "NONE", "category": "none" },
+    "discovering": { "title": "正在寻找共享服务器", "detail": "正在局域网内搜索公司共享服务器。", "code": "NONE", "category": "none" },
+    "candidate_found": { "title": "已找到共享服务器，正在连接", "detail": "正在检查共享服务器状态。", "code": "NONE", "category": "none" },
+    "multiple_hosts": { "title": "发现多个共享服务器，请选择", "detail": "为避免写入错误的数据，请选定唯一共享服务器或联系管理员锁定实例。", "code": "MULTIPLE_HOSTS", "category": "host" },
+    "connecting": { "title": "已找到共享服务器，正在连接", "detail": "健康检查通过，正在进入工作台。", "code": "NONE", "category": "none" },
+    "connected": { "title": "已连接共享服务器", "detail": "数据只保存在共享服务器上。", "code": "NONE", "category": "none" },
+    "waiting_host": { "title": "等待共享服务器开机，自动重试中", "detail": "共享服务器可能还没开机或换了网络，本机不会自建主机，恢复后自动连接。", "code": "HOST_NOT_FOUND", "category": "host" },
+    "host_starting": { "title": "共享服务器正在启动", "detail": "共享服务器正在启动数据库，就绪后自动进入工作台。", "code": "HOST_DB_STARTING", "category": "host" },
+    "version_incompatible": { "title": "共享服务器版本与客户端不兼容，请升级", "detail": "请让管理员升级客户端或共享服务器后重试。", "code": "HOST_VERSION_INCOMPATIBLE", "category": "host" },
+    "pairing_required": { "title": "需要业务操作员或管理员配对", "detail": "请联系管理员获取一次性配对码或扫码配对。", "code": "HOST_PAIRING_REQUIRED", "category": "host" },
+    "local_no_network": { "title": "本机没有网络", "detail": "请连接公司 Wi-Fi 或网线后重试。", "code": "LOCAL_NO_NETWORK", "category": "local" },
+    "local_no_permission": { "title": "本机未授予本地网络权限", "detail": "请在系统设置中允许本应用访问本地网络，然后重试。", "code": "LOCAL_NO_LAN_PERMISSION", "category": "local" },
+    "local_discovery_disabled": { "title": "本机发现能力被禁用", "detail": "发现服务未启用，可扫码配对或使用管理员提供的地址。", "code": "LOCAL_DISCOVERY_DISABLED", "category": "local" },
+    "network_isolated": { "title": "当前网络隔离了设备，请扫码配对或使用管理员地址", "detail": "企业 Wi-Fi 隔离或跨网段时，用二维码配对、稳定域名或管理员预置地址连接。", "code": "NETWORK_ISOLATED", "category": "local" }
+  },
+  "healthMessages": {
+    "process_stopped": "共享服务器尚未开机",
+    "db_unavailable": "共享服务器已启动但数据库未就绪",
+    "db_migrating": "共享服务器正在启动数据库",
+    "pairing_required": "需要业务操作员或管理员配对",
+    "protocol_incompatible": "共享服务器版本与客户端不兼容，请升级",
+    "ready": "共享服务器正常"
+  },
+  "forbidden": [
+    "找不到共享服务器时自动变成本机主机",
+    "发现多个共享服务器时静默选一个写入",
+    "把裸 IP 作为客户端唯一缓存身份",
+    "把共享文件夹里的数据库文件作为多机共享方案",
+    "客户端直连数据库",
+    "把注册账号或云登录作为安装/连接前置步骤",
+    "员工电脑分支出现选择本机数据存储路径",
+    "日常 IP/端口变化触发首次引导页"
+  ]
+}

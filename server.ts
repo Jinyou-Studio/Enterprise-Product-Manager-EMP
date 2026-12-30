@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/// <reference path="./shared/lan-protocol.d.ts" />
 export {};
 "use strict";
 
@@ -50,10 +51,13 @@ import * as path from "path";
 import * as crypto from "crypto";
 
 const ROOT = __dirname;
-const PORT = Number(process.env.PORT || 8080);
+// HTTP 端口不写死：PORT=0 或端口被占用时由系统分配空闲端口，listen 回调回填实际端口
+let PORT = Number(process.env.PORT === undefined ? 8080 : process.env.PORT);
 const HOST = process.env.HOST || "127.0.0.1";
 const DISCOVERY_PORT = Number(process.env.DISCOVERY_PORT || 41234);
 const DISCOVERY_MAGIC = "EMP_DISCOVER_V1";
+const LAN_PROTOCOL_VERSION = 1;
+const LAN_CAPABILITIES: EMPLan.Capability[] = ["pim", "wms", "purchase_order", "ai_agent", "barcode_label", "pda", "backup_restore", "diagnostics"];
 const TABLE_ID = "emp";
 const APP_VERSION = (() => {
   try { return fs.readFileSync(path.join(ROOT, "VERSION"), "utf8").trim() || "0.0.1"; }
@@ -128,6 +132,29 @@ let pairCodePlain = "";
 let PROJECT_ID = "";
 let conflictUntil = 0;
 const ACTIVE_INSTANCE = crypto.randomUUID();
+/* 主机启动顺序（基线 §6）：先 listen -> 检查数据库 -> 完成迁移 -> API 就绪 -> 才广播 */
+let HOST_READY = false;
+let HOST_HEALTH_STAGE: EMPLan.HealthStage = "db_unavailable";
+function hostHealthStage(): EMPLan.HealthStage {
+  if (!HOST_READY) return HOST_HEALTH_STAGE;
+  if (needsPairing()) return "pairing_required";
+  return "ready";
+}
+function needsPairing(): boolean {
+  // 仅对外共享（HOST 绑定到 0.0.0.0）且未完成配对时才要求配对；本机模式不要求。
+  // 配对是可选增强，绝不作为安装 / 连接的前置门槛。
+  return !!(hostState && !hostState.paired && HOST !== "127.0.0.1" && HOST !== "localhost");
+}
+/* 数据库可用性检查：目录可写且核心数据文件可读；迁移中/不可用时绝不对外宣告可用 */
+function checkDatabaseReady(): EMPLan.HealthStage {
+  try {
+    if (!fs.existsSync(DATA_DIR)) return "db_unavailable";
+    fs.accessSync(DATA_DIR, fs.constants.W_OK | fs.constants.R_OK);
+    const cache = path.join(DATA_DIR, "products.json");
+    if (fs.existsSync(cache)) JSON.parse(fs.readFileSync(cache, "utf8") || "[]");
+    return "ready";
+  } catch (e) { return "db_unavailable"; }
+}
 const INDEX_FILE = path.join(ROOT, "index.html");
 const CLIENT_DOWNLOAD_URL = String(process.env.CLIENT_DOWNLOAD_URL || "").trim();
 const CLIENT_PACKAGE_RULES = [
@@ -1392,10 +1419,13 @@ function ensureDailySnapshot() {
 }
 function startDiscoveryResponder() {
   if (process.env.DISABLE_DISCOVERY === "1" || HOST === "127.0.0.1" || HOST === "localhost") return;
+  // 只有 API 就绪（数据库可用、迁移完成）后才允许宣告/应答，避免客户端连到半启动主机
+  if (!HOST_READY) { console.log("[发现] 主机尚未就绪，暂不对外广播"); return; }
   try {
     const sock = dgram.createSocket({ type: "udp4", reuseAddr: true });
     const activePrefix = "EMP_ACTIVE " + PROJECT_ID + " ";
     const announceActive = () => {
+      if (!HOST_READY) return;
       try { sock.send(Buffer.from(activePrefix + ACTIVE_INSTANCE), DISCOVERY_PORT, "255.255.255.255", () => {}); } catch (e) {}
     };
     sock.on("error", err => {
@@ -1414,15 +1444,23 @@ function startDiscoveryResponder() {
         return;
       }
       if (text !== DISCOVERY_MAGIC) return;
-      const reply = Buffer.from(JSON.stringify({
+      if (!HOST_READY) return; // 启动顺序第 5 步之前不回应发现请求
+      const announce: EMPLan.HostAnnounce = {
         magic: "EMP_HOST_V1",
+        instanceId: ACTIVE_INSTANCE,
+        displayName: os.hostname(),
+        protocolVersion: LAN_PROTOCOL_VERSION,
+        port: PORT,
+        hostname: os.hostname(),
+        ips: getLanIps(),
+        needsPairing: needsPairing(),
+        capabilities: LAN_CAPABILITIES,
+        healthStage: hostHealthStage(),
         tableId: TABLE_ID,
         projectId: PROJECT_ID,
-        version: APP_VERSION,
-        hostname: os.hostname(),
-        port: PORT,
-        ips: getLanIps()
-      }));
+        version: APP_VERSION
+      };
+      const reply = Buffer.from(JSON.stringify(announce));
       sock.send(reply, rinfo.port, rinfo.address, () => {});
     });
     sock.bind(DISCOVERY_PORT, () => {
@@ -2983,7 +3021,24 @@ const server = http.createServer(async (req, res) => {
     }
     if (pathname === "/api/health" && method === "GET") {
       const cache = readJson(CACHE_FILE, []);
-      return send(res, 200, { ok: true, tableId: TABLE_ID, projectId: PROJECT_ID, version: APP_VERSION, build: APP_BUILD, hostname: os.hostname(), cachedRecords: cache.length, time: stamp() });
+      const stage = hostHealthStage();
+      // 客户端携带协议版本号；不兼容时明确返回分级，让旧客户端提示升级而不是崩溃
+      const clientProto = Number(url.searchParams.get("protocolVersion") || LAN_PROTOCOL_VERSION);
+      const compatible = clientProto === LAN_PROTOCOL_VERSION;
+      const body: EMPLan.HealthResponse = {
+        // ok 只表示「服务与数据库就绪、协议兼容」；需要配对是可选增强，不影响服务可用性判定
+        ok: HOST_READY && HOST_HEALTH_STAGE === "ready" && compatible,
+        instanceId: ACTIVE_INSTANCE,
+        displayName: os.hostname(),
+        protocolVersion: LAN_PROTOCOL_VERSION,
+        healthStage: compatible ? stage : "protocol_incompatible",
+        needsPairing: needsPairing(),
+        capabilities: LAN_CAPABILITIES,
+        version: APP_VERSION, build: APP_BUILD, hostname: os.hostname(),
+        port: PORT, tableId: TABLE_ID, projectId: PROJECT_ID,
+        cachedRecords: cache.length, time: stamp()
+      };
+      return send(res, 200, body);
     }
 
     // 客户端安装包下载：仅从外置 client-packages 目录按白名单 id 提供，客户无需访问 GitHub
@@ -3053,6 +3108,11 @@ const server = http.createServer(async (req, res) => {
         pairedAccount: hostState.pairedAccount || "",
         hostname: os.hostname(),
         version: APP_VERSION,
+        instanceId: ACTIVE_INSTANCE,
+        protocolVersion: LAN_PROTOCOL_VERSION,
+        healthStage: hostHealthStage(),
+        capabilities: LAN_CAPABILITIES,
+        port: PORT,
         lanUrl: lanUrl(),
         dataDir: DATA_DIR,
         shareConfig: hostState.shareConfig
@@ -4030,9 +4090,16 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
+  const addr = server.address();
+  if (addr && typeof addr === "object") PORT = addr.port; // PORT=0 时回填系统分配的空闲端口
+  // 主机启动顺序：listen -> 检查数据库 -> 迁移 -> API 就绪 -> 才广播
+  HOST_HEALTH_STAGE = "db_migrating";
+  HOST_HEALTH_STAGE = checkDatabaseReady();
+  HOST_READY = HOST_HEALTH_STAGE === "ready";
   ensureDailySnapshot();
   setInterval(ensureDailySnapshot, 6 * 3600 * 1000).unref();
-  startDiscoveryResponder();
+  if (HOST_READY) startDiscoveryResponder();
+  else console.warn("[发现] 数据库未就绪，暂不对外广播（客户端将看到「共享服务器正在启动」）");
   const nets = require("os").networkInterfaces();
   const ips: string[] = [];
   Object.keys(nets).forEach(name => {
@@ -4047,7 +4114,8 @@ server.listen(PORT, HOST, () => {
   console.log(" 数据目录：" + DATA_DIR);
   console.log(" 本机访问：http://localhost:" + PORT);
   ips.forEach(ip => console.log(" 局域网访问：http://" + ip + ":" + PORT));
-  console.log(" 局域网自动发现：UDP 端口 " + DISCOVERY_PORT + " 已开启");
+  console.log(" 局域网自动发现：UDP 端口 " + DISCOVERY_PORT + (HOST_READY ? " 已开启" : " 未开启（数据库未就绪）"));
+  console.log(" 协议版本：" + LAN_PROTOCOL_VERSION + " · 实例 ID：" + ACTIVE_INSTANCE + " · 健康分级：" + hostHealthStage());
   console.log(" 按 Ctrl+C 停止服务");
   console.log("============================================================");
 });

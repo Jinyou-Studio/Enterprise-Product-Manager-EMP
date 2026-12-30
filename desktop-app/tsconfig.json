@@ -17,5 +17,5 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "files": ["main.ts", "preload.ts", "host-preload.ts", "ai-quick-lib.ts"]
+  "files": ["main.ts", "preload.ts", "host-preload.ts", "ai-quick-lib.ts", "../shared/lan-protocol.d.ts"]
 }
