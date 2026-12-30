@@ -880,6 +880,7 @@ interface State {
     categories: [],
     tags: [],
     suppliers: [],
+    shelves: [],
     productExt: {},
     savedViews: [],
     monthlyBills: {},
@@ -928,7 +929,7 @@ interface State {
     ovTrend: "updates",
     weather: null,
     /* Catalog filters */
-    query: "", catId: "", tagId: "", currency: "", owner: "",
+    query: "", catId: "", tagId: "", shelfId: "", currency: "", owner: "",
     minPrice: "", maxPrice: "", minComp: "",
     chkLow: false, chkOut: false, chkMissingImg: false, chkNoOwner: false,
     sortField: "", sortDir: "asc",
@@ -1012,11 +1013,33 @@ interface State {
       categoryId: raw && raw.categoryId ? String(raw.categoryId) : "",
       tagIds: raw && Array.isArray(raw.tagIds) ? raw.tagIds.slice() : [],
       supplierId: raw && raw.supplierId ? String(raw.supplierId) : "",
+      shelfId: raw && raw.shelfId ? String(raw.shelfId) : "",
       stock: raw && isFinite(Number(raw.stock)) ? Math.max(0, Math.round(Number(raw.stock))) : 0,
       safetyStock: raw && isFinite(Number(raw.safetyStock)) ? Math.max(0, Math.round(Number(raw.safetyStock))) : 10
     };
   }
   function getCatById(id?: Dyn){ return (state.meta.categories || []).find(function(c: Dyn){ return c.id === id; }) || null; }
+  function getShelfById(id?: Dyn){ return (state.meta.shelves || []).find(function(c: Dyn){ return c.id === id; }) || null; }
+  /* 货架展示：编码为主，仓库/区域与名称作为辅助提示。x 可为产品记录、复合键或 ext 对象 */
+  function shelfInfoOf(x?: Dyn){
+    var sid = "";
+    if(x && typeof x === "object" && ("shelfId" in x || "categoryId" in x || "stock" in x)) sid = String(x.shelfId || "");
+    else sid = getExt(x).shelfId;
+    var sh = getShelfById(sid);
+    if(!sh) return { id:"", code:"", name:"", zone:"", label:"", title:"" };
+    var code = String(sh.code || "").trim(), name = String(sh.name || "").trim(), zone = String(sh.zone || "").trim();
+    return {
+      id: String(sh.id || ""), code: code, name: name, zone: zone,
+      label: code || name || "未命名货架",
+      title: [code, name, zone].filter(Boolean).join(" · ")
+    };
+  }
+  function shelfPillHtml(x?: Dyn){
+    var sh = shelfInfoOf(x);
+    return sh.code || sh.name
+      ? '<span class="shelf-pill" title="'+esc(sh.title)+'">'+esc(sh.label)+'</span>'
+      : '<span class="shelf-none" title="未分配货架">—</span>';
+  }
   function getTagById(id?: Dyn){ return (state.meta.tags || []).find(function(t: Dyn){ return t.id === id; }) || null; }
   function getSupById(id?: Dyn){ return (state.meta.suppliers || []).find(function(s: Dyn){ return s.id === id; }) || null; }
   function toChineseRmb(amount?: Dyn){
@@ -1662,7 +1685,7 @@ interface State {
   }
 
   function rebuildFilterOptions(){
-    var cur = state.currency, own = state.owner, catId = state.catId, tagId = state.tagId;
+    var cur = state.currency, own = state.owner, catId = state.catId, tagId = state.tagId, shelfId = state.shelfId;
     var currencies: Dyn = [], owners: Dyn = [], units: Dyn = [], hasBlankOwner = false;
     state.all.forEach(function(r: Dyn){
       if(r["成本货币"] && currencies.indexOf(r["成本货币"]) < 0) currencies.push(r["成本货币"]);
@@ -1676,6 +1699,9 @@ interface State {
     $("tagFilter").innerHTML = '<option value="">全部标签</option>' +
       (state.meta.tags || []).map(function(t: Dyn){ return '<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>'; }).join("");
     $("tagFilter").value = tagId;
+    $("shelfFilter").innerHTML = '<option value="">全部货架</option><option value="__NONE__">未分配货架</option>' +
+      (state.meta.shelves || []).map(function(c: Dyn){ return '<option value="'+esc(c.id)+'">'+esc(String(c.code || c.name || "未命名"))+'</option>'; }).join("");
+    $("shelfFilter").value = shelfId;
     $("currencyFilter").innerHTML = '<option value="">全部货币</option>' +
       currencies.map(function(c: Dyn){ return '<option value="'+esc(c)+'">'+esc(c)+'</option>'; }).join("");
     $("currencyFilter").value = currencies.indexOf(cur) >= 0 ? cur : "";
@@ -2660,13 +2686,15 @@ interface State {
     state.filtered = state.all.filter(function(r: Dyn){
       var ext = getExt(r), st = getStockStatus(ext), comp = calcCompleteness(r);
       if(q){
-        var cat = getCatById(ext.categoryId);
-        var hay = [r["产品货号"],r["产品中文名称"],r["SKU号"],r["产品规格"],r["负责人"],r["小包装"],r["装箱规格"],r["备注"],cat?cat.name:""].join(" ").toLowerCase();
+        var cat = getCatById(ext.categoryId), sh = shelfInfoOf(ext);
+        var hay = [r["产品货号"],r["产品中文名称"],r["SKU号"],r["产品规格"],r["负责人"],r["小包装"],r["装箱规格"],r["备注"],cat?cat.name:"",sh.code,sh.name,sh.zone].join(" ").toLowerCase();
         if(hay.indexOf(q) < 0) return false;
       }
       if(state.catId === "__NONE__"){ if(ext.categoryId) return false; }
       else if(state.catId && ext.categoryId !== state.catId) return false;
       if(state.tagId && ext.tagIds.indexOf(state.tagId) < 0) return false;
+      if(state.shelfId === "__NONE__"){ if(ext.shelfId) return false; }
+      else if(state.shelfId && ext.shelfId !== state.shelfId) return false;
       if(state.currency && r["成本货币"] !== state.currency) return false;
       if(state.owner === "__EMPTY__"){ if(r["负责人"]) return false; }
       else if(state.owner && r["负责人"] !== state.owner) return false;
@@ -2723,6 +2751,7 @@ interface State {
     if(state.query.trim()) chips.push({k:"query", l:"搜索：" + state.query.trim()});
     if(state.catId){ var c = getCatById(state.catId); chips.push({k:"cat", l:"分类：" + (state.catId==="__NONE__" ? "未分配" : (c?c.name:state.catId))}); }
     if(state.tagId){ var t = getTagById(state.tagId); chips.push({k:"tag", l:"标签：" + (t?t.name:state.tagId)}); }
+    if(state.shelfId){ var shc = getShelfById(state.shelfId); chips.push({k:"shelf", l:"货架：" + (state.shelfId==="__NONE__" ? "未分配" : (shc ? (shc.code || shc.name) : state.shelfId))}); }
     if(state.currency) chips.push({k:"currency", l:"货币：" + state.currency});
     if(state.owner) chips.push({k:"owner", l:"负责人：" + (state.owner==="__EMPTY__"?"未填写":state.owner)});
     if(state.minPrice !== "" || state.maxPrice !== "") chips.push({k:"price", l:"成本：" + (state.minPrice||"0") + "–" + (state.maxPrice||"∞")});
@@ -2835,6 +2864,7 @@ interface State {
               : '<span style="font-size:11.5px;color:var(--ink-3)">单款（无独立 SKU）</span>') +
             '<div style="font-size:12px;color:var(--ink-2);margin-top:2px">'+esc(r["产品规格"])+'</div>' +
           '</td>' +
+          '<td>'+shelfPillHtml(ext)+'</td>' +
           '<td class="num">'+priceCellHtml(r["产品成本价"], r["成本货币"], r["成本单位"])+'</td>' +
           '<td><span class="stock-pill '+st.cls+'">'+ext.stock+' / '+ext.safetyStock+'</span></td>' +
           '<td><span class="prog-wrap"><span class="prog-track"><span class="prog-fill '+pCls+'" style="width:'+comp+'%"></span></span><span class="prog-text">'+comp+'%</span></span></td>' +
@@ -2891,6 +2921,7 @@ interface State {
           '<div style="font-size:12px;font-weight:600;color:var(--ink)">'+esc(skuPreview)+'</div>' +
           '<div style="font-size:11.5px;color:var(--ink-3);margin-top:2px">点击左侧「'+list.length+' 个 SKU」'+(isExp?"收起":"展开查看每条规格与库存")+'</div>' +
         '</td>' +
+        '<td>'+shelfPillHtml(ext0)+'</td>' +
         '<td class="num">'+priceRangeHtml+'<div style="font-size:11px;color:var(--ink-3)">/ '+esc(r["成本单位"]||"—")+'</div></td>' +
         '<td><span class="stock-pill '+stCls0+'">共 '+totalSt+'</span></td>' +
         '<td><span class="prog-wrap"><span class="prog-track"><span class="prog-fill '+pCls0+'" style="width:'+avgComp+'%"></span></span><span class="prog-text">'+avgComp+'%</span></span></td>' +
@@ -2915,6 +2946,7 @@ interface State {
             '</div></td>' +
             '<td><div class="cell-code" style="margin-top:0"><span>'+esc(item["SKU号"] || "—")+'</span>'+(item["SKU号"]?'<button class="copy-mini" type="button" data-copy="'+esc(item["SKU号"])+'" aria-label="复制 SKU">'+COPY_SVG+'</button>':'')+'</div>' +
               '<div style="font-size:12px;color:var(--ink-2);margin-top:2px">'+esc(item["产品规格"])+'</div></td>' +
+            '<td>'+shelfPillHtml(iExt)+'</td>' +
             '<td class="num">'+priceCellHtml(item["产品成本价"], item["成本货币"], item["成本单位"])+'</td>' +
             '<td><span class="stock-pill '+iSt.cls+'">'+iExt.stock+' / '+iExt.safetyStock+'</span></td>' +
             '<td><span class="prog-wrap"><span class="prog-track"><span class="prog-fill '+iPCls+'" style="width:'+iComp+'%"></span></span><span class="prog-text">'+iComp+'%</span></span></td>' +
@@ -2967,6 +2999,7 @@ interface State {
           '<h3 class="gallery-title">'+esc(r["产品中文名称"])+'</h3>' +
           '<div class="cell-code"><span>'+esc(code)+(list.length>1?(' · '+list.length+' 个 SKU'):(r["SKU号"]?(' · '+r["SKU号"]):''))+'</span><button class="copy-mini" type="button" data-copy="'+esc(code)+'">'+COPY_SVG+'</button></div>' +
           '<div class="tag-row"><span class="stock-pill '+st.cls+'">库存 '+totalStock+'</span>' +
+            shelfPillHtml(getExt(r)) +
             (list.length > 1 ? '<span class="cat-pill" style="background:var(--accent-soft);color:var(--accent)">多 SKU</span>' : '') +
             (!mainUrl ? '<span class="sev-tag high">缺主图</span>' : '') +
             (!skuUrl ? '<span class="sev-tag mid">缺SKU图</span>' : '') +
@@ -2994,6 +3027,7 @@ interface State {
         '<div class="m-card-grid">' +
           '<div><span class="m-k">SKU / 规格</span><span class="m-v">'+esc(r["SKU号"] || "单款")+' · '+esc(r["产品规格"])+'</span></div>' +
           '<div><span class="m-k">库存状态</span><span class="m-v"><span class="stock-pill '+st.cls+'">'+ext.stock+' / '+ext.safetyStock+'</span></span></div>' +
+          '<div><span class="m-k">货架 / 库位</span><span class="m-v">'+shelfPillHtml(ext)+'</span></div>' +
         '</div>' +
         '<div class="m-card-foot">' +
           '<div class="gallery-price">'+esc(r["成本货币"]||"")+' '+esc(isFinite(r["产品成本价"])?formatPrice(r["产品成本价"]):"待核价")+'<small>/'+esc(r["成本单位"]||"—")+'</small></div>' +
@@ -3031,17 +3065,19 @@ interface State {
      VIEW 3: 分类与标签
      ========================================================= */
   function renderTaxonomy(){
-    var isCat = state.taxTab === "categories";
+    var isCat = state.taxTab === "categories", isShelf = state.taxTab === "shelves";
     document.querySelectorAll("[data-tax-tab]").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-tax-tab") === state.taxTab); });
     $("taxCatPane").hidden = !isCat;
-    $("taxTagPane").hidden = isCat;
-    $("addTaxBtn").textContent = isCat ? "＋ 新增分类" : "＋ 新增标签";
+    $("taxTagPane").hidden = isCat || isShelf;
+    $("taxShelfPane").hidden = !isShelf;
+    $("addTaxBtn").textContent = isShelf ? "＋ 新增货架" : (isCat ? "＋ 新增分类" : "＋ 新增标签");
     $("addTaxBtn").hidden = isReadOnly();
 
-    var catCnt: Record<string, Dyn> = {}, tagCnt: Record<string, Dyn> = {};
+    var catCnt: Record<string, Dyn> = {}, tagCnt: Record<string, Dyn> = {}, shelfCnt: Record<string, Dyn> = {};
     state.all.forEach(function(r: Dyn){
       var ext = getExt(r);
       if(ext.categoryId) catCnt[ext.categoryId] = (catCnt[ext.categoryId] || 0) + 1;
+      if(ext.shelfId) shelfCnt[ext.shelfId] = (shelfCnt[ext.shelfId] || 0) + 1;
       ext.tagIds.forEach(function(tid: Dyn){ tagCnt[tid] = (tagCnt[tid] || 0) + 1; });
     });
 
@@ -3064,6 +3100,19 @@ interface State {
           (!ro ? '<button class="op-btn" type="button" data-edit-tag="'+esc(t.id)+'">编辑</button><button class="op-btn danger" type="button" data-del-tag="'+esc(t.id)+'">删除</button>' : '') +
         '</td></tr>';
     }).join("") || '<tr><td colspan="4" style="text-align:center;padding:28px;color:var(--ink-3)">暂无标签</td></tr>';
+
+    $("shelfTableBody").innerHTML = (state.meta.shelves || []).map(function(sh: Dyn){
+      var cnt = shelfCnt[sh.id] || 0;
+      return '<tr><td><span class="shelf-pill" title="'+esc(sh.name || "")+'">'+esc(sh.code || "未命名")+'</span></td>' +
+        '<td><strong>'+esc(sh.name || "—")+'</strong></td>' +
+        '<td style="color:var(--ink-2)">'+esc(sh.zone || "—")+(sh.levels ? ' · '+esc(String(sh.levels))+' 层' : '')+'</td>' +
+        '<td style="color:var(--ink-2)">'+esc(sh.note || "—")+'</td>' +
+        '<td class="tabular">'+cnt+' 款</td>' +
+        '<td style="text-align:right;white-space:nowrap">' +
+          '<button class="op-btn accent" type="button" data-filter-shelf="'+esc(sh.id)+'">查看产品</button>' +
+          (!ro ? '<button class="op-btn" type="button" data-edit-shelf="'+esc(sh.id)+'">编辑</button><button class="op-btn danger" type="button" data-del-shelf="'+esc(sh.id)+'">删除</button>' : '') +
+        '</td></tr>';
+    }).join("") || '<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--ink-3)">暂无货架，点右上角「＋ 新增货架」建立库位档案</td></tr>';
   }
 
   /* =========================================================
@@ -3099,6 +3148,253 @@ interface State {
         '<td class="tabular" style="color:'+(target>0 && x.st.code!=="ok" ? "var(--amber)" : "var(--ink-3)")+'">'+(x.st.code!=="ok" ? ("建议补 +" + target) : "—")+'</td>' +
         '<td style="text-align:right;white-space:nowrap">' + ops + '</td></tr>';
     }).join("") : '<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--ink-3)">'+(warnOnly ? "太棒了，当前没有低库存或缺货产品" : "暂无产品记录")+'</td></tr>';
+  }
+
+  /* =========================================================
+     零依赖 QR Code 编码器（ISO/IEC 18004 Model 2 · 字节模式 · 纠错 M）
+     供标签预览、系统打印 PDF 与蓝牙位图三条离线路径共用，不引入任何运行时依赖
+     ========================================================= */
+  var QR_ECC_PER_BLOCK = [0,10,16,26,18,24,16,18,22,22,26,30,22,22,24,24,28,28,26,26,26,26,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28];
+  var QR_NUM_BLOCKS   = [0,1,1,1,2,2,4,4,4,5,5,5,8,9,9,10,10,11,13,14,16,17,17,18,20,21,23,25,26,28,29,31,33,35,37,38,40,43,45,47,49];
+  function qrGfMul(x: Dyn, y: Dyn){
+    var z = 0;
+    for(var i = 7; i >= 0; i--){
+      z = (z << 1) ^ ((z >>> 7) * 0x11D);
+      z ^= ((y >>> i) & 1) * x;
+    }
+    return z & 0xFF;
+  }
+  function qrDivisor(degree: Dyn){
+    var result: Dyn = [];
+    for(var i = 0; i < degree - 1; i++) result.push(0);
+    result.push(1);
+    var root = 1;
+    for(var j = 0; j < degree; j++){
+      for(var k = 0; k < result.length; k++){
+        result[k] = qrGfMul(result[k], root);
+        if(k + 1 < result.length) result[k] ^= result[k + 1];
+      }
+      root = qrGfMul(root, 0x02);
+    }
+    return result;
+  }
+  function qrRemainder(data: Dyn, divisor: Dyn){
+    var result: Dyn = divisor.map(function(){ return 0; });
+    data.forEach(function(b: Dyn){
+      var factor = b ^ result.shift();
+      result.push(0);
+      divisor.forEach(function(c: Dyn, i: number){ result[i] ^= qrGfMul(c, factor); });
+    });
+    return result;
+  }
+  function qrRawModules(ver: Dyn){
+    var result = (16 * ver + 128) * ver + 64;
+    if(ver >= 2){
+      var numAlign = Math.floor(ver / 7) + 2;
+      result -= (25 * numAlign - 10) * numAlign - 55;
+      if(ver >= 7) result -= 36;
+    }
+    return result;
+  }
+  function qrDataCodewords(ver: Dyn){ return Math.floor(qrRawModules(ver) / 8) - QR_ECC_PER_BLOCK[ver] * QR_NUM_BLOCKS[ver]; }
+  function qrAppendBits(bits: Dyn, val: Dyn, len: Dyn){
+    for(var i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+  }
+  function qrUtf8Bytes(text: Dyn){ return Array.from(new TextEncoder().encode(String(text))); }
+  function qrChooseVersion(bytes: Dyn){
+    for(var ver = 1; ver <= 40; ver++){
+      var cap = qrDataCodewords(ver) * 8;
+      var need = 4 + (ver <= 9 ? 8 : 16) + bytes.length * 8;
+      if(need <= cap) return ver;
+    }
+    throw new Error("二维码内容过长，请缩短产品信息");
+  }
+  function qrMakeCodewords(text: Dyn){
+    var bytes = qrUtf8Bytes(text), ver = qrChooseVersion(bytes);
+    var bits: Dyn = [], cap = qrDataCodewords(ver) * 8;
+    qrAppendBits(bits, 4, 4);
+    qrAppendBits(bits, bytes.length, ver <= 9 ? 8 : 16);
+    bytes.forEach(function(b: Dyn){ qrAppendBits(bits, b, 8); });
+    qrAppendBits(bits, 0, Math.min(4, cap - bits.length));
+    qrAppendBits(bits, 0, (8 - bits.length % 8) % 8);
+    var data: Dyn = [];
+    for(var i = 0; i < bits.length; i += 8){
+      var v = 0;
+      for(var j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+      data.push(v);
+    }
+    for(var k = 0; data.length < qrDataCodewords(ver); k++) data.push(k % 2 === 0 ? 0xEC : 0x11);
+    var blocks = QR_NUM_BLOCKS[ver], eccLen = QR_ECC_PER_BLOCK[ver];
+    var raw = Math.floor(qrRawModules(ver) / 8);
+    var numShort = blocks - raw % blocks, shortLen = Math.floor(raw / blocks);
+    var divisor = qrDivisor(eccLen), outBlocks: Dyn = [], pos = 0;
+    for(var b2 = 0; b2 < blocks; b2++){
+      var dl = shortLen - eccLen + (b2 >= numShort ? 1 : 0);
+      var dat = data.slice(pos, pos + dl); pos += dl;
+      outBlocks.push(dat.concat(qrRemainder(dat, divisor)));
+    }
+    var all: Dyn = [];
+    for(var j2 = 0; j2 <= shortLen - eccLen; j2++){
+      for(var b3 = 0; b3 < blocks; b3++){
+        if(j2 < shortLen - eccLen || b3 >= numShort) all.push(outBlocks[b3][j2]);
+      }
+    }
+    for(var e = 0; e < eccLen; e++){
+      for(var b4 = 0; b4 < blocks; b4++){
+        all.push(outBlocks[b4][shortLen - eccLen + (b4 >= numShort ? 1 : 0) + e]);
+      }
+    }
+    return { ver: ver, codewords: all };
+  }
+  function qrMaskBit(m: Dyn, x: Dyn, y: Dyn){
+    switch(m){
+      case 0: return (x + y) % 2 === 0;
+      case 1: return y % 2 === 0;
+      case 2: return x % 3 === 0;
+      case 3: return (x + y) % 3 === 0;
+      case 4: return (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0;
+      case 5: return (x * y) % 2 + (x * y) % 3 === 0;
+      case 6: return ((x * y) % 2 + (x * y) % 3) % 2 === 0;
+      default: return ((x + y) % 2 + (x * y) % 3) % 2 === 0;
+    }
+  }
+  function qrMatrix(text: Dyn){
+    var made = qrMakeCodewords(text), ver = made.ver, codewords = made.codewords;
+    var size = ver * 4 + 17, mods: Dyn = [], fn: Dyn = [];
+    for(var y = 0; y < size; y++){
+      mods[y] = []; fn[y] = [];
+      for(var x = 0; x < size; x++){ mods[y][x] = false; fn[y][x] = false; }
+    }
+    function setFn(x2: Dyn, y2: Dyn, dark: Dyn){ mods[y2][x2] = !!dark; fn[y2][x2] = true; }
+    function drawFinder(cx: Dyn, cy: Dyn){
+      for(var dy = -4; dy <= 4; dy++) for(var dx = -4; dx <= 4; dx++){
+        var xx = cx + dx, yy = cy + dy, dist = Math.max(Math.abs(dx), Math.abs(dy));
+        if(xx >= 0 && xx < size && yy >= 0 && yy < size) setFn(xx, yy, dist !== 2 && dist !== 4);
+      }
+    }
+    function drawAlign(cx: Dyn, cy: Dyn){
+      for(var dy = -2; dy <= 2; dy++) for(var dx = -2; dx <= 2; dx++)
+        setFn(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    }
+    for(var i = 0; i < size; i++){ setFn(6, i, i % 2 === 0); setFn(i, 6, i % 2 === 0); }
+    drawFinder(3, 3); drawFinder(size - 4, 3); drawFinder(3, size - 4);
+    var positions: Dyn = [6];
+    if(ver > 1){
+      var numAlign = Math.floor(ver / 7) + 2;
+      var stepN = (ver === 32) ? 26 : Math.ceil((ver * 4 + numAlign * 2 + 1) / (numAlign * 2 - 2)) * 2;
+      for(var p = size - 7; positions.length < numAlign; p -= stepN) positions.splice(1, 0, p);
+      for(var a = 0; a < positions.length; a++) for(var b = 0; b < positions.length; b++){
+        var near = (a === 0 && b === 0) || (a === 0 && b === positions.length - 1) || (a === positions.length - 1 && b === 0);
+        if(!near) drawAlign(positions[a], positions[b]);
+      }
+    }
+    function drawFormat(mask: Dyn){
+      var data = mask, rem = data;
+      for(var q = 0; q < 10; q++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+      var bits = ((data << 10) | rem) ^ 0x5412;
+      for(var j = 0; j <= 5; j++) setFn(8, j, ((bits >>> j) & 1) !== 0);
+      setFn(8, 7, ((bits >>> 6) & 1) !== 0); setFn(8, 8, ((bits >>> 7) & 1) !== 0);
+      setFn(7, 8, ((bits >>> 8) & 1) !== 0);
+      for(var k = 9; k < 15; k++) setFn(14 - k, 8, ((bits >>> k) & 1) !== 0);
+      for(var m = 0; m < 8; m++) setFn(size - 1 - m, 8, ((bits >>> m) & 1) !== 0);
+      for(var n = 8; n < 15; n++) setFn(8, size - 15 + n, ((bits >>> n) & 1) !== 0);
+      setFn(8, size - 8, true);
+    }
+    function drawVersion(){
+      if(ver < 7) return;
+      var rv = ver;
+      for(var q2 = 0; q2 < 12; q2++) rv = (rv << 1) ^ ((rv >>> 11) * 0x1F25);
+      var vb = ver << 12 | rv;
+      for(var j3 = 0; j3 < 18; j3++){
+        var bit = ((vb >>> j3) & 1) !== 0, aa = size - 11 + j3 % 3, bb = Math.floor(j3 / 3);
+        setFn(aa, bb, bit); setFn(bb, aa, bit);
+      }
+    }
+    function drawCodewords(mask: Dyn){
+      var i = 0, upward = true;
+      for(var right = size - 1; right >= 1; right -= 2){
+        if(right === 6) right = 5;
+        for(var vert = 0; vert < size; vert++){
+          var yy2 = upward ? size - 1 - vert : vert;
+          for(var j4 = 0; j4 < 2; j4++){
+            var xx2 = right - j4;
+            if(fn[yy2][xx2]) continue;
+            var dark = ((codewords[i >>> 3] >>> (7 - (i & 7))) & 1) !== 0;
+            if(qrMaskBit(mask, xx2, yy2)) dark = !dark;
+            mods[yy2][xx2] = dark;
+            i++;
+          }
+        }
+        upward = !upward;
+      }
+    }
+    function penalty(){
+      var score = 0;
+      for(var y2 = 0; y2 < size; y2++){
+        var run = 1, last = mods[y2][0];
+        for(var x2 = 1; x2 < size; x2++){
+          if(mods[y2][x2] === last){ run++; if(run === 5) score += 3; else if(run > 5) score++; }
+          else { run = 1; last = mods[y2][x2]; }
+        }
+      }
+      for(var x3 = 0; x3 < size; x3++){
+        var run2 = 1, last2 = mods[0][x3];
+        for(var y3 = 1; y3 < size; y3++){
+          if(mods[y3][x3] === last2){ run2++; if(run2 === 5) score += 3; else if(run2 > 5) score++; }
+          else { run2 = 1; last2 = mods[y3][x3]; }
+        }
+      }
+      for(var y4 = 0; y4 < size - 1; y4++) for(var x4 = 0; x4 < size - 1; x4++){
+        var c = mods[y4][x4];
+        if(c === mods[y4][x4+1] && c === mods[y4+1][x4] && c === mods[y4+1][x4+1]) score += 3;
+      }
+      var dark = 0;
+      for(var y5 = 0; y5 < size; y5++) for(var x5 = 0; x5 < size; x5++) if(mods[y5][x5]) dark++;
+      score += Math.floor(Math.abs(dark * 20 / (size * size) - 10)) * 10;
+      return score;
+    }
+    drawVersion(); drawFormat(0);
+    var best = 0, bestScore = Infinity;
+    for(var mask = 0; mask < 8; mask++){
+      drawCodewords(mask); drawFormat(mask);
+      var sc = penalty();
+      if(sc < bestScore){ bestScore = sc; best = mask; }
+    }
+    drawCodewords(best); drawFormat(best);
+    return { size: size, mods: mods };
+  }
+  function qrSvg(text: Dyn, px?: Dyn){
+    var m = qrMatrix(text), q = 4, n = m.size + q * 2, parts: Dyn = [];
+    for(var y = 0; y < m.size; y++) for(var x = 0; x < m.size; x++)
+      if(m.mods[y][x]) parts.push("M" + (x + q) + " " + (y + q) + "h1v1h-1z");
+    var w = px || 120;
+    return '<svg viewBox="0 0 '+n+' '+n+'" width="'+w+'" height="'+w+'" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="产品二维码">' +
+      '<rect width="'+n+'" height="'+n+'" fill="#fff"/><path d="'+parts.join("")+'" fill="#000"/></svg>';
+  }
+  function qrDrawCanvas(ctx: Dyn, text: Dyn, x: Dyn, y: Dyn, box: Dyn){
+    var m = qrMatrix(text), q = 4, n = m.size + q * 2, cell = box / n;
+    ctx.fillStyle = "#FFFFFF"; ctx.fillRect(x, y, box, box);
+    ctx.fillStyle = "#000000";
+    for(var yy = 0; yy < m.size; yy++) for(var xx = 0; xx < m.size; xx++) if(m.mods[yy][xx])
+      ctx.fillRect(Math.round(x + (xx + q) * cell), Math.round(y + (yy + q) * cell), Math.max(1, Math.ceil(cell)), Math.max(1, Math.ceil(cell)));
+  }
+  function shelfTextOf(r?: Dyn){
+    var sh = shelfInfoOf(r);
+    return sh.code ? ("货架 " + sh.code) : "货架 未分配";
+  }
+  function labelQrValueOf(r?: Dyn, mode?: Dyn){
+    if(mode === "card"){
+      var sh = shelfInfoOf(r);
+      return ["EMP", String(r["产品货号"] || ""), String(r["SKU号"] || ""), sh.code, String(r["产品中文名称"] || "")].join("|");
+    }
+    return barcodeValueOf(r);
+  }
+  function labelFlags(){
+    return {
+      showName: $("lblShowName").checked, showSpec: $("lblShowSpec").checked,
+      showPrice: $("lblShowPrice").checked, showQr: $("lblShowQr").checked,
+      showShelf: $("lblShowShelf").checked, qrMode: $("lblQrMode").value
+    };
   }
 
   /* =========================================================
@@ -3192,7 +3488,7 @@ interface State {
     var list = (keys || []).map(findRecord).filter(Boolean);
     if(!list.length){ toast("请先选择要打印条码的产品或 SKU", "error"); return; }
     state.labelKeys = list.map(recordKeyOf);
-    $("labelModalSub").textContent = "已选 " + list.length + " 个 SKU · 自动生成通用 Code 128 条码";
+    $("labelModalSub").textContent = "已选 " + list.length + " 个 SKU · Code 128 条码 + 二维码 + 货架库位";
     $("lblCustomWrap").hidden = $("lblSizePreset").value !== "custom";
     renderLabelPreview();
     openOverlay("labelOverlay");
@@ -3200,10 +3496,11 @@ interface State {
   function renderLabelPreview(){
     var sz = getLabelSizeMm();
     var copies = Math.max(1, Math.min(200, Math.round(Number($("lblCopiesAll").value) || 1)));
-    var showName = $("lblShowName").checked, showSpec = $("lblShowSpec").checked, showPrice = $("lblShowPrice").checked;
+    var fl = labelFlags(), showName = fl.showName, showSpec = fl.showSpec, showPrice = fl.showPrice;
     var recs = (state.labelKeys || []).map(findRecord).filter(Boolean);
     var pxW = Math.round(sz.w * 4.2), pxH = Math.round(sz.h * 4.2);
-    var barH = Math.max(26, Math.round(pxH * (showName || showSpec ? 0.44 : 0.62)));
+    var barH = Math.max(26, Math.round(pxH * (showName || showSpec ? 0.40 : 0.56)));
+    var qrPx = Math.max(26, Math.round(Math.min(pxH * 0.44, pxW * 0.34)));
 
     $("lblTotalHint").textContent = recs.length + " 款 SKU × " + copies + " 份 = 共 " + (recs.length * copies) + " 张（" + sz.w + " × " + sz.h + " mm）";
     $("lblPreviewStage").innerHTML = recs.map(function(r: Dyn){
@@ -3213,7 +3510,11 @@ interface State {
       return '<div class="lbl-sheet" style="width:'+pxW+'px;height:'+pxH+'px">' +
         (showName ? '<div class="lbl-title">'+esc(r["产品中文名称"])+'</div>' : '') +
         (showSpec && specStr ? '<div class="lbl-spec">'+esc(specStr)+'</div>' : '') +
-        '<div class="lbl-bc">' + renderBarcodeSvg(bcVal, barH, false) + '</div>' +
+        '<div class="lbl-codes">' +
+          '<div class="lbl-bc">' + renderBarcodeSvg(bcVal, barH, false) + '</div>' +
+          (fl.showQr ? '<div class="lbl-qr" style="width:'+qrPx+'px;height:'+qrPx+'px">'+qrSvg(labelQrValueOf(r, fl.qrMode), qrPx)+'</div>' : '') +
+        '</div>' +
+        (fl.showShelf ? '<div class="lbl-shelf">'+esc(shelfTextOf(r))+'</div>' : '') +
         '<div class="lbl-foot"><span>'+esc(bcVal)+'</span>'+(priceStr?'<span>'+esc(priceStr)+'</span>':'<span>'+esc(r["产品货号"])+'</span>')+'</div>' +
       '</div>';
     }).join("");
@@ -3222,7 +3523,7 @@ interface State {
   function sysPrintLabels(){
     var sz = getLabelSizeMm();
     var copies = Math.max(1, Math.min(200, Math.round(Number($("lblCopiesAll").value) || 1)));
-    var showName = $("lblShowName").checked, showSpec = $("lblShowSpec").checked, showPrice = $("lblShowPrice").checked;
+    var fl = labelFlags(), showName = fl.showName, showSpec = fl.showSpec, showPrice = fl.showPrice;
     var recs = (state.labelKeys || []).map(findRecord).filter(Boolean);
     if(!recs.length) return;
     var pages: Dyn = [];
@@ -3231,10 +3532,13 @@ interface State {
       var specStr = [r["SKU号"] ? ("SKU:" + r["SKU号"]) : "", r["产品规格"]].filter(Boolean).join(" · ");
       var priceStr = (showPrice && isFinite(Number(r["产品成本价"])) && r["产品成本价"] !== "") ? ((r["成本货币"]||"RMB") + " " + formatPrice(r["产品成本价"])) : "";
       var barH = Math.max(24, Math.round(sz.h * 1.45));
+      var qrMm = Math.max(6, Math.min(sz.h * 0.42, sz.w * 0.33));
       var one = '<div class="lbl-page">' +
         (showName ? '<div class="t">'+esc(r["产品中文名称"])+'</div>' : '') +
         (showSpec && specStr ? '<div class="s">'+esc(specStr)+'</div>' : '') +
-        '<div class="b">' + renderBarcodeSvg(bcVal, barH, false) + '</div>' +
+        '<div class="c"><div class="b">' + renderBarcodeSvg(bcVal, barH, false) + '</div>' +
+          (fl.showQr ? '<div class="q" style="width:'+qrMm+'mm;height:'+qrMm+'mm">'+qrSvg(labelQrValueOf(r, fl.qrMode), 100)+'</div>' : '') + '</div>' +
+        (fl.showShelf ? '<div class="sh">'+esc(shelfTextOf(r))+'</div>' : '') +
         '<div class="f"><span>'+esc(bcVal)+'</span><span>'+esc(priceStr || r["产品货号"])+'</span></div>' +
       '</div>';
       for(var c = 0; c < copies; c++) pages.push(one);
@@ -3246,7 +3550,10 @@ interface State {
       '.lbl-page:last-child{page-break-after:auto;break-after:auto}' +
       '.t{font-size:8.5pt;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}' +
       '.s{font-size:7pt;color:#222;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}' +
-      '.b{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}.b svg{width:100%;height:100%;display:block}' +
+      '.c{flex:1;display:flex;align-items:center;justify-content:center;gap:1mm;min-height:0}' +
+      '.b{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;min-height:0}.b svg{width:100%;height:100%;display:block}' +
+      '.q{flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden}.q svg{width:100%;height:100%;display:block;shape-rendering:crispEdges}' +
+      '.sh{font-size:7pt;font-weight:700;color:#000;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
       '.f{display:flex;justify-content:space-between;font-size:7pt;font-weight:700;font-variant-numeric:tabular-nums}' +
       '</style></head><body>' + pages.join("") + '</body></html>';
     var oldF = document.getElementById("poPrintFrame"); if(oldF && oldF.parentNode) oldF.parentNode.removeChild(oldF);
@@ -3311,7 +3618,8 @@ interface State {
         $("bleConnectBtn").disabled = false; $("bleConnectBtn").textContent = state.bleChar ? "重连蓝牙" : "连接蓝牙打印机";
       });
   }
-  function renderLabelToMonoBitmap(r: Dyn, sz: Dyn, dpi: Dyn, showName: Dyn, showSpec: Dyn, showPrice?: Dyn){
+  function renderLabelToMonoBitmap(r: Dyn, sz: Dyn, dpi: Dyn, showName: Dyn, showSpec: Dyn, showPrice?: Dyn, opts?: Dyn){
+    var fl2 = opts || {}, showQr = !!fl2.showQr, showShelf = !!fl2.showShelf, qrMode = fl2.qrMode || "barcode";
     var wPx = Math.floor(sz.w * dpi / 25.4 / 8) * 8;
     var hPx = Math.max(80, Math.round(sz.h * dpi / 25.4));
     var cv = document.createElement("canvas"); cv.width = wPx; cv.height = hPx;
@@ -3333,9 +3641,18 @@ interface State {
       y += specSz + 4;
     }
     var footSz = Math.max(13, Math.round(hPx * 0.09));
-    var bcH = Math.max(32, hPx - y - footSz - Math.round(hPx * 0.09));
-    var bcVal = drawBarcodeToCanvas(ctx, barcodeValueOf(r), pad, y, wPx - pad * 2, bcH);
+    var shelfSz = Math.max(12, Math.round(hPx * 0.078));
+    var shelfH = showShelf ? shelfSz + 3 : 0;
+    var bcH = Math.max(26, hPx - y - footSz - shelfH - Math.round(hPx * 0.09));
+    var qrBox = showQr ? Math.min(bcH, Math.round(wPx * 0.36)) : 0;
+    var bcVal = drawBarcodeToCanvas(ctx, barcodeValueOf(r), pad, y, wPx - pad * 2 - (qrBox ? qrBox + 6 : 0), bcH);
+    if(qrBox) qrDrawCanvas(ctx, labelQrValueOf(r, qrMode), wPx - pad - qrBox, y + Math.max(0, Math.round((bcH - qrBox) / 2)), qrBox);
     y += bcH + 3;
+    if(showShelf){
+      ctx.font = "bold " + shelfSz + 'px "Noto Sans SC",sans-serif';
+      ctx.fillText(shelfTextOf(r), wPx / 2, y, wPx - pad * 2);
+      y += shelfSz + 3;
+    }
     ctx.font = "bold " + footSz + 'px "Noto Sans Mono","DejaVu Sans Mono",monospace';
     var pTxt = (showPrice && isFinite(Number(r["产品成本价"])) && r["产品成本价"] !== "") ? ("  " + (r["成本货币"]||"RMB") + formatPrice(r["产品成本价"])) : "";
     ctx.fillText(bcVal + pTxt, wPx / 2, y, wPx - pad * 2);
@@ -3355,8 +3672,8 @@ interface State {
     }
     return { wPx:wPx, hPx:hPx, bytesW:bytesW, raw:raw };
   }
-  function buildBlePrintBytes(r: Dyn, sz: Dyn, dpi: Dyn, proto: Dyn, copies: Dyn, showName: Dyn, showSpec: Dyn, showPrice?: Dyn){
-    var bmp = renderLabelToMonoBitmap(r, sz, dpi, showName, showSpec, showPrice);
+  function buildBlePrintBytes(r: Dyn, sz: Dyn, dpi: Dyn, proto: Dyn, copies: Dyn, showName: Dyn, showSpec: Dyn, showPrice?: Dyn, opts?: Dyn){
+    var bmp = renderLabelToMonoBitmap(r, sz, dpi, showName, showSpec, showPrice, opts);
     var enc = new TextEncoder();
     if(proto === "cpcl"){
       var hex = "";
@@ -3399,7 +3716,7 @@ interface State {
     var chain: Promise<unknown> = Promise.resolve();
     recs.forEach(function(r: Dyn){
       chain = chain.then(function(){
-        var bytes = buildBlePrintBytes(r, sz, dpi, proto, copies, $("lblShowName").checked, $("lblShowSpec").checked, $("lblShowPrice").checked);
+        var bytes = buildBlePrintBytes(r, sz, dpi, proto, copies, $("lblShowName").checked, $("lblShowSpec").checked, $("lblShowPrice").checked, labelFlags());
         return sendBleChunks(state.bleChar, bytes);
       });
     });
@@ -5769,9 +6086,12 @@ interface State {
       (state.meta.categories || []).map(function(c: Dyn){ return '<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>'; }).join("");
     $("f_ext_supplier").innerHTML = '<option value="">未绑定供应商</option>' +
       (state.meta.suppliers || []).map(function(s: Dyn){ return '<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>'; }).join("");
-    var ext0 = rec ? getExt(rec) : { categoryId:"", supplierId:"", tagIds:[], stock:0, safetyStock:10 };
+    $("f_ext_shelf").innerHTML = '<option value="">未分配货架</option>' +
+      (state.meta.shelves || []).map(function(sh: Dyn){ return '<option value="'+esc(sh.id)+'">'+esc(String(sh.code || sh.name || "未命名"))+(sh.name && sh.name !== sh.code ? (' · '+esc(sh.name)) : '')+'</option>'; }).join("");
+    var ext0 = rec ? getExt(rec) : { categoryId:"", supplierId:"", shelfId:"", tagIds:[], stock:0, safetyStock:10 };
     $("f_ext_category").value = ext0.categoryId;
     $("f_ext_supplier").value = ext0.supplierId;
+    $("f_ext_shelf").value = ext0.shelfId;
     state.formTagIds = ext0.tagIds.slice();
     renderFormTagPicker();
 
@@ -5838,7 +6158,7 @@ interface State {
     }
     $("formAlert").classList.remove("show");
 
-    var catId = $("f_ext_category").value, supId = $("f_ext_supplier").value, tagIds = state.formTagIds.slice();
+    var catId = $("f_ext_category").value, supId = $("f_ext_supplier").value, shelfId = $("f_ext_shelf").value, tagIds = state.formTagIds.slice();
     var built = rows.map(function(rw: Dyn){
       var sPrice = String(rw.price == null ? "" : rw.price).trim();
       var rec = Object.assign({}, shared, {
@@ -5855,7 +6175,7 @@ interface State {
         rk: rk,
         rec: rec,
         ext: {
-          categoryId: catId, supplierId: supId, tagIds: tagIds,
+          categoryId: catId, supplierId: supId, shelfId: shelfId, tagIds: tagIds,
           stock: Math.max(0, Math.round(Number(rw.stock) || 0)),
           safetyStock: Math.max(0, Math.round(Number(rw.safetyStock) || 0))
         }
@@ -5927,6 +6247,7 @@ interface State {
       ["产品规格", r["产品规格"]],
       ["产品标签", tagHtml, false, true],
       ["负责人", r["负责人"] || "—"],
+      ["货架 / 库位", shelfInfoOf(r).title || "未分配"],
       ["资料完整度", calcCompleteness(r) + "%"],
       ["小包装", r["小包装"] || "—"],
       ["装箱规格", r["装箱规格"] || "—"],
@@ -6023,6 +6344,10 @@ interface State {
       $("batchEditTitle").textContent = "批量修改分类";
       $("batchEditBody").innerHTML = '<div class="f-item"><label for="beCat">选择目标分类</label><select id="beCat"><option value="">取消分类（未分配）</option>' +
         (state.meta.categories||[]).map(function(c: Dyn){ return '<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>'; }).join("") + '</select></div>';
+    }else if(mode === "shelf"){
+      $("batchEditTitle").textContent = "批量设置货架库位";
+      $("batchEditBody").innerHTML = '<div class="f-item"><label for="beShelf">目标货架</label><select id="beShelf"><option value="">取消货架（未分配）</option>' +
+        (state.meta.shelves||[]).map(function(sh: Dyn){ return '<option value="'+esc(sh.id)+'">'+esc(String(sh.code || sh.name || "未命名"))+(sh.zone ? (' · '+esc(sh.zone)) : '')+'</option>'; }).join("") + '</select></div>';
     }else if(mode === "owner"){
       $("batchEditTitle").textContent = "批量修改负责人";
       $("batchEditBody").innerHTML = '<div class="f-item"><label for="beOwner">目标负责人</label><input id="beOwner" type="text" list="ownerSuggestions" placeholder="输入负责人姓名（留空可清除）…"></div>';
@@ -6065,6 +6390,16 @@ interface State {
       });
       return;
     }
+    if(mode === "shelf"){
+      var shid = $("beShelf").value, shObj = getShelfById(shid);
+      codes.forEach(function(c: string){ var ext = getExt(c); ext.shelfId = shid; state.meta.productExt[c] = ext; });
+      saveMetaStore().then(function(){
+        return recordAudit({ category:"product", type:"编辑", code:"批量(" + codes.length + ")", name:codes.slice(0,2).join("、"), change:"货架 → " + (shObj ? (shObj.code || shObj.name) : "未分配"), detail:"批量设置货架库位" });
+      }).then(function(){
+        state.selected.clear(); closeOverlay("batchEditOverlay"); renderCurrentPage(); toast("已批量设置 " + codes.length + " 款产品货架");
+      });
+      return;
+    }
     var updates: Dyn = [], changeSummary = "", catType = "product", auditType = "编辑", detail = "";
     if(mode === "owner"){
       var owner = $("beOwner").value.trim();
@@ -6099,13 +6434,19 @@ interface State {
   function openTaxModal(mode: Dyn, id?: Dyn){
     if(isReadOnly()) return;
     state.taxEditMode = mode; state.taxEditId = id || null;
-    var isCat = mode === "cat";
-    var item = id ? (isCat ? getCatById(id) : getTagById(id)) : null;
-    $("taxTitle").textContent = (item ? "编辑" : "新增") + (isCat ? "分类" : "标签");
-    $("taxName").value = item ? item.name : "";
+    var isCat = mode === "cat", isShelf = mode === "shelf";
+    var item = id ? (isCat ? getCatById(id) : (isShelf ? getShelfById(id) : getTagById(id))) : null;
+    $("taxTitle").textContent = (item ? "编辑" : "新增") + (isShelf ? "货架库位" : (isCat ? "分类" : "标签"));
+    $("taxNameLabel").innerHTML = isShelf ? '货架名称<span class="req">*</span>' : '名称<span class="req">*</span>';
+    $("taxName").value = item ? (item.name || item.code || "") : "";
     $("taxDesc").value = (item && item.desc) ? item.desc : "";
     $("taxDescField").hidden = !isCat;
-    $("taxColorField").hidden = isCat;
+    $("taxColorField").hidden = isCat || isShelf;
+    $("taxShelfFields").hidden = !isShelf;
+    $("taxShelfCode").value = (item && item.code) ? item.code : "";
+    $("taxShelfZone").value = (item && item.zone) ? item.zone : "";
+    $("taxShelfLevel").value = (item && item.levels) ? String(item.levels) : "";
+    $("taxShelfNote").value = (item && item.note) ? item.note : "";
     state.taxEditColor = (item && item.color) ? item.color : TAG_COLORS[0];
     $("taxColorSwatches").innerHTML = TAG_COLORS.map(function(c){
       return '<button class="swatch-btn'+(c===state.taxEditColor?" active":"")+'" type="button" style="background:'+c+'" data-swatch="'+c+'" aria-label="颜色 '+c+'"></button>';
@@ -6118,6 +6459,25 @@ interface State {
     e.preventDefault();
     var name = $("taxName").value.trim();
     if(!name){ $("taxError").textContent = "请填写名称"; $("taxError").classList.add("show"); return; }
+    if(state.taxEditMode === "shelf"){
+      var code = $("taxShelfCode").value.trim();
+      if(!code){ $("taxError").textContent = "请填写货架编码"; $("taxError").classList.add("show"); return; }
+      var shelves = state.meta.shelves || (state.meta.shelves = []);
+      if(shelves.some(function(x: Dyn){ return x.id !== state.taxEditId && String(x.code || "").toLowerCase() === code.toLowerCase(); })){
+        $("taxError").textContent = "货架编码「" + code + "」已存在"; $("taxError").classList.add("show"); return;
+      }
+      var lv = Math.max(0, Math.min(99, Math.round(Number($("taxShelfLevel").value) || 0)));
+      var shObj = { id: state.taxEditId || ("shelf_" + Date.now()), code: code, name: name,
+        zone: $("taxShelfZone").value.trim(), levels: lv, note: $("taxShelfNote").value.trim() };
+      if(state.taxEditId){
+        var si = shelves.findIndex(function(x: Dyn){ return x.id === state.taxEditId; });
+        if(si >= 0) shelves[si] = shObj;
+      }else shelves.push(shObj);
+      saveMetaStore().then(function(){
+        closeOverlay("taxOverlay"); rebuildFilterOptions(); renderCurrentPage(); toast("已保存货架库位");
+      }).catch(function(err){ $("taxError").textContent = err.message; $("taxError").classList.add("show"); });
+      return;
+    }
     var isCat = state.taxEditMode === "cat";
     var list = isCat ? state.meta.categories : state.meta.tags;
     if(state.taxEditId){
@@ -6391,11 +6751,11 @@ interface State {
 
   /* 筛选重置与保存视图 */
   function resetCatalogFilters(){
-    state.query=""; state.catId=""; state.tagId=""; state.currency=""; state.owner="";
+    state.query=""; state.catId=""; state.tagId=""; state.shelfId=""; state.currency=""; state.owner="";
     state.minPrice=""; state.maxPrice=""; state.minComp="";
     state.chkLow=false; state.chkOut=false; state.chkMissingImg=false; state.chkNoOwner=false;
     state.sortField=""; state.sortDir="asc"; state.page=1;
-    $("searchInput").value=""; $("catFilter").value=""; $("tagFilter").value="";
+    $("searchInput").value=""; $("catFilter").value=""; $("tagFilter").value=""; $("shelfFilter").value="";
     $("currencyFilter").value=""; $("ownerFilter").value=""; $("sortSelect").value="";
     $("minPriceInput").value=""; $("maxPriceInput").value=""; $("minCompInput").value="";
     $("chkLowStock").checked=false; $("chkOutStock").checked=false; $("chkMissingImg").checked=false; $("chkNoOwner").checked=false;
@@ -6406,12 +6766,12 @@ interface State {
     var v = (state.meta.savedViews || []).find(function(x: Dyn){ return x.id === id; });
     if(!v || !v.filters) return;
     var f = v.filters;
-    state.query = f.query || ""; state.catId = f.catId || ""; state.tagId = f.tagId || "";
+    state.query = f.query || ""; state.catId = f.catId || ""; state.tagId = f.tagId || ""; state.shelfId = f.shelfId || "";
     state.currency = f.currency || ""; state.owner = f.owner || "";
     state.minPrice = f.minPrice || ""; state.maxPrice = f.maxPrice || ""; state.minComp = f.minComp || "";
     state.chkLow = !!f.chkLow; state.chkOut = !!f.chkOut; state.chkMissingImg = !!f.chkMissingImg; state.chkNoOwner = !!f.chkNoOwner;
     state.page = 1;
-    $("searchInput").value = state.query; $("catFilter").value = state.catId; $("tagFilter").value = state.tagId;
+    $("searchInput").value = state.query; $("catFilter").value = state.catId; $("tagFilter").value = state.tagId; $("shelfFilter").value = state.shelfId;
     $("currencyFilter").value = state.currency; $("ownerFilter").value = state.owner;
     $("minPriceInput").value = state.minPrice; $("maxPriceInput").value = state.maxPrice; $("minCompInput").value = state.minComp;
     $("chkLowStock").checked = state.chkLow; $("chkOutStock").checked = state.chkOut;
@@ -9463,6 +9823,7 @@ interface State {
   });
   $("catFilter").addEventListener("change", function(e){ state.catId = e.target.value; state.page = 1; applyCatalogView(); });
   $("tagFilter").addEventListener("change", function(e){ state.tagId = e.target.value; state.page = 1; applyCatalogView(); });
+  $("shelfFilter").addEventListener("change", function(e){ state.shelfId = e.target.value; state.page = 1; applyCatalogView(); });
   $("currencyFilter").addEventListener("change", function(e){ state.currency = e.target.value; state.page = 1; applyCatalogView(); });
   $("ownerFilter").addEventListener("change", function(e){ state.owner = e.target.value; state.page = 1; applyCatalogView(); });
   $("sortSelect").addEventListener("change", function(e){ var p = e.target.value.split(":"); state.sortField=p[0]||""; state.sortDir=p[1]||"asc"; state.page=1; applyCatalogView(); });
@@ -9483,7 +9844,7 @@ interface State {
     state.meta.savedViews = state.meta.savedViews || [];
     state.meta.savedViews.push({
       id:"view_" + Date.now(), name:name.trim(),
-      filters:{ query:state.query, catId:state.catId, tagId:state.tagId, currency:state.currency, owner:state.owner, minPrice:state.minPrice, maxPrice:state.maxPrice, minComp:state.minComp, chkLow:state.chkLow, chkOut:state.chkOut, chkMissingImg:state.chkMissingImg, chkNoOwner:state.chkNoOwner }
+      filters:{ query:state.query, catId:state.catId, tagId:state.tagId, shelfId:state.shelfId, currency:state.currency, owner:state.owner, minPrice:state.minPrice, maxPrice:state.maxPrice, minComp:state.minComp, chkLow:state.chkLow, chkOut:state.chkOut, chkMissingImg:state.chkMissingImg, chkNoOwner:state.chkNoOwner }
     });
     saveViewsStore().then(function(){ rebuildFilterOptions(); toast("已保存筛选视图：" + name.trim()); });
   });
@@ -9503,6 +9864,7 @@ interface State {
     if(k==="query"){ state.query=""; $("searchInput").value=""; }
     else if(k==="cat"){ state.catId=""; $("catFilter").value=""; }
     else if(k==="tag"){ state.tagId=""; $("tagFilter").value=""; }
+    else if(k==="shelf"){ state.shelfId=""; $("shelfFilter").value=""; }
     else if(k==="currency"){ state.currency=""; $("currencyFilter").value=""; }
     else if(k==="owner"){ state.owner=""; $("ownerFilter").value=""; }
     else if(k==="price"){ state.minPrice=""; state.maxPrice=""; $("minPriceInput").value=""; $("maxPriceInput").value=""; }
@@ -9567,13 +9929,14 @@ interface State {
   });
   $("batchBarcodeBtn").addEventListener("click", function(){ openLabelPrintModal(Array.from(state.selected)); });
   $("batchCatBtn").addEventListener("click", function(){ openBatchEdit("cat"); });
+  $("batchShelfBtn").addEventListener("click", function(){ openBatchEdit("shelf"); });
   $("batchOwnerBtn").addEventListener("click", function(){ openBatchEdit("owner"); });
   $("batchPriceBtn").addEventListener("click", function(){ openBatchEdit("price"); });
   $("batchDelete").addEventListener("click", function(){ openDeleteConfirm(Array.from(state.selected)); });
 
   /* 子视图标签切换与点击委托 */
   document.querySelectorAll("[data-tax-tab]").forEach(function(b){ b.addEventListener("click", function(){ state.taxTab = b.getAttribute("data-tax-tab"); renderTaxonomy(); }); });
-  $("addTaxBtn").addEventListener("click", function(){ openTaxModal(state.taxTab === "categories" ? "cat" : "tag"); });
+  $("addTaxBtn").addEventListener("click", function(){ openTaxModal(state.taxTab === "shelves" ? "shelf" : (state.taxTab === "categories" ? "cat" : "tag")); });
   document.querySelectorAll("[data-inv-tab]").forEach(function(b){ b.addEventListener("click", function(){ state.invTab = b.getAttribute("data-inv-tab"); renderInventory(); }); });
   $("invSearchInput").addEventListener("input", function(e){ state.invQuery = e.target.value; renderInventory(); });
   $("invRestockOrderBtn").addEventListener("click", function(){
@@ -10729,6 +11092,20 @@ interface State {
     if(fc){ state.catId = fc.getAttribute("data-filter-cat"); $("catFilter").value = state.catId; navigateTo("catalog"); return; }
     var ft = e.target.closest("button[data-filter-tag]");
     if(ft){ state.tagId = ft.getAttribute("data-filter-tag"); $("tagFilter").value = state.tagId; navigateTo("catalog"); return; }
+    var fs = e.target.closest("button[data-filter-shelf]");
+    if(fs){ state.shelfId = fs.getAttribute("data-filter-shelf"); $("shelfFilter").value = state.shelfId; navigateTo("catalog"); return; }
+    var es = e.target.closest("button[data-edit-shelf]"); if(es){ openTaxModal("shelf", es.getAttribute("data-edit-shelf")); return; }
+    var ds = e.target.closest("button[data-del-shelf]");
+    if(ds){
+      var shid = ds.getAttribute("data-del-shelf");
+      if(state.all.some(function(r: Dyn){ return getExt(r).shelfId === shid; })) return toast("该货架下仍有产品，请先调整产品货架后再删除", "error");
+      state.meta.shelves = (state.meta.shelves || []).filter(function(x: Dyn){ return x.id !== shid; });
+      Object.keys(state.meta.productExt || {}).forEach(function(k){
+        if(state.meta.productExt[k] && state.meta.productExt[k].shelfId === shid) state.meta.productExt[k].shelfId = "";
+      });
+      saveMetaStore().then(function(){ rebuildFilterOptions(); renderCurrentPage(); toast("已删除货架"); });
+      return;
+    }
 
     var ec = e.target.closest("button[data-edit-cat]"); if(ec){ openTaxModal("cat", ec.getAttribute("data-edit-cat")); return; }
     var et = e.target.closest("button[data-edit-tag]"); if(et){ openTaxModal("tag", et.getAttribute("data-edit-tag")); return; }
@@ -10952,7 +11329,7 @@ interface State {
   /* 标签打印中心 & 扫码出入库事件 */
   $("lblSizePreset").addEventListener("change", function(){ $("lblCustomWrap").hidden = $("lblSizePreset").value !== "custom"; renderLabelPreview(); });
   ["lblCustomW","lblCustomH","lblCopiesAll"].forEach(function(id){ $(id).addEventListener("input", renderLabelPreview); });
-  ["lblShowName","lblShowSpec","lblShowPrice"].forEach(function(id){ $(id).addEventListener("change", renderLabelPreview); });
+  ["lblShowName","lblShowSpec","lblShowPrice","lblShowQr","lblShowShelf","lblQrMode"].forEach(function(id){ $(id).addEventListener("change", renderLabelPreview); });
   $("sysPrintLabelBtn").addEventListener("click", sysPrintLabels);
   $("bleConnectBtn").addEventListener("click", connectBlePrinter);
   $("blePrintBtn").addEventListener("click", blePrintLabels);

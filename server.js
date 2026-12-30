@@ -880,6 +880,7 @@ const DEFAULT_META = {
     categories: [],
     tags: [],
     suppliers: [],
+    shelves: [],
     productExt: {},
     savedViews: [],
     monthlyBills: {},
@@ -925,6 +926,7 @@ function loadMeta() {
             categories: Array.isArray(m.categories) ? m.categories : DEFAULT_META.categories.slice(),
             tags: Array.isArray(m.tags) ? m.tags : DEFAULT_META.tags.slice(),
             suppliers: Array.isArray(m.suppliers) ? m.suppliers : DEFAULT_META.suppliers.slice(),
+            shelves: Array.isArray(m.shelves) ? m.shelves : DEFAULT_META.shelves.slice(),
             productExt: m.productExt && typeof m.productExt === "object" ? m.productExt : {},
             savedViews: Array.isArray(m.savedViews) ? m.savedViews : [],
             monthlyBills: m.monthlyBills && typeof m.monthlyBills === "object" ? m.monthlyBills : {},
@@ -2022,6 +2024,7 @@ function enrichProductView(rec, meta, allRecords) {
     ext = ext || {};
     const cat = (m.categories || []).find((c) => c.id === ext.categoryId);
     const sup = (m.suppliers || []).find((s) => s.id === ext.supplierId);
+    const shelf = (m.shelves || []).find((s) => s.id === ext.shelfId);
     const tagNames = (Array.isArray(ext.tagIds) ? ext.tagIds : [])
         .map((id) => (m.tags || []).find((t) => t.id === id))
         .filter(Boolean)
@@ -2032,6 +2035,9 @@ function enrichProductView(rec, meta, allRecords) {
         _categoryId: ext.categoryId || "",
         _supplier: sup ? sup.name : "",
         _supplierId: ext.supplierId || "",
+        _shelf: shelf ? String(shelf.name || "") : "",
+        _shelfCode: shelf ? String(shelf.code || "") : "",
+        _shelfId: ext.shelfId || "",
         _tags: tagNames,
         _stock: Number(ext.stock) || 0,
         _safetyStock: ext.safetyStock !== undefined ? Number(ext.safetyStock) : 10
@@ -2040,12 +2046,19 @@ function enrichProductView(rec, meta, allRecords) {
 function applyProductExtMeta(extKey, body) {
     if (!body || typeof body !== "object")
         return false;
-    const hasAny = ["categoryId", "categoryName", "supplierId", "supplierName", "tagIds", "stock", "safetyStock"]
+    const hasAny = ["categoryId", "categoryName", "supplierId", "supplierName", "shelfId", "shelfCode", "tagIds", "stock", "safetyStock"]
         .some(k => body[k] !== undefined);
     if (!hasAny)
         return false;
     const meta = loadMeta();
-    const cur = Object.assign({ categoryId: "", tagIds: [], supplierId: "", stock: 0, safetyStock: 10 }, meta.productExt[extKey] || {});
+    const cur = Object.assign({ categoryId: "", tagIds: [], supplierId: "", shelfId: "", stock: 0, safetyStock: 10 }, meta.productExt[extKey] || {});
+    if (body.shelfId !== undefined)
+        cur.shelfId = String(body.shelfId || "");
+    else if (body.shelfCode) {
+        const sh = meta.shelves.find(x => String(x.code || "").toLowerCase() === String(body.shelfCode).trim().toLowerCase());
+        if (sh)
+            cur.shelfId = String(sh.id);
+    }
     if (body.categoryId !== undefined)
         cur.categoryId = String(body.categoryId || "");
     else if (body.categoryName) {
@@ -2231,7 +2244,7 @@ function doAdjustInventory(user, body) {
     if (!code || !Number.isFinite(qty) || qty < 0)
         throw httpErr(400, "请输入有效的数量（非负数字）");
     const meta = loadMeta();
-    const prev = Object.assign({ categoryId: "", tagIds: [], stock: 0, safetyStock: 10 }, meta.productExt[code] || {});
+    const prev = Object.assign({ categoryId: "", tagIds: [], shelfId: "", stock: 0, safetyStock: 10 }, meta.productExt[code] || {});
     const oldStock = Number(prev.stock) || 0;
     let nextStock = oldStock;
     let typeLabel = "盘点";
@@ -4073,6 +4086,8 @@ const server = http.createServer(async (req, res) => {
                     cur.tags = body.tags;
                 if (Array.isArray(body.suppliers) && hasPerm(user, "tax:manage"))
                     cur.suppliers = body.suppliers;
+                if (Array.isArray(body.shelves) && hasPerm(user, "tax:manage"))
+                    cur.shelves = body.shelves;
                 if (body.productExt && typeof body.productExt === "object")
                     cur.productExt = body.productExt;
                 if (Array.isArray(body.savedViews))
@@ -4124,7 +4139,7 @@ const server = http.createServer(async (req, res) => {
                     const qty = Math.max(0, Math.round(Number(it.qty) || 0));
                     if (!code || qty <= 0)
                         return;
-                    const prev = Object.assign({ categoryId: "", tagIds: [], supplierId: "", stock: 0, safetyStock: 10 }, meta.productExt[extKey] || meta.productExt[code] || {});
+                    const prev = Object.assign({ categoryId: "", tagIds: [], supplierId: "", shelfId: "", stock: 0, safetyStock: 10 }, meta.productExt[extKey] || meta.productExt[code] || {});
                     const oldS = Number(prev.stock) || 0;
                     prev.stock = oldS + qty;
                     meta.productExt[extKey] = prev;

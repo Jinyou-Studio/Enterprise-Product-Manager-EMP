@@ -925,6 +925,12 @@ tbody td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nu
   font-size:10.5px;font-weight:500;white-space:nowrap;
 }
 .tag-dot{width:6px;height:6px;border-radius:50%;flex:none}
+.shelf-pill{
+  display:inline-flex;align-items:center;height:19px;padding:0 7px;border-radius:5px;
+  background:var(--accent-soft);color:var(--accent);border:1px solid var(--border);
+  font-size:10.5px;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+.shelf-none{font-size:11.5px;color:var(--ink-3)}
 
 .stock-pill{
   display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:999px;
@@ -1382,7 +1388,12 @@ tr.sku-sub-row:hover td{background:rgba(0,113,227,.035)!important}
 }
 .lbl-title{font-size:11px;font-weight:700;line-height:1.25;color:#111;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lbl-spec{font-size:9.5px;color:#444;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbl-codes{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;min-height:0}
+.lbl-bc{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;min-height:0}
 .lbl-bc svg{width:100%;height:auto;display:block;margin:2px auto 0}
+.lbl-qr{flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.lbl-qr svg{width:100%;height:auto;display:block}
+.lbl-shelf{font-size:9px;font-weight:700;color:#111;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lbl-foot{display:flex;justify-content:space-between;align-items:center;font-size:9.5px;font-weight:600;color:#111;font-variant-numeric:tabular-nums}
 .ble-bar{
   display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
@@ -3589,6 +3600,7 @@ body.app-mobile .mobile-tabbar{
             </div>
             <select id="catFilter" class="select-pill" aria-label="按分类筛选"><option value="">全部分类</option></select>
             <select id="tagFilter" class="select-pill" aria-label="按标签筛选"><option value="">全部标签</option></select>
+            <select id="shelfFilter" class="select-pill" aria-label="按货架筛选"><option value="">全部货架</option></select>
             <select id="currencyFilter" class="select-pill" aria-label="按货币筛选"><option value="">全部货币</option></select>
             <select id="ownerFilter" class="select-pill" aria-label="按负责人筛选"><option value="">全部负责人</option></select>
             <select id="sortSelect" class="select-pill" aria-label="排序方式">
@@ -3645,6 +3657,7 @@ body.app-mobile .mobile-tabbar{
                   <th class="check-col"><input id="selectAllPage" class="chk" type="checkbox" aria-label="全选当前页"></th>
                   <th>产品货号 / 名称 / 分类</th>
                   <th>SKU 号 / 规格</th>
+                  <th>货架 / 库位</th>
                   <th class="num sortable"><button type="button" data-sort="产品成本价">成本价 <span class="sort-ind" data-arrow="产品成本价">↕</span></button></th>
                   <th class="sortable"><button type="button" data-sort="stock">库存 / 安全 <span class="sort-ind" data-arrow="stock">↕</span></button></th>
                   <th class="sortable"><button type="button" data-sort="completeness">完整度 <span class="sort-ind" data-arrow="completeness">↕</span></button></th>
@@ -3695,6 +3708,7 @@ body.app-mobile .mobile-tabbar{
           <div class="segmented" role="tablist">
             <button class="seg-btn active" type="button" data-tax-tab="categories">产品分类</button>
             <button class="seg-btn" type="button" data-tax-tab="tags">产品标签</button>
+            <button class="seg-btn" type="button" data-tax-tab="shelves">货架库位</button>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
             <span class="ext-note">保存在本机扩展库 · 不写入在线表</span>
@@ -3712,6 +3726,12 @@ body.app-mobile .mobile-tabbar{
             <table>
               <thead><tr><th>标签名称</th><th>颜色标识</th><th>关联产品数</th><th style="text-align:right">操作</th></tr></thead>
               <tbody id="tagTableBody"></tbody>
+            </table>
+          </div>
+          <div id="taxShelfPane" class="table-scroll" hidden>
+            <table>
+              <thead><tr><th>货架编码</th><th>货架名称</th><th>仓库 / 区域 / 层数</th><th>备注</th><th>关联产品数</th><th style="text-align:right">操作</th></tr></thead>
+              <tbody id="shelfTableBody"></tbody>
             </table>
           </div>
         </div>
@@ -4251,6 +4271,7 @@ body.app-mobile .mobile-tabbar{
   <button class="btn-batch primary" id="batchOrderBtn" type="button">下订货单</button>
   <button class="btn-batch" id="batchBarcodeBtn" type="button">打印条码</button>
   <button class="btn-batch" id="batchCatBtn" type="button">改分类</button>
+  <button class="btn-batch" id="batchShelfBtn" type="button">设货架</button>
   <button class="btn-batch" id="batchOwnerBtn" type="button">改负责人</button>
   <button class="btn-batch" id="batchPriceBtn" type="button">批量调价</button>
   <button class="btn-batch" id="batchExport" type="button">导出 CSV</button>
@@ -4348,6 +4369,10 @@ body.app-mobile .mobile-tabbar{
             <select id="f_ext_supplier"><option value="">未绑定供应商</option></select>
           </div>
           <div class="f-item">
+            <label for="f_ext_shelf">货架 / 库位 <span class="ext-badge">本机扩展</span></label>
+            <select id="f_ext_shelf"><option value="">未分配货架</option></select>
+          </div>
+          <div class="f-item">
             <label>产品标签 <span class="ext-badge">本机扩展</span></label>
             <div class="tag-picker" id="formTagPicker"></div>
           </div>
@@ -4387,7 +4412,7 @@ body.app-mobile .mobile-tabbar{
             <textarea id="f_备注" name="备注" style="min-height:60px" placeholder="补充说明、质检要求或 1688 采购链接…"></textarea>
             <div class="f-help" id="noteCount">0 字</div>
           </div>
-          <div class="sys-meta-bar" id="formSysNote">主数据同步至在线表 · 分类/标签/库存保存于本机扩展库</div>
+          <div class="sys-meta-bar" id="formSysNote">主数据同步至在线表 · 分类/标签/货架/库存保存于本机扩展库</div>
         </div>
       </div>
       <div class="modal-foot">
@@ -4491,7 +4516,7 @@ body.app-mobile .mobile-tabbar{
         <div id="taxError" class="login-error" role="alert"></div>
         <div class="form-grid" style="grid-template-columns:1fr">
           <div class="f-item">
-            <label for="taxName">名称<span class="req">*</span></label>
+            <label for="taxName" id="taxNameLabel">名称<span class="req">*</span></label>
             <input id="taxName" type="text" placeholder="输入名称…">
           </div>
           <div class="f-item" id="taxDescField">
@@ -4501,6 +4526,26 @@ body.app-mobile .mobile-tabbar{
           <div class="f-item" id="taxColorField" hidden>
             <label>标签颜色</label>
             <div class="color-swatches" id="taxColorSwatches"></div>
+          </div>
+          <div id="taxShelfFields" hidden>
+            <div class="form-grid" style="grid-template-columns:1fr 1fr;gap:10px">
+              <div class="f-item">
+                <label for="taxShelfCode">货架编码<span class="req">*</span></label>
+                <input id="taxShelfCode" type="text" placeholder="如 A-03-02" autocomplete="off" spellcheck="false">
+              </div>
+              <div class="f-item">
+                <label for="taxShelfZone">仓库 / 区域</label>
+                <input id="taxShelfZone" type="text" placeholder="如 1号仓 / A区" autocomplete="off">
+              </div>
+              <div class="f-item">
+                <label for="taxShelfLevel">层数</label>
+                <input id="taxShelfLevel" type="number" min="0" max="99" placeholder="选填">
+              </div>
+              <div class="f-item">
+                <label for="taxShelfNote">备注</label>
+                <input id="taxShelfNote" type="text" placeholder="选填库位说明…" autocomplete="off">
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -4932,7 +4977,7 @@ textarea.ob-inp{height:auto;min-height:86px;padding:11px 13px;resize:vertical;li
 <div id="labelOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="labelModalTitle">
   <div class="modal xl" style="max-width:920px">
     <div class="modal-head">
-      <div><h2 id="labelModalTitle" class="modal-title">条码标签打印中心</h2><p id="labelModalSub" class="modal-sub">自动生成通用 Code 128 条码（支持市面所有 1D/2D 扫描枪），支持系统条码机与蓝牙直连打印</p></div>
+      <div><h2 id="labelModalTitle" class="modal-title">条码标签打印中心</h2><p id="labelModalSub" class="modal-sub">自动生成 Code 128 条码 + 二维码 + 货架库位（支持市面所有 1D/2D 扫描枪），支持系统条码机与蓝牙直连打印</p></div>
       <button id="labelClose" class="modal-close" type="button" aria-label="关闭弹窗">×</button>
     </div>
     <div class="modal-body">
@@ -4992,10 +5037,16 @@ textarea.ob-inp{height:auto;min-height:86px;padding:11px 13px;resize:vertical;li
         </div>
         <div class="f-item" style="justify-content:flex-end">
           <label>标签显示内容</label>
-          <div style="display:flex;gap:10px;align-items:center;height:38px;flex-wrap:wrap">
+          <div style="display:flex;gap:9px;align-items:center;min-height:38px;flex-wrap:wrap">
             <label style="display:inline-flex;align-items:center;gap:4px;font-weight:500"><input id="lblShowName" type="checkbox" checked>品名</label>
             <label style="display:inline-flex;align-items:center;gap:4px;font-weight:500"><input id="lblShowSpec" type="checkbox" checked>规格</label>
+            <label style="display:inline-flex;align-items:center;gap:4px;font-weight:500"><input id="lblShowQr" type="checkbox" checked>二维码</label>
+            <label style="display:inline-flex;align-items:center;gap:4px;font-weight:500"><input id="lblShowShelf" type="checkbox" checked>货架</label>
             <label style="display:inline-flex;align-items:center;gap:4px;font-weight:500"><input id="lblShowPrice" type="checkbox">成本</label>
+            <select id="lblQrMode" class="select-pill" style="height:28px;line-height:26px" aria-label="二维码内容">
+              <option value="barcode">二维码 = 条码值</option>
+              <option value="card">二维码 = 产品卡（含货架）</option>
+            </select>
           </div>
         </div>
       </div>
