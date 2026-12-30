@@ -1,6 +1,6 @@
 {
   "name": "emp-mobile",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "EMP · 移动端扫码入库与产品库 App（Capacitor Android / iOS）",
   "author": "EMP Contributors",
   "license": "MIT",
