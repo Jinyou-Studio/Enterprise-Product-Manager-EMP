@@ -1,4 +1,4 @@
-# EMP UI 规范（AI 开发前必读）
+# EMP UI 规范（改动前必读）
 
 > 任何 AI / 开发者在改 EMP 的界面、图标、登录页、弹窗、桌面窗口外壳之前，必须先把本文档读完再动手。
 > 这里记录的每条规则都来自已发生过的真实问题，**不是建议，是验收红线**。违反任一条 = 返工。
@@ -57,7 +57,7 @@ for p in ["desktop-app/icon-win.png", "desktop-app/icon.png"]:
 
 ### 1.5 设计师交付规格（只收 4 类母版，禁止自由发挥）
 
-只向设计师要这 4 类母版，派生规格全部由 AI 按规范生成，避免「一堆文件被混用」：
+只向设计师要这 4 类母版，派生规格按本规范统一生成，避免「一堆文件被混用」：
 
 | 文件名（放 `Logo母版/`） | 内容 | 规格 |
 |---|---|---|
@@ -69,17 +69,17 @@ for p in ["desktop-app/icon-win.png", "desktop-app/icon.png"]:
 
 - **圆角不是随便画的**：自定义圆角半径取边长 20% 左右（1024 画布约 200~210px，可接受 18%~22%，不得 <12% 或 >24%）；主体图形距边缘 ≥ 边长 10%；不要投影、描边、外发光；小尺寸 16/24/32/48 下圆角要清晰。Windows/Linux 用自带圆角满画布版；macOS 由工具自动加 9%~10% 留白；iOS 要直角不透明；Android 前景为白色线稿居中。
 - **禁止**：给方形图标套大留白、把横版 logo 塞进方形图标、拉伸/改色/加阴影、白底 JPG/截图/样机、自由命名文件。
-- 给设计师的一页说明在母版目录内：`/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料/Logo母版/说明.md`（设计师按同名覆盖即可，不碰代码）。
+- 给设计师的一页说明在母版目录内：`/Users/leemacbookpro/Documents/logo 资料/母版资料/Logo母版/说明.md`（设计师按同名覆盖即可，不碰代码）。
 
 ### 1.6 设计师母版目录 + 一键派生（不要手工逐个建文件，也不要提前生成派生文件堆在资料目录）
 
-- 母版目录：`/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料/Logo母版/`，只放发给设计师替换的文件（`01-横版全称Logo.svg/.png`、`02-图形标.svg/.png`、`03-方形应用图标.png`、`04-深色底反白Logo.png`、`04-深色底反白图形标.png`、`说明.md`）。
-- 通用派生脚本：`/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料/一键派生.py`（不绑定任何项目，只往 `--out` 指定的目录输出通用图标包，默认系统临时目录）。
+- 母版目录：`/Users/leemacbookpro/Documents/logo 资料/母版资料/Logo母版/`，只放发给设计师替换的文件（`01-横版全称Logo.svg/.png`、`02-图形标.svg/.png`、`03-方形应用图标.png`、`04-深色底反白Logo.png`、`04-深色底反白图形标.png`、`说明.md`）。
+- 通用派生脚本：`/Users/leemacbookpro/Documents/logo 资料/母版资料/一键派生.py`（不绑定任何项目，只往 `--out` 指定的目录输出通用图标包，默认系统临时目录）。
 - 通用规范 / 设计师说明也在该目录（`UI-GUIDELINES.md` 通用版、`Logo母版/说明.md`），本文件是 EMP 专属条目。
 - **当前用户确认版 Logo**：图形标为用户提供的深蓝圆角方形 + 青色立方体「EPM」图标；横版全称 Logo 为 1400×444 透明底（左侧 444px 方形图标，右侧上为主字标区、下为简称与中文标语区），浅/深两版分别用于浅色/深色场景。未经用户确认不要二次设计或改色。
 
 ```bash
-cd "/Users/leemacbookpro/Documents/logo 资料/AI 软件制作需求资料"
+cd "/Users/leemacbookpro/Documents/logo 资料/母版资料"
 python3 一键派生.py --check                          # 校验母版（重点：02-图形标 满画布 100%）
 python3 一键派生.py --out /tmp/logo-kit              # 派生通用图标包（不写项目）
 # 再按本项目路径放置：

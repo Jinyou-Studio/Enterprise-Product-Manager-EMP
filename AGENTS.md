@@ -1,6 +1,6 @@
 # AGENTS.md — Enterprise Product Manager（EMP）
 
-Guidelines for AI coding agents working in `C:/Users/lenovo/WorkBuddy/2026-12-29-23-40-08/Enterprise Product Manager（EMP）`.
+Contributor guidelines for the Enterprise Product Manager（EMP） repository.
 
 > **UI / 图标 / 登录页 / 弹窗 / 桌面窗口改动前，必须先读 [`docs/UI-GUIDELINES.md`](docs/UI-GUIDELINES.md)（强制规范，验收红线）。** 里面记录了图标满画布要求、弹窗体系、登录页布局、各系统界面检查清单与发布纪律。
 
