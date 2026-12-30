@@ -756,6 +756,19 @@ function stopBuiltinServer() {
     }
     catch (e) { }
 }
+/** 首次引导里管理员选填的公司订单前缀：内置服务端就绪后一次性写入（已初始化则忽略） */
+async function applyOrderPrefixBootstrap(baseUrl) {
+    const prefix = String(loadConfig().orderPrefix || "").trim();
+    if (!prefix)
+        return;
+    try {
+        await fetchHostApi(baseUrl, "/api/company/order-prefix/bootstrap", "POST", { prefix });
+        writeStartupLog("公司订单前缀已初始化：" + prefix);
+    }
+    catch (e) {
+        // 已初始化或管理员已修改前缀时不阻断启动，后续修改走管理员二次确认入口
+    }
+}
 async function startBuiltinServer() {
     const wantShareLan = !!(HOST_SERVICE_MODE || loadConfig().shareLan);
     if (builtinServerProc && builtinServerUrl && builtinShareLan === wantShareLan && await checkHealth(builtinServerUrl, 800)) {
@@ -829,6 +842,7 @@ async function startBuiltinServer() {
         }
         if (await checkHealth(targetUrl, 450)) {
             builtinServerUrl = targetUrl;
+            void applyOrderPrefixBootstrap(targetUrl);
             return targetUrl;
         }
         await new Promise(r => setTimeout(r, 200));
@@ -1536,6 +1550,8 @@ async function finishSetup(opts) {
     const next = { role, setupCompleted: true };
     if (opts.dataDir !== undefined)
         next.dataDir = String(opts.dataDir || "").trim();
+    if (opts.orderPrefix !== undefined)
+        next.orderPrefix = String(opts.orderPrefix || "").trim();
     if (opts.pinnedHostUrl !== undefined)
         next.pinnedHostUrl = String(opts.pinnedHostUrl || "").trim().replace(/\/+$/, "");
     if (opts.lockedInstanceId !== undefined)

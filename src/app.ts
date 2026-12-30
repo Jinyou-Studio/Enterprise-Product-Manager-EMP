@@ -1083,19 +1083,28 @@ interface State {
     if(p.length === 3) return Number(p[0]) + "年" + Number(p[1]) + "月" + Number(p[2]) + "日";
     return dateStr;
   }
+  function companyOrderPrefix(): string {
+    try { return String((getCompanyProfile() || {}).orderPrefix || "EMP").trim() || "EMP"; }
+    catch(e){ return "EMP"; }
+  }
+  /* 仅作离线/预览兜底；最终单号一律由共享主机分配 */
   function generateOrderNo(){
-    var prefix = todayStr().replace(/-/g, "");
-    var maxSeq = 0;
+    var prefix = companyOrderPrefix(), biz = todayStr().replace(/-/g, ""), maxSeq = 0;
     (state.orders || []).forEach(function(o: Dyn){
-      var raw = String(o.orderNo || "").replace(/^№\.?\s*/i, "");
-      if(raw.indexOf(prefix) === 0){
-        var seq = Number(raw.slice(prefix.length));
-        if(isFinite(seq) && seq > maxSeq) maxSeq = seq;
-      }
+      var m = /^([A-Z0-9]{2,6})-(\d{8})-(\d+)$/.exec(String(o.orderNo || "").trim());
+      if(m && m[1] === prefix && m[2] === biz) maxSeq = Math.max(maxSeq, Number(m[3]) || 0);
     });
-    var next = String(maxSeq + 1);
-    while(next.length < 3) next = "0" + next;
-    return "№. " + prefix + next;
+    return prefix + "-" + biz + "-" + String(maxSeq + 1).padStart(4, "0");
+  }
+  /* 新建弹窗向主机取「不占号」的预览号，保存时主机才正式取号 */
+  function refreshOrderNoPreview(){
+    if(!SERVER_MODE || !$("po_orderNo")) return;
+    var d = ($("po_orderDate") && $("po_orderDate").value) || todayStr();
+    api("/api/order-number/preview?date=" + encodeURIComponent(d)).then(function(p: Dyn){
+      if(!$("po_orderNo")) return;
+      $("po_orderNo").value = p.orderNo || generateOrderNo();
+      if($("poOrderNoHint")) $("poOrderNoHint").textContent = "由共享主机自动分配（预览 " + (p.orderNo || "") + "），保存时正式取号；历史单号不可修改";
+    }).catch(function(){ /* 预览失败时保留本地兜底号，服务端仍会正式分配 */ });
   }
   function getStockStatus(ext?: Dyn){
     if(ext.stock <= 0) return { code:"out", label:"缺货", cls:"out" };
@@ -4558,6 +4567,7 @@ interface State {
       $("po_supplierContact").value = sup ? (sup.contact || "") : "";
       $("po_supplierPhone").value = sup ? (sup.phone || "") : "";
       $("po_orderNo").value = generateOrderNo();
+      refreshOrderNoPreview();
       $("po_orderDate").value = todayStr();
       $("po_payment").value = (sup && sup.payment) ? sup.payment : "账期";
       $("po_creditCycle").value = (sup && sup.creditCycle) ? sup.creditCycle : "monthly";
@@ -6862,7 +6872,7 @@ interface State {
         return;
       }
       if(SERVER_MODE){
-        return api("/api/auth/register-admin", {method:"POST", body:{name:name, no:no, phone:phone, account:account, password:pwd}}).then(function(d){
+        return api("/api/auth/register-admin", {method:"POST", body:{name:name, no:no, phone:phone, account:account, password:pwd, companyPrefix: ($("regOrderPrefix") ? $("regOrderPrefix").value.trim() : "")}}).then(function(d){
           setToken(d.token); state.currentUser = d.user; writeSession(d.user);
           closeAdminRegModal(); renderAuth(); loadAllData();
           toast("管理员注册成功，已自动登录，接下来带你完成初始设置");
@@ -8406,6 +8416,11 @@ interface State {
       });
       if($("setSaveCompanyBtn")) $("setSaveCompanyBtn").hidden = !canEditCo;
       if($("coPermHint")) $("coPermHint").textContent = canEditCo ? "保存后立即同步到所有终端与采购订货单模板" : "仅管理员/主管可修改企业抬头信息（当前仅可查看）";
+      var opAdmin = !!(state.currentUser && normalizeRoleId(state.currentUser.role) === "admin" && SERVER_MODE);
+      if($("opCurrentInp")) $("opCurrentInp").value = String((co || {}).orderPrefix || "EMP");
+      ["opNewInp","opConfirmInp","opConfirmChk"].forEach(function(id){ if($(id)) $(id).disabled = !opAdmin; });
+      if($("opSaveBtn")) $("opSaveBtn").hidden = !opAdmin;
+      if($("opPermHint")) $("opPermHint").textContent = opAdmin ? "仅管理员可修改，需二次确认" : "仅管理员可修改（当前仅可查看）";
       renderCompanyLogosUI();
       applyBrandLogos();
       /* 同步服务端数据存储路径与管理员迁移控制 */
@@ -8588,6 +8603,7 @@ interface State {
         email: $("coEmailInp") ? $("coEmailInp").value.trim() : (curCo.email || ""),
         warehouseText: $("coWarehouseInp") ? $("coWarehouseInp").value.trim() : (curCo.warehouseText || ""),
         warehouseContact: $("coWhContactInp") ? $("coWhContactInp").value.trim() : (curCo.warehouseContact || ""),
+        orderPrefix: String(curCo.orderPrefix || "").trim(),
         logos: Array.isArray(curCo.logos) ? curCo.logos.slice(0, 5) : []
       };
     }
@@ -8828,6 +8844,30 @@ interface State {
     });
     if($("setSaveCompanyBtn")) $("setSaveCompanyBtn").addEventListener("click", function(){
       persistCompanyProfile(collectCompanyInputs(), SERVER_MODE ? "企业抬头信息与 Logo 已保存并同步" : "企业抬头信息已保存（本地预览）");
+    });
+    if($("opSaveBtn")) $("opSaveBtn").addEventListener("click", function(){
+      var msg = $("opMsg");
+      var hint = function(t: Dyn, bad?: Dyn){
+        if(!msg) return;
+        msg.textContent = t;
+        msg.style.color = bad ? "#DC2626" : "var(--ink-3, #8E96A4)";
+      };
+      if(!SERVER_MODE) return hint("订单前缀由共享主机管理，本地预览模式不可修改", true);
+      var next = ($("opNewInp") ? $("opNewInp").value.trim() : "").toUpperCase();
+      var again = ($("opConfirmInp") ? $("opConfirmInp").value.trim() : "").toUpperCase();
+      var checked = !!($("opConfirmChk") && $("opConfirmChk").checked);
+      if(/[0O1IL]/.test(next)) return hint("前缀不能包含易混淆字符 0 / O / 1 / I / L", true);
+      if(!/^[A-HJ-NP-Z2-9]{2,6}$/.test(next)) return hint("前缀须为 2–6 位大写字母或数字，禁止中文、空格与连字符", true);
+      if(!checked || again !== next) return hint("请勾选二次确认，并再次输入新前缀「" + next + "」", true);
+      api("/api/company/order-prefix", {method:"PUT", body:{prefix:next, confirm:true, confirmText:next}}).then(function(d: Dyn){
+        if(state.meta && state.meta.company) state.meta.company.orderPrefix = d.prefix;
+        if($("opNewInp")) $("opNewInp").value = "";
+        if($("opConfirmInp")) $("opConfirmInp").value = "";
+        if($("opConfirmChk")) $("opConfirmChk").checked = false;
+        syncAllSettingsUI();
+        hint("历史单号不变，新单号使用新前缀（" + (d.oldPrefix || "") + " → " + (d.prefix || "") + "）；新前缀从 1 开始计数");
+        toast("历史单号不变，新单号使用新前缀");
+      }).catch(function(err: Dyn){ hint((err && err.message) || "修改失败", true); });
     });
 
     /* AI Agent 接入中心（API Key 管理、防换 IP 桥接器与手把手接入教程） */

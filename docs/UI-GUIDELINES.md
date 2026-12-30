@@ -146,6 +146,7 @@ python3 一键派生.py --out /tmp/logo-kit              # 派生通用图标包
 5. **Windows 专属布局**：`body.app-desktop.os-win .side-brand` 需要 `padding:10px 14px 10px 16px; height:auto; min-height:64px; align-items:center`（避免品牌区贴顶被裁）；折叠态左右 padding 归零保持图标居中。
 6. **天气卡样式（用户确认的无边框版）**：`ov-hero-weather` 是 hero 内嵌半透明毛玻璃卡片，圆角 16，不贴边；**不要外边框、不要 inset 高光、不要三行分层线**（`border:0`、`box-shadow:none`、`.ov-wx-head`/`.ov-wx-mid` 的 `border-bottom:0`），仅靠间距与半透明渐变+`backdrop-filter` 区分三行；`.ov-wx-tag[hidden]{display:none}` 必须保留（否则 hidden 被 inline-flex 覆盖）；≤1180px 单列时 `align-items:stretch`。
 7. 首次进入/登录（含老版本升级）自动弹一次初始设置引导（`OB_DONE_KEY = "emp_onboarding_v1"`）；注册管理员成功后也要自动弹出；手动入口在头像菜单里保留。
+8. **订单编号相关 UI**：新建/编辑订货单的 `#po_orderNo` 只读，配 `#poOrderNoHint` 说明「由共享主机自动分配，保存时正式取号；历史单号不可修改」；设置 → 企业信息里的「订单编号前缀」卡片（当前前缀只读、新前缀、二次确认输入、确认勾选、保存按钮）仅管理员可见可改，改完必须显示「历史单号不变，新单号使用新前缀」。首次引导（`mode-dialog.html`）与注册管理员弹窗里的公司前缀是选填项，默认建议值 `EMP`，不强制。完整规则见 `docs/ORDER-NUMBERING.md`。
 
 ---
 
@@ -165,6 +166,7 @@ python3 一键派生.py --out /tmp/logo-kit              # 派生通用图标包
 4. 涉及弹窗/注册/登录的改动必须用 CDP 走真实点击流：点按钮 → 弹窗出现（且原卡片未变形）→ 填表提交 → 弹窗关闭 → 自动登录/下一步出现；重启服务确认 `/api/auth/has-admin` 等状态正确。
 5. 涉及图标/打包的改动必须重新打包并检查产物（`desktop-app/dist/.icon-ico` 重新生成、`win-unpacked` 内资源、mac ICNS 未受影响）。
 6. 清理 `/tmp` 测试数据与截图目录，确认仓库里没有多出 `data/`、`backups/`、`storage-config.json` 等运行产物。
+7. 涉及订单编号、公司前缀或导入合并的改动，必须跑 `npm test`（`tests/order-prefix.test.js` 的并发取号 / 前缀切换 / 历史单号 / 非法前缀 / 冲突导入五项）。
 
 ---
 

@@ -90,6 +90,11 @@
     <div class="msg" id="dataPathMsg">默认路径由软件自动管理，安装升级不会覆盖数据；其他设备不需要也不应填写此项。</div>
     <div class="notice" style="margin-top:10px">请勿选择共享文件夹、网络盘或多台电脑同时读写的目录；那会造成数据损坏。</div>
     <label class="chk"><input type="checkbox" id="importExisting"> 导入已有数据（旧版本或另一台电脑导出的备份）</label>
+    <label style="margin-top:12px" for="orderPrefixInput">公司订单前缀（选填，仅主机管理员可设置）</label>
+    <div class="row">
+      <input type="text" id="orderPrefixInput" value="EMP" maxlength="6" placeholder="建议值 EMP，可留空" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="msg" id="orderPrefixMsg">2–6 位大写字母或数字，避开 0/O、1/I/L；留空使用建议值 EMP。中文公司名只存企业信息，不进单号；以后可由管理员在「设置 → 企业信息」二次确认修改。</div>
     <label>运行方式</label>
     <label class="radio"><input type="radio" name="runMode" value="with_ui" checked><span><b>同时在这台电脑上打开工作界面</b><br><small>老板电脑兼用、单人使用；托盘常驻并对外广播，手机/PDA 也能连。</small></span></label>
     <label class="radio"><input type="radio" name="runMode" value="headless"><span><b>仅作为后台服务器运行</b><br><small>无人值守主机、服务器、NAS、云服务器；不进入登录页，注册开机自启。</small></span></label>
@@ -198,11 +203,16 @@
   $("backA").addEventListener("click", function () { setHeader("首次设置", "选择本机角色", "一次确定本机角色，之后每次启动直接运行，不再重复询问。"); show("stepRole"); });
   $("finishA").addEventListener("click", async function () {
     if (!await validateDir()) return;
+    var prefix = $("orderPrefixInput").value.trim().toUpperCase();
+    if (prefix && (/[0O1IL]/.test(prefix) || !/^[A-HJ-NP-Z2-9]{2,6}$/.test(prefix))) {
+      setMsg($("orderPrefixMsg"), "公司前缀须为 2–6 位大写字母或数字，且不含 0/O、1/I/L；可留空使用建议值 EMP。", "error");
+      return;
+    }
     var mode = document.querySelector('input[name="runMode"]:checked').value;
     var role = mode === "headless" ? "headless_host" : "host_with_ui";
     setMsg($("branchAMsg"), "正在保存设置并启动共享…", "ok");
     var r;
-    try { r = await D.finishSetup({ role: role, dataDir: $("dataPath").value.trim(), importExisting: $("importExisting").checked }); }
+    try { r = await D.finishSetup({ role: role, dataDir: $("dataPath").value.trim(), importExisting: $("importExisting").checked, orderPrefix: prefix }); }
     catch (e) { setMsg($("branchAMsg"), "启动失败：" + (e && e.message ? e.message : String(e)), "error"); return; }
     if (r && r.ok) {
       setMsg($("branchAMsg"), role === "headless_host" ? "已自动开启共享，后台主机状态页即将显示。" : "已自动开启共享，其他设备现在可以直接连接。", "ok");

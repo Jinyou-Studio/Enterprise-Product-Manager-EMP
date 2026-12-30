@@ -9,7 +9,8 @@
     "build:frontend": "python3 scripts/assemble.py",
     "build:desktop": "tsc -p desktop-app/tsconfig.json",
     "build": "npm run build:server && npm run build:frontend && npm run build:desktop",
-    "check": "node --check server.js && python3 scripts/assemble.py"
+    "check": "node --check server.js && python3 scripts/assemble.py",
+    "test": "node --test tests/order-prefix.test.js"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",

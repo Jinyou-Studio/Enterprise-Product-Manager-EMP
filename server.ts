@@ -121,6 +121,7 @@ let CACHE_FILE = path.join(DATA_DIR, "cache.json");
 let META_FILE = path.join(DATA_DIR, "meta.json");
 let AUDIT_FILE = path.join(DATA_DIR, "audit.json");
 let ORDERS_FILE = path.join(DATA_DIR, "orders.json");
+let ORDER_COUNTERS_FILE = path.join(DATA_DIR, "order-counters.json");
 let FEEDBACK_FILE = path.join(DATA_DIR, "feedback.json");
 let API_KEYS_FILE = path.join(DATA_DIR, "api_keys.json");
 let HOST_STATE_FILE = path.join(DATA_DIR, "host-state.json");
@@ -541,6 +542,7 @@ function applyDataPaths(customDir?: string) {
   META_FILE = path.join(DATA_DIR, "meta.json");
   AUDIT_FILE = path.join(DATA_DIR, "audit.json");
   ORDERS_FILE = path.join(DATA_DIR, "orders.json");
+  ORDER_COUNTERS_FILE = path.join(DATA_DIR, "order-counters.json");
   FEEDBACK_FILE = path.join(DATA_DIR, "feedback.json");
   API_KEYS_FILE = path.join(DATA_DIR, "api_keys.json");
   HOST_STATE_FILE = path.join(DATA_DIR, "host-state.json");
@@ -631,6 +633,7 @@ const DEFAULT_COMPANY: Record<string, Dyn> = {
   email: "",
   warehouseText: "",
   warehouseContact: "",
+  orderPrefix: "",
   logos: []
 };
 
@@ -689,6 +692,7 @@ function normalizeCompany(raw?: DataRecord) {
     email: String(src.email || "").trim().slice(0, 120),
     warehouseText: String(src.warehouseText || "").trim().slice(0, 240),
     warehouseContact: String(src.warehouseContact || "").trim().slice(0, 120),
+    orderPrefix: String(src.orderPrefix || "").trim().slice(0, 6),
     logos: normalizeCompanyLogos(src.logos)
   };
 }
@@ -1082,6 +1086,122 @@ function appendAudit(entry?: DataRecord) {
   if (arr.length > 1000) arr.length = 1000;
   writeJsonAtomic(AUDIT_FILE, arr);
   return item;
+}
+
+/* ---------- 订单编号：公司前缀 / 计数表 / 原子取号 -------------------------
+ * 本项目是零依赖 JSON 持久化，没有 SQL 引擎；这里用「单写者串行临界区 +
+ * 计数表内存 UPSERT 返回新序号 + 计数表与订单在同一临界区原子落盘、
+ * 失败回滚、启动自愈」实现 UPSERT ... RETURNING / 同一事务的等价语义。
+ * 计数表主键 (company_prefix, doc_type, biz_date)，存于 order-counters.json。
+ * -------------------------------------------------------------------------- */
+interface OrderCounter extends DataRecord {
+  company_prefix: string; doc_type: string; biz_date: string;
+  next_seq: number; updatedAt: string;
+}
+const ORDER_PREFIX_SUGGESTION = "EMP";
+/* 允许的字符集：大写字母去掉 I/L/O，数字去掉 0/1（易混淆），共 2–6 位 */
+const ORDER_PREFIX_ALLOWED = /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{2,6}$/;
+const ORDER_CONFUSABLE = /[0O1IL]/;
+const ORDER_SEQ_WIDTH = 4;
+/* 当前只有一种单据类型，单号省略该段；计数表与订单结构均预留 doc_type */
+const ORDER_DOC_TYPE_DEFAULT = "";
+let orderTxQueue: Promise<unknown> = Promise.resolve();
+function withOrderTx<T>(fn: () => T | Promise<T>): Promise<T> {
+  const run = orderTxQueue.then(() => fn());
+  orderTxQueue = run.then((): undefined => undefined, (): undefined => undefined);
+  return run as Promise<T>;
+}
+function validateOrderPrefix(raw?: unknown): string {
+  const s = String(raw == null ? "" : raw).trim();
+  if (!s) throw httpErr(400, "公司前缀不能为空（可使用建议值 " + ORDER_PREFIX_SUGGESTION + "）");
+  if (ORDER_CONFUSABLE.test(s)) throw httpErr(400, "公司前缀不能包含易混淆字符 0 / O / 1 / I / L");
+  if (!ORDER_PREFIX_ALLOWED.test(s)) throw httpErr(400, "公司前缀须为 2–6 位大写字母或数字，且不含 0/O、1/I/L；禁止中文、空格、连字符及其他符号");
+  return s;
+}
+function normalizeBizDate(raw?: unknown): string {
+  const s = String(raw || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  return new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+}
+function buildOrderNo(prefix: string, docType: string, bizDate: string, seq: number): string {
+  const parts = [prefix];
+  if (docType) parts.push(docType);
+  parts.push(bizDate.replace(/-/g, ""), String(seq).padStart(ORDER_SEQ_WIDTH, "0"));
+  return parts.join("-");
+}
+/* 中文公司名只留在 company.name / enName，绝不参与单号拼接 */
+function loadOrderPrefix(): string {
+  const p = String(asRecord(loadMeta().company).orderPrefix || "").trim();
+  if (!p) return ORDER_PREFIX_SUGGESTION;
+  try { return validateOrderPrefix(p); }
+  catch (e) { return ORDER_PREFIX_SUGGESTION; } // 外部篡改 meta 时防御性回退到建议值
+}
+function loadOrderCounters(): OrderCounter[] {
+  const arr = readJson<unknown>(ORDER_COUNTERS_FILE, []);
+  const list = Array.isArray(arr) ? arr.filter(c => c && typeof c === "object") as OrderCounter[] : [];
+  return list;
+}
+function saveOrderCounters(list: OrderCounter[]) { writeJsonAtomic(ORDER_COUNTERS_FILE, list); }
+function counterKey(prefix: string, docType: string, bizDate: string) {
+  return prefix + "|" + docType + "|" + bizDate;
+}
+function findCounter(list: OrderCounter[], prefix: string, docType: string, bizDate: string): OrderCounter | undefined {
+  return list.find(c => counterKey(String(c.company_prefix || ""), String(c.doc_type || ""), String(c.biz_date || "")) === counterKey(prefix, docType, bizDate));
+}
+/** UPSERT ... RETURNING 等价：在内存计数表上占位并返回本次序号，落盘由调用方在同一临界区完成 */
+function upsertCounterReturning(list: OrderCounter[], prefix: string, docType: string, bizDate: string, floorSeq?: number): number {
+  const c = findCounter(list, prefix, docType, bizDate);
+  const floor = Math.max(1, Math.round(Number(floorSeq) || 1));
+  const seq = c ? Math.max(floor, Math.round(Number(c.next_seq) || 1)) : floor;
+  const entry: OrderCounter = c || { company_prefix: prefix, doc_type: docType, biz_date: bizDate, next_seq: 1, updatedAt: "" };
+  entry.next_seq = seq + 1;
+  entry.updatedAt = stamp();
+  if (!c) list.push(entry);
+  return seq;
+}
+/** 启动自愈：导入数据/异常中断后计数可能落后，按订单里已发的序号把计数推进到 max+1 */
+function reconcileOrderCounters(): Promise<number> {
+  return withOrderTx(() => {
+    const list = loadOrderCounters();
+    const orders = loadOrders();
+    let fixed = 0;
+    orders.forEach(o => {
+      const r = asRecord(o);
+      const prefix = String(r.companyPrefix || "").trim();
+      const docType = String(r.docType || ORDER_DOC_TYPE_DEFAULT);
+      const bizDate = normalizeBizDate(r.bizDate);
+      const seq = Math.round(Number(r.seq) || 0);
+      if (!prefix || seq <= 0) return;
+      const c = findCounter(list, prefix, docType, bizDate);
+      if (!c) {
+        list.push({ company_prefix: prefix, doc_type: docType, biz_date: bizDate, next_seq: seq + 1, updatedAt: stamp() });
+        fixed++;
+      } else if (Math.round(Number(c.next_seq) || 1) <= seq) {
+        c.next_seq = seq + 1; c.updatedAt = stamp(); fixed++;
+      }
+    });
+    if (fixed) saveOrderCounters(list);
+    return fixed;
+  });
+}
+/** 迁移/合并导入前的单号冲突检测：与主机现有单号、导入批次内部重复都算冲突 */
+function detectOrderConflicts(incoming: DataRecord[]): DataRecord[] {
+  const existing = new Map<string, string>();
+  loadOrders().forEach(o => {
+    const r = asRecord(o);
+    const no = String(r.orderNo || "").trim();
+    if (no) existing.set(no, String(r.id || ""));
+  });
+  const seen = new Set<string>();
+  const out: DataRecord[] = [];
+  incoming.forEach((raw, i) => {
+    const no = String(asRecord(raw).orderNo || "").trim();
+    if (!no) return;
+    if (existing.has(no)) out.push({ index: i, orderNo: no, reason: "主机已存在相同单号", existingId: existing.get(no) });
+    else if (seen.has(no)) out.push({ index: i, orderNo: no, reason: "导入批次内单号重复" });
+    else seen.add(no);
+  });
+  return out;
 }
 
 const weatherCache = new Map<string, Dyn>();
@@ -2115,31 +2235,74 @@ function doAdjustInventory(user: AuthUser, body?: DataRecord) {
   });
   return { ext: prev, meta, log };
 }
-function doCreateOrder(user: AuthUser, body?: DataRecord) {
+/** 建单：最终单号只由共享主机分配，取号与建单在同一串行临界区内原子提交 */
+async function doCreateOrder(user: AuthUser, body?: DataRecord): Promise<{ order: DataRecord; orders: DataRecord[] }> {
   if (!hasPerm(user, "po:manage")) throw httpErr(403, "当前岗位无权新建订货单");
-  const orders = loadOrders();
-  const order = Object.assign({
-    status: "draft",
-    createdAt: stamp(),
-    updatedAt: stamp(),
-    maker: user.name || user.account,
-    makerPhone: String(user.phone || "").trim(),
-    createdBy: user.account
-  }, body || {}, {
-    id: "po_" + Date.now() + "_" + crypto.randomBytes(3).toString("hex")
+  return withOrderTx(() => {
+    const prefix = loadOrderPrefix();
+    const docType = ORDER_DOC_TYPE_DEFAULT;
+    const bizDate = normalizeBizDate(asRecord(body).orderDate);
+    const orders = loadOrders();
+    const counters = loadOrderCounters();
+    const counterSnapshot = JSON.parse(JSON.stringify(counters)) as OrderCounter[];
+    /* UPSERT ... RETURNING 等价：拿到本桶当日序号并占住下一个号 */
+    let seq = upsertCounterReturning(counters, prefix, docType, bizDate);
+    let orderNo = buildOrderNo(prefix, docType, bizDate, seq);
+    /* 兼容历史/导入单号：撞号时继续推进计数，绝不覆盖已有订单 */
+    while (orders.some(o => String(asRecord(o).orderNo || "").trim() === orderNo)) {
+      seq = upsertCounterReturning(counters, prefix, docType, bizDate, seq + 1);
+      orderNo = buildOrderNo(prefix, docType, bizDate, seq);
+    }
+    const order = Object.assign({
+      status: "draft",
+      createdAt: stamp(),
+      updatedAt: stamp(),
+      maker: user.name || user.account,
+      makerPhone: String(user.phone || "").trim(),
+      createdBy: user.account
+    }, body || {}, {
+      id: "po_" + Date.now() + "_" + crypto.randomBytes(3).toString("hex"),
+      orderNo,
+      companyPrefix: prefix,
+      docType,
+      doc_type: docType,
+      bizDate,
+      seq,
+      allocatedBy: PROJECT_ID || ACTIVE_INSTANCE
+    });
+    orders.unshift(order);
+    /* 同一事务：先写计数表再写订单；建单失败则把计数表回滚到快照 */
+    saveOrderCounters(counters);
+    try { saveOrders(orders); }
+    catch (e) { saveOrderCounters(counterSnapshot); throw e; }
+    try {
+      appendAudit({
+        category: "product",
+        type: "订货单",
+        code: orderNo,
+        name: order.supplierName || "未指定供应商",
+        change: "新建订货单（" + (Array.isArray(order.items) ? order.items.length : 0) + " 款）",
+        detail: "状态：" + (order.status === "ordered" ? "已下单" : "草稿") + " · 单号由共享主机分配 " + (PROJECT_ID || ACTIVE_INSTANCE),
+        operator: actorLabel(user)
+      });
+    } catch (e) { /* 审计写入失败不影响已提交的订单 */ }
+    return { order, orders };
   });
-  orders.unshift(order);
-  saveOrders(orders);
-  appendAudit({
-    category: "product",
-    type: "订货单",
-    code: order.orderNo || order.id,
-    name: order.supplierName || "未指定供应商",
-    change: "新建订货单（" + (Array.isArray(order.items) ? order.items.length : 0) + " 款）",
-    detail: "状态：" + (order.status === "ordered" ? "已下单" : "草稿"),
-    operator: actorLabel(user)
-  });
-  return { order, orders };
+}
+/** 不占号的单号预览，供前端新建弹窗显示 */
+function previewOrderNo(orderDate?: unknown): DataRecord {
+  const prefix = loadOrderPrefix();
+  const docType = ORDER_DOC_TYPE_DEFAULT;
+  const bizDate = normalizeBizDate(orderDate);
+  const c = findCounter(loadOrderCounters(), prefix, docType, bizDate);
+  const seq = c ? Math.max(1, Math.round(Number(c.next_seq) || 1)) : 1;
+  return {
+    prefix, docType, bizDate, seq,
+    orderNo: buildOrderNo(prefix, docType, bizDate, seq),
+    format: "{公司前缀}" + (docType ? "-{单据类型}" : "") + "-{业务日期}-{当日序列}",
+    suggestion: ORDER_PREFIX_SUGGESTION,
+    hostId: PROJECT_ID || ACTIVE_INSTANCE
+  };
 }
 function doCreateSupplier(user: AuthUser, body?: DataRecord) {
   if (!hasPerm(user, "tax:manage")) throw httpErr(403, "当前岗位无权新增供应商");
@@ -2782,7 +2945,7 @@ async function runMcpTool(user: AuthUser, name: string, args?: DataRecord) {
     return { total: orders.length, orders: orders.slice(0, lim) };
   }
   if (name === "create_purchase_order") {
-    const resObj = doCreateOrder(user, a);
+    const resObj = await doCreateOrder(user, a);
     return { ok: true, order: resObj.order };
   }
   if (name === "list_audit_logs") {
@@ -3256,6 +3419,25 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    /* 首次引导（共享主机本机、一次性、仅回环）初始化公司订单前缀；留空则用建议值 */
+    if (pathname === "/api/company/order-prefix/bootstrap" && method === "POST") {
+      if (!isLoopbackReq()) return send(res, 403, { error: "仅共享主机本机可初始化订单前缀" });
+      const body = await readBody(req);
+      const raw = String(body.prefix || "").trim();
+      const meta = loadMeta();
+      const current = String(asRecord(meta.company).orderPrefix || "").trim();
+      if (current) return send(res, 409, { error: "订单前缀已初始化，修改需管理员二次确认", prefix: current });
+      const prefix = raw ? validateOrderPrefix(raw) : ORDER_PREFIX_SUGGESTION;
+      meta.company = normalizeCompany(Object.assign({}, meta.company, { orderPrefix: prefix }));
+      saveMeta(meta);
+      appendAudit({
+        category: "system", type: "订单前缀", code: prefix, name: "公司订单前缀",
+        change: "初始化为 " + prefix, detail: "共享主机首次引导设置（选填，留空使用建议值 " + ORDER_PREFIX_SUGGESTION + "）",
+        operator: "共享主机初始化"
+      });
+      return send(res, 200, { ok: true, prefix, initialized: true, suggestion: ORDER_PREFIX_SUGGESTION });
+    }
+
     if (pathname === "/api/auth/register-admin" && method === "POST") {
       const accounts = loadAccounts();
       if (accounts.some(a => normalizeRoleId(a.role) === "admin")) {
@@ -3277,8 +3459,26 @@ const server = http.createServer(async (req, res) => {
       if (!rec.account || !rec.no || rec.password.length < 4) {
         return send(res, 400, { error: "登录账号、工号必填，且密码至少 4 位" });
       }
+      /* 共享主机初始化时的管理员设置：公司前缀选填，留空沿用建议值 */
+      const rawPrefix = body.companyPrefix === undefined ? "" : String(body.companyPrefix || "").trim();
+      const wantedPrefix = rawPrefix ? validateOrderPrefix(rawPrefix) : "";
       accounts.push(rec);
       saveAccounts(accounts);
+      /* 仅当前缀尚未初始化（首次引导里没设）时落值；已有前缀必须走管理员二次确认 */
+      if (wantedPrefix && loadOrders().length === 0) {
+        const meta = loadMeta();
+        const current = String(asRecord(meta.company).orderPrefix || "").trim();
+        if (!current) {
+          meta.company = normalizeCompany(Object.assign({}, meta.company, { orderPrefix: wantedPrefix }));
+          saveMeta(meta);
+          appendAudit({
+            category: "system", type: "订单前缀", code: wantedPrefix, name: "公司订单前缀",
+            change: "未设置 → " + wantedPrefix,
+            detail: "共享主机初始化：管理员注册时设置（尚无订单，历史单号不受影响）",
+            operator: rec.name + " (" + rec.account + ")"
+          });
+        }
+      }
       const user = publicAccount(rec);
       return send(res, 200, { user, token: issueToken(user) });
     }
@@ -3883,7 +4083,17 @@ const server = http.createServer(async (req, res) => {
         if (body.productExt && typeof body.productExt === "object") cur.productExt = body.productExt;
         if (Array.isArray(body.savedViews)) cur.savedViews = body.savedViews;
         if (body.monthlyBills && typeof body.monthlyBills === "object" && hasPerm(user, "bill:manage")) cur.monthlyBills = body.monthlyBills;
-        if (body.company && typeof body.company === "object" && (hasPerm(user, "role:manage") || hasPerm(user, "tax:manage"))) cur.company = normalizeCompany(body.company);
+        if (body.company && typeof body.company === "object" && (hasPerm(user, "role:manage") || hasPerm(user, "tax:manage"))) {
+          const oldPrefix = String(asRecord(cur.company).orderPrefix || "").trim();
+          const provided = Object.prototype.hasOwnProperty.call(body.company, "orderPrefix");
+          const nextPrefix = provided ? String(body.company.orderPrefix || "").trim() : oldPrefix;
+          if (provided && nextPrefix !== oldPrefix && normalizeRoleId(user.role) !== "admin") {
+            return send(res, 403, { error: "订单前缀仅管理员可在「公司信息 → 订单前缀」中二次确认后修改" });
+          }
+          const nextCompany = normalizeCompany(body.company);
+          nextCompany.orderPrefix = oldPrefix; // 前缀只能走专用接口，避免静默覆盖
+          cur.company = nextCompany;
+        }
         if (Array.isArray(body.poTemplates) && (hasPerm(user, "po:manage") || hasPerm(user, "role:manage") || hasPerm(user, "tax:manage"))) cur.poTemplates = normalizePoTemplateList(body.poTemplates);
         if (typeof body.activePoTemplateId === "string" && (hasPerm(user, "po:manage") || hasPerm(user, "role:manage") || hasPerm(user, "tax:manage"))) cur.activePoTemplateId = String(body.activePoTemplateId).trim().slice(0, 64) || "tpl_classic_cn";
         if (Array.isArray(body.roles) && hasPerm(user, "role:manage")) cur.roles = mergeRoles(body.roles);
@@ -3897,9 +4107,113 @@ const server = http.createServer(async (req, res) => {
       if (method === "GET") return send(res, 200, { orders: loadOrders() });
       if (method === "POST") {
         const body = await readBody(req);
-        return send(res, 200, doCreateOrder(user, body));
+        return send(res, 200, await doCreateOrder(user, body));
       }
     }
+    /* ===== 公司订单前缀：读取 / 管理员二次确认修改 ===== */
+    if (pathname === "/api/company/order-prefix" && method === "GET") {
+      return send(res, 200, {
+        prefix: loadOrderPrefix(),
+        suggestion: ORDER_PREFIX_SUGGESTION,
+        format: "{公司前缀}-{业务日期}-{当日序列}（单据类型段预留，当前省略）",
+        hostId: PROJECT_ID || ACTIVE_INSTANCE,
+        adminOnly: true,
+        confirmHint: "历史单号不变，新单号使用新前缀"
+      });
+    }
+    if (pathname === "/api/company/order-prefix" && method === "PUT") {
+      if (normalizeRoleId(user.role) !== "admin") return send(res, 403, { error: "仅管理员可修改公司订单前缀" });
+      const body = await readBody(req);
+      const prefix = validateOrderPrefix(body.prefix);
+      if (body.confirm !== true || String(body.confirmText || "").trim() !== prefix) {
+        return send(res, 400, { error: "修改前缀需二次确认：请勾选确认并再次输入新前缀「" + prefix + "」" });
+      }
+      const meta = loadMeta();
+      const oldPrefix = String(asRecord(meta.company).orderPrefix || "").trim() || ORDER_PREFIX_SUGGESTION;
+      if (oldPrefix === prefix) return send(res, 400, { error: "新前缀与当前前缀相同，无需修改" });
+      meta.company = normalizeCompany(Object.assign({}, meta.company, { orderPrefix: prefix }));
+      saveMeta(meta);
+      appendAudit({
+        category: "system", type: "订单前缀", code: prefix, name: "公司订单前缀",
+        change: oldPrefix + " → " + prefix,
+        detail: "管理员二次确认修改；历史单号不变，新单号使用新前缀；新前缀计数桶从 1 开始",
+        operator: actorLabel(user)
+      });
+      return send(res, 200, {
+        ok: true, prefix, oldPrefix,
+        message: "历史单号不变，新单号使用新前缀"
+      });
+    }
+    if (pathname === "/api/order-number/preview" && method === "GET") {
+      return send(res, 200, previewOrderNo(url.searchParams.get("date")));
+    }
+
+    /* ===== 订单迁移/合并导入：先预检，再明确处理冲突，禁止静默覆盖 ===== */
+    if (pathname === "/api/orders/import/check" && method === "POST") {
+      if (normalizeRoleId(user.role) !== "admin") return send(res, 403, { error: "仅管理员可执行订单迁移/合并导入预检" });
+      const body = await readBody(req);
+      const list = Array.isArray(body.orders) ? body.orders : [];
+      const conflicts = detectOrderConflicts(list);
+      return send(res, 200, { total: list.length, conflicts, clean: conflicts.length === 0 });
+    }
+    if (pathname === "/api/orders/import" && method === "POST") {
+      if (normalizeRoleId(user.role) !== "admin") return send(res, 403, { error: "仅管理员可执行订单迁移/合并导入" });
+      const body = await readBody(req);
+      const list = Array.isArray(body.orders) ? body.orders : [];
+      if (!list.length) return send(res, 400, { error: "没有可导入的订单" });
+      if (list.length > 2000) return send(res, 400, { error: "单次最多导入 2000 条订单" });
+      const policy = String(body.duplicatePolicy || "reject").trim();
+      if (policy !== "reject" && policy !== "skip") {
+        return send(res, 400, { error: "冲突处理只支持 reject（阻止导入）或 skip（明确跳过），不允许覆盖已有单号" });
+      }
+      const conflicts = detectOrderConflicts(list);
+      if (policy === "reject" && conflicts.length) {
+        const sample = conflicts.slice(0, 5).map(c => String(c.orderNo)).join("、");
+        return send(res, 409, {
+          error: "检测到 " + conflicts.length + " 个订单号冲突，已阻止导入：" + sample + (conflicts.length > 5 ? " …" : "") + "；请改用「跳过冲突」或先处理冲突单号",
+          conflicts, total: list.length, blocked: true
+        });
+      }
+      const result = await withOrderTx(() => {
+        const live = detectOrderConflicts(list);
+        if (policy === "reject" && live.length) throw httpErr(409, "并发期间出现新的单号冲突，已阻止导入");
+        const skipIdx = new Set(live.map(c => Number(c.index)));
+        const incoming = list.filter((_raw, i) => !skipIdx.has(i));
+        const orders = loadOrders();
+        const counters = loadOrderCounters();
+        const snapshot = JSON.parse(JSON.stringify(counters)) as OrderCounter[];
+        const added: DataRecord[] = [];
+        incoming.forEach(raw => {
+          const o = Object.assign({ createdAt: stamp(), updatedAt: stamp() }, asRecord(raw));
+          if (!o.id) o.id = "po_" + Date.now() + "_" + crypto.randomBytes(3).toString("hex");
+          added.push(o);
+          /* 导入单带序号字段时推进计数表，避免后续取号撞上导入的历史单号 */
+          const prefix = String(o.companyPrefix || "").trim();
+          const docType = String(o.docType || o.doc_type || ORDER_DOC_TYPE_DEFAULT);
+          const bizDate = normalizeBizDate(o.bizDate);
+          const seq = Math.round(Number(o.seq) || 0);
+          if (prefix && seq > 0) {
+            const c = findCounter(counters, prefix, docType, bizDate);
+            const next = seq + 1;
+            if (!c) counters.push({ company_prefix: prefix, doc_type: docType, biz_date: bizDate, next_seq: next, updatedAt: stamp() });
+            else if (Math.round(Number(c.next_seq) || 1) < next) { c.next_seq = next; c.updatedAt = stamp(); }
+          }
+        });
+        const merged = added.concat(orders);
+        saveOrderCounters(counters);
+        try { saveOrders(merged); }
+        catch (e) { saveOrderCounters(snapshot); throw e; }
+        appendAudit({
+          category: "product", type: "订单迁移导入", code: "导入 " + added.length + " 条",
+          name: "订单合并导入", change: "新增 " + added.length + " · 跳过冲突 " + live.length,
+          detail: "冲突策略：" + policy + "（禁止覆盖）；单号冲突已明确提示，操作员：" + actorLabel(user),
+          operator: actorLabel(user)
+        });
+        return { imported: added.length, skipped: live.length, conflicts: live, orders: merged, policy };
+      });
+      return send(res, 200, result);
+    }
+
     const om = /^\/api\/orders\/([^/]+)(\/receive)?$/.exec(pathname);
     if (om) {
       const oid = om[1];
@@ -3946,7 +4260,19 @@ const server = http.createServer(async (req, res) => {
       if (method === "PUT") {
         if (!hasPerm(user, "po:manage")) return send(res, 403, { error: "当前岗位无权修改订货单" });
         const body = await readBody(req);
-        orders[idx] = Object.assign({}, orders[idx], body, { id: oid, updatedAt: stamp() });
+        /* 编号字段不可变：历史订单号永不改变，前缀/单据类型/业务日期/序号同样锁定 */
+        const prev = asRecord(orders[idx]);
+        orders[idx] = Object.assign({}, prev, body, {
+          id: oid,
+          orderNo: prev.orderNo,
+          companyPrefix: prev.companyPrefix,
+          docType: prev.docType,
+          doc_type: prev.doc_type,
+          bizDate: prev.bizDate,
+          seq: prev.seq,
+          allocatedBy: prev.allocatedBy,
+          updatedAt: stamp()
+        });
         saveOrders(orders);
         return send(res, 200, { order: orders[idx], orders });
       }
@@ -4047,7 +4373,7 @@ const server = http.createServer(async (req, res) => {
     if (pathname === "/api/backup/full" && method === "GET") {
       if (normalizeRoleId(user.role) !== "admin") return send(res, 403, { error: "仅管理员可导出完整备份包" });
       const entries: ZipEntry[] = [];
-      ["project-id.txt", "products.json", "meta.json", "orders.json", "audit.json", "accounts.json", "cache.json", "api_keys.json"].forEach(fname => {
+      ["project-id.txt", "products.json", "meta.json", "orders.json", "order-counters.json", "audit.json", "accounts.json", "cache.json", "api_keys.json"].forEach(fname => {
         const fp = path.join(DATA_DIR, fname);
         if (fs.existsSync(fp)) entries.push({ name: "data/" + fname, data: fs.readFileSync(fp) });
       });
@@ -4100,6 +4426,9 @@ server.listen(PORT, HOST, () => {
   HOST_HEALTH_STAGE = checkDatabaseReady();
   HOST_READY = HOST_HEALTH_STAGE === "ready";
   ensureDailySnapshot();
+  /* 计数表自愈：崩溃/导入后按已发订单把计数推进到 max+1，保证不会重发单号 */
+  reconcileOrderCounters().then(n => { if (n) console.log("[订单编号] 计数表自愈：修正 " + n + " 个计数桶"); })
+    .catch(e => console.warn("[订单编号] 计数表自愈失败：" + errMsg(e)));
   setInterval(ensureDailySnapshot, 6 * 3600 * 1000).unref();
   if (HOST_READY) startDiscoveryResponder();
   else {

@@ -2405,6 +2405,11 @@ body.app-mobile .mobile-tabbar{
             <label for="regAdminPhone">手机号</label>
             <div class="input-wrap"><input id="regAdminPhone" class="input-apple" type="tel" placeholder="请输入手机号" autocomplete="tel"></div>
           </div>
+          <div class="login-field full">
+            <label for="regOrderPrefix">公司订单前缀（选填）</label>
+            <div class="input-wrap"><input id="regOrderPrefix" class="input-apple" type="text" value="EMP" maxlength="6" placeholder="建议值 EMP，可留空" spellcheck="false" autocomplete="off"></div>
+            <div style="font-size:11.5px;line-height:1.6;color:var(--ink-3,#8E96A4);margin-top:6px">2–6 位大写字母或数字，避开 0/O、1/I/L；只用于单号，中文公司名不进单号。留空使用建议值 EMP，之后可由管理员在「设置 → 企业信息」修改。</div>
+          </div>
         </div>
       </div>
       <div class="modal-foot">
@@ -2745,6 +2750,25 @@ body.app-mobile .mobile-tabbar{
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px">
               <span id="coPermHint" style="font-size:12px;color:var(--ink-3)">所有局域网终端实时共享该企业抬头配置</span>
               <button class="flat-dd-btn" id="setSaveCompanyBtn" type="button" style="min-width:auto;padding:0 18px;background:var(--accent);border-color:var(--accent);color:#fff">保存企业信息</button>
+            </div>
+          </div>
+        </div>
+        <div class="set-card" id="orderPrefixCard" style="margin-bottom:14px">
+          <div class="set-row" style="flex-direction:column;align-items:stretch;gap:10px">
+            <div class="set-row-l">
+              <strong>订单编号前缀</strong>
+              <span>单号格式「公司前缀-业务日期-当日序列」（单据类型段已预留）。前缀须为 2–6 位大写字母或数字，避开 0/O、1/I/L，禁止中文、空格与连字符；中文公司名只存企业信息，不进单号。</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              <div><label for="opCurrentInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">当前前缀（只读）</label><input id="opCurrentInp" class="ai-input" type="text" readonly></div>
+              <div><label for="opNewInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">新前缀</label><input id="opNewInp" class="ai-input" type="text" maxlength="6" placeholder="例如 EMP" spellcheck="false" autocomplete="off"></div>
+              <div style="grid-column:1 / -1"><label for="opConfirmInp" style="display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px">再次输入新前缀（二次确认）</label><input id="opConfirmInp" class="ai-input" type="text" maxlength="6" placeholder="重复输入新前缀" spellcheck="false" autocomplete="off"></div>
+            </div>
+            <label class="chk" style="font-size:12px;color:var(--ink-2)"><input type="checkbox" id="opConfirmChk" class="chk"> 我已了解：历史单号不变，新单号使用新前缀</label>
+            <div id="opMsg" style="font-size:12px;color:var(--ink-3)">修改后新前缀的当日序列从 1 开始；同一公司只有一台共享主机可以分配最终单号。</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px">
+              <span id="opPermHint" style="font-size:12px;color:var(--ink-3)">仅管理员可修改</span>
+              <button class="flat-dd-btn" id="opSaveBtn" type="button" style="min-width:auto;padding:0 18px;background:var(--accent);border-color:var(--accent);color:#fff">二次确认并保存</button>
             </div>
           </div>
         </div>
@@ -5181,7 +5205,8 @@ textarea.ob-inp{height:auto;min-height:86px;padding:11px 13px;resize:vertical;li
           </div>
           <div class="f-item">
             <label for="po_orderNo">订单号<span class="req">*</span></label>
-            <input id="po_orderNo" type="text" spellcheck="false">
+            <input id="po_orderNo" type="text" spellcheck="false" readonly>
+            <div id="poOrderNoHint" style="font-size:11.5px;line-height:1.5;color:var(--ink-3,#8E96A4);margin-top:4px">由共享主机自动分配，保存时正式取号；历史单号不可修改</div>
           </div>
           <div class="f-item">
             <label for="po_orderDate">订货日期<span class="req">*</span></label>
@@ -6773,21 +6798,36 @@ textarea.ob-inp{height:auto;min-height:86px;padding:11px 13px;resize:vertical;li
             return Number(p[0]) + "年" + Number(p[1]) + "月" + Number(p[2]) + "日";
         return dateStr;
     }
+    function companyOrderPrefix() {
+        try {
+            return String((getCompanyProfile() || {}).orderPrefix || "EMP").trim() || "EMP";
+        }
+        catch (e) {
+            return "EMP";
+        }
+    }
+    /* 仅作离线/预览兜底；最终单号一律由共享主机分配 */
     function generateOrderNo() {
-        var prefix = todayStr().replace(/-/g, "");
-        var maxSeq = 0;
+        var prefix = companyOrderPrefix(), biz = todayStr().replace(/-/g, ""), maxSeq = 0;
         (state.orders || []).forEach(function (o) {
-            var raw = String(o.orderNo || "").replace(/^№\.?\s*/i, "");
-            if (raw.indexOf(prefix) === 0) {
-                var seq = Number(raw.slice(prefix.length));
-                if (isFinite(seq) && seq > maxSeq)
-                    maxSeq = seq;
-            }
+            var m = /^([A-Z0-9]{2,6})-(\d{8})-(\d+)$/.exec(String(o.orderNo || "").trim());
+            if (m && m[1] === prefix && m[2] === biz)
+                maxSeq = Math.max(maxSeq, Number(m[3]) || 0);
         });
-        var next = String(maxSeq + 1);
-        while (next.length < 3)
-            next = "0" + next;
-        return "№. " + prefix + next;
+        return prefix + "-" + biz + "-" + String(maxSeq + 1).padStart(4, "0");
+    }
+    /* 新建弹窗向主机取「不占号」的预览号，保存时主机才正式取号 */
+    function refreshOrderNoPreview() {
+        if (!SERVER_MODE || !$("po_orderNo"))
+            return;
+        var d = ($("po_orderDate") && $("po_orderDate").value) || todayStr();
+        api("/api/order-number/preview?date=" + encodeURIComponent(d)).then(function (p) {
+            if (!$("po_orderNo"))
+                return;
+            $("po_orderNo").value = p.orderNo || generateOrderNo();
+            if ($("poOrderNoHint"))
+                $("poOrderNoHint").textContent = "由共享主机自动分配（预览 " + (p.orderNo || "") + "），保存时正式取号；历史单号不可修改";
+        }).catch(function () { });
     }
     function getStockStatus(ext) {
         if (ext.stock <= 0)
@@ -10958,6 +10998,7 @@ textarea.ob-inp{height:auto;min-height:86px;padding:11px 13px;resize:vertical;li
             $("po_supplierContact").value = sup ? (sup.contact || "") : "";
             $("po_supplierPhone").value = sup ? (sup.phone || "") : "";
             $("po_orderNo").value = generateOrderNo();
+            refreshOrderNoPreview();
             $("po_orderDate").value = todayStr();
             $("po_payment").value = (sup && sup.payment) ? sup.payment : "账期";
             $("po_creditCycle").value = (sup && sup.creditCycle) ? sup.creditCycle : "monthly";
@@ -13664,7 +13705,7 @@ textarea.ob-inp{height:auto;min-height:86px;padding:11px 13px;resize:vertical;li
                 return;
             }
             if (SERVER_MODE) {
-                return api("/api/auth/register-admin", { method: "POST", body: { name: name, no: no, phone: phone, account: account, password: pwd } }).then(function (d) {
+                return api("/api/auth/register-admin", { method: "POST", body: { name: name, no: no, phone: phone, account: account, password: pwd, companyPrefix: ($("regOrderPrefix") ? $("regOrderPrefix").value.trim() : "") } }).then(function (d) {
                     setToken(d.token);
                     state.currentUser = d.user;
                     writeSession(d.user);
@@ -15798,6 +15839,15 @@ textarea.ob-inp{height:auto;min-height:86px;padding:11px 13px;resize:vertical;li
                 $("setSaveCompanyBtn").hidden = !canEditCo;
             if ($("coPermHint"))
                 $("coPermHint").textContent = canEditCo ? "保存后立即同步到所有终端与采购订货单模板" : "仅管理员/主管可修改企业抬头信息（当前仅可查看）";
+            var opAdmin = !!(state.currentUser && normalizeRoleId(state.currentUser.role) === "admin" && SERVER_MODE);
+            if ($("opCurrentInp"))
+                $("opCurrentInp").value = String((co || {}).orderPrefix || "EMP");
+            ["opNewInp", "opConfirmInp", "opConfirmChk"].forEach(function (id) { if ($(id))
+                $(id).disabled = !opAdmin; });
+            if ($("opSaveBtn"))
+                $("opSaveBtn").hidden = !opAdmin;
+            if ($("opPermHint"))
+                $("opPermHint").textContent = opAdmin ? "仅管理员可修改，需二次确认" : "仅管理员可修改（当前仅可查看）";
             renderCompanyLogosUI();
             applyBrandLogos();
             /* 同步服务端数据存储路径与管理员迁移控制 */
@@ -16060,6 +16110,7 @@ textarea.ob-inp{height:auto;min-height:86px;padding:11px 13px;resize:vertical;li
                 email: $("coEmailInp") ? $("coEmailInp").value.trim() : (curCo.email || ""),
                 warehouseText: $("coWarehouseInp") ? $("coWarehouseInp").value.trim() : (curCo.warehouseText || ""),
                 warehouseContact: $("coWhContactInp") ? $("coWhContactInp").value.trim() : (curCo.warehouseContact || ""),
+                orderPrefix: String(curCo.orderPrefix || "").trim(),
                 logos: Array.isArray(curCo.logos) ? curCo.logos.slice(0, 5) : []
             };
         }
@@ -16346,6 +16397,40 @@ textarea.ob-inp{height:auto;min-height:86px;padding:11px 13px;resize:vertical;li
         if ($("setSaveCompanyBtn"))
             $("setSaveCompanyBtn").addEventListener("click", function () {
                 persistCompanyProfile(collectCompanyInputs(), SERVER_MODE ? "企业抬头信息与 Logo 已保存并同步" : "企业抬头信息已保存（本地预览）");
+            });
+        if ($("opSaveBtn"))
+            $("opSaveBtn").addEventListener("click", function () {
+                var msg = $("opMsg");
+                var hint = function (t, bad) {
+                    if (!msg)
+                        return;
+                    msg.textContent = t;
+                    msg.style.color = bad ? "#DC2626" : "var(--ink-3, #8E96A4)";
+                };
+                if (!SERVER_MODE)
+                    return hint("订单前缀由共享主机管理，本地预览模式不可修改", true);
+                var next = ($("opNewInp") ? $("opNewInp").value.trim() : "").toUpperCase();
+                var again = ($("opConfirmInp") ? $("opConfirmInp").value.trim() : "").toUpperCase();
+                var checked = !!($("opConfirmChk") && $("opConfirmChk").checked);
+                if (/[0O1IL]/.test(next))
+                    return hint("前缀不能包含易混淆字符 0 / O / 1 / I / L", true);
+                if (!/^[A-HJ-NP-Z2-9]{2,6}$/.test(next))
+                    return hint("前缀须为 2–6 位大写字母或数字，禁止中文、空格与连字符", true);
+                if (!checked || again !== next)
+                    return hint("请勾选二次确认，并再次输入新前缀「" + next + "」", true);
+                api("/api/company/order-prefix", { method: "PUT", body: { prefix: next, confirm: true, confirmText: next } }).then(function (d) {
+                    if (state.meta && state.meta.company)
+                        state.meta.company.orderPrefix = d.prefix;
+                    if ($("opNewInp"))
+                        $("opNewInp").value = "";
+                    if ($("opConfirmInp"))
+                        $("opConfirmInp").value = "";
+                    if ($("opConfirmChk"))
+                        $("opConfirmChk").checked = false;
+                    syncAllSettingsUI();
+                    hint("历史单号不变，新单号使用新前缀（" + (d.oldPrefix || "") + " → " + (d.prefix || "") + "）；新前缀从 1 开始计数");
+                    toast("历史单号不变，新单号使用新前缀");
+                }).catch(function (err) { hint((err && err.message) || "修改失败", true); });
             });
         /* AI Agent 接入中心（API Key 管理、防换 IP 桥接器与手把手接入教程） */
         var aiPanelState = { tpl: "bridge", lastKey: "", lanBase: "", mdnsUrl: "" };
