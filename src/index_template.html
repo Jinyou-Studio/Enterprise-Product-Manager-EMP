@@ -195,11 +195,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   background:transparent;color:var(--ink-2);display:grid;place-items:center;
 }
 .login-submit{width:100%;height:44px;margin-top:6px;border-radius:11px;font-size:14.5px;font-weight:600;letter-spacing:.02em}
-.login-split{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.login-split .login-submit{margin-top:0;height:44px;font-size:13px;letter-spacing:0;padding:0 8px;white-space:nowrap}
-.login-join-hint{margin:8px 0 0;font-size:11.5px;line-height:1.55;color:var(--ink-2);text-align:center}
-.login-join-hint strong{color:var(--ink);font-weight:600}
-@media(max-width:380px){.login-split{grid-template-columns:1fr}}
 .demo-box{margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
 .demo-title{font-size:12px;color:var(--ink-3);text-align:center;margin-bottom:10px}
 .demo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -2350,11 +2345,7 @@ body.app-mobile .mobile-tabbar{
         </label>
       </div>
       <button id="loginSubmit" class="btn btn-primary login-submit" type="submit">登 录</button>
-      <div class="login-split">
-        <button id="loginJoinHostBtn" class="btn btn-secondary login-submit" type="button">连接公司共享主机</button>
-        <button id="openAdminRegBtn" class="btn btn-secondary login-submit" type="button">注册管理员账号</button>
-      </div>
-      <p class="login-join-hint">已有共享主机（另一台电脑 / NAS / 服务器）？点「连接公司共享主机」，粘贴主机的加入信息即可连上，<strong>不用在本机注册账号</strong>。</p>
+      <button id="openAdminRegBtn" class="btn btn-secondary login-submit" type="button">注册管理员账号</button>
       <button id="loginDownloadClientBtn" class="btn btn-secondary login-submit" type="button" style="margin-top:8px">下载客户端</button>
     </form>
 
@@ -2436,8 +2427,7 @@ body.app-mobile .mobile-tabbar{
     <h3 id="adminExistsTitle" style="margin:0 0 8px;font-size:18px;font-weight:700;letter-spacing:-.01em;color:var(--ink)">无法重复注册</h3>
     <p style="margin:0 0 22px;font-size:13.5px;line-height:1.65;color:var(--ink-2)">
       系统已存在管理员账号，不支持重复注册。<br>
-      如需开通员工账号或重置密码，请联系系统管理员或你的上级领导。<br>
-      要在本机接入公司已有的共享主机：关闭本窗口，点登录页的「连接公司共享主机」。
+      如需开通员工账号或重置密码，请联系系统管理员或你的上级领导。
     </p>
     <button id="adminExistsOk" class="btn btn-primary" type="button" style="width:100%;height:42px;border-radius:12px;font-size:14.5px;font-weight:600;justify-content:center">我知道了</button>
   </div>

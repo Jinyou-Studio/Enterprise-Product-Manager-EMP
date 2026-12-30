@@ -7377,7 +7377,6 @@ interface State {
       jhErr(msg);
     });
   }
-  if($("loginJoinHostBtn")) $("loginJoinHostBtn").addEventListener("click", jhOpen);
   if($("jhClose")) $("jhClose").addEventListener("click", function(){ closeOverlay("joinHostOverlay"); });
   if($("jhCancel")) $("jhCancel").addEventListener("click", function(){ closeOverlay("joinHostOverlay"); });
   if($("joinHostOverlay")) $("joinHostOverlay").addEventListener("click", function(e){ if(e.target === $("joinHostOverlay")) closeOverlay("joinHostOverlay"); });
