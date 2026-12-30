@@ -132,7 +132,7 @@ python3 一键派生.py --out /tmp/logo-kit              # 派生通用图标包
 3. 新增任何 `BrowserWindow` 都要逐一检查：是否有标题栏残留、是否有 overlay 白块、是否设置了 `icon`（用 `APP_ICON_PATH`）、深色/浅色背景是否与窗口 `backgroundColor` 一致。`host-service.html`、`mode-dialog.html` 使用系统标题栏，不要给它们套 `#winControls`。
 4. 应用内所有 `.modal-close` 必须保持透明底、hover 才显底色，不允许出现常驻色块。
 5. **Windows 专属布局**：`body.app-desktop.os-win .side-brand` 需要 `padding:10px 14px 10px 16px; height:auto; min-height:64px; align-items:center`（避免品牌区贴顶被裁）；折叠态左右 padding 归零保持图标居中。
-6. **已确认的天气卡样式（不要改回去）**：`ov-hero-weather` 是 hero 内嵌半透明毛玻璃卡片，圆角 16，不贴边；三行（地点+时钟 / 图标+温度+描述+风力标签 / 日期+温差）之间用 `1px rgba(255,255,255,.22)` 分层线；`.ov-wx-tag[hidden]{display:none}` 必须保留（否则 hidden 被 inline-flex 覆盖）；≤1180px 单列时 `align-items:stretch`。
+6. **天气卡样式（用户确认的无边框版）**：`ov-hero-weather` 是 hero 内嵌半透明毛玻璃卡片，圆角 16，不贴边；**不要外边框、不要 inset 高光、不要三行分层线**（`border:0`、`box-shadow:none`、`.ov-wx-head`/`.ov-wx-mid` 的 `border-bottom:0`），仅靠间距与半透明渐变+`backdrop-filter` 区分三行；`.ov-wx-tag[hidden]{display:none}` 必须保留（否则 hidden 被 inline-flex 覆盖）；≤1180px 单列时 `align-items:stretch`。
 7. 首次进入/登录（含老版本升级）自动弹一次初始设置引导（`OB_DONE_KEY = "emp_onboarding_v1"`）；注册管理员成功后也要自动弹出；手动入口在头像菜单里保留。
 
 ---
