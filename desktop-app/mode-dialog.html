@@ -183,7 +183,8 @@
   /* ---------- 第二步 A ---------- */
   $("pickDirBtn").addEventListener("click", async function () {
     if (!D.pickDataDir) return;
-    var dir = await D.pickDataDir($("dataPath").value || "");
+    var pick = await D.pickDataDir($("dataPath").value || "");
+    var dir = pick && typeof pick === "object" ? (pick.canceled ? "" : (pick.path || "")) : String(pick || "");
     if (dir) { $("dataPath").value = dir; await validateDir(); }
   });
   async function validateDir() {

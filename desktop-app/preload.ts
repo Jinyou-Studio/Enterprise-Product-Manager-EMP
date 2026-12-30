@@ -49,7 +49,7 @@ contextBridge.exposeInMainWorld("EMP_DESKTOP", {
   saveAiKey: (key: string): Promise<unknown> => ipcRenderer.invoke("desktop:save-ai-key", key),
   aiQuickTools: (): Promise<unknown> => ipcRenderer.invoke("desktop:ai-quick-tools"),
   aiQuickSetup: (opts: QuickSetupOptions): Promise<unknown> => ipcRenderer.invoke("desktop:ai-quick-setup", opts),
-  pickDataDir: (curPath: string): Promise<string | null> => ipcRenderer.invoke("desktop:pick-data-dir", curPath),
+  pickDataDir: (curPath: string): Promise<{ canceled?: boolean; path?: string }> => ipcRenderer.invoke("desktop:pick-data-dir", curPath),
   openLocalPath: (dirPath: string): Promise<unknown> => ipcRenderer.invoke("desktop:open-local-path", dirPath),
   getUpdateConfig: (): Promise<unknown> => ipcRenderer.invoke("desktop:get-update-config"),
   onServerStatus: (cb: (status: ServerStatusEvent) => void): (() => void) => {
